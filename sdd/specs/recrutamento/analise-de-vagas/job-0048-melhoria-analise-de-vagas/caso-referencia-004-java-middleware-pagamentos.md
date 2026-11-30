@@ -55,3 +55,7 @@ Lista de 27 requisitos montada à mão, sem grupos.
 3. **Falso negativo de versão:** "Java 11" e "Spring Framework 5". Regra definida: cobertura parcial; "ou superior" é satisfeito por versão igual ou maior.
 4. **Adjacência ignorada:** Hibernate para JPA, RabbitMQ para mensageria.
 5. **Lacunas reais no currículo:** bacharelado (tem tecnólogo), espanhol (sem seção de idiomas), experiência explícita em pagamentos, OAuth2, Spring Cloud, AWS, CI/CD.
+
+## Revisão posterior (caso 006)
+
+Soft skills são requeridas, mas só obrigatórias quando a vaga o declara de forma expressa. Nesta vaga, as soft skills passam para esperado. A anotação original acima foi mantida para preservar a medição de concordância.

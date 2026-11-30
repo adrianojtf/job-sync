@@ -57,3 +57,7 @@ Medida com `CalcularAtsScore` real. A lista tem os 28 nomes citados, sem grupos,
 - **Ajuste de redação possível:** o currículo não cita IA nem LLM. O projeto `job-sync`, do autor, usa GPT e Jev e serve de evidência, se for apresentado como projeto pessoal.
 - **Adjacente:** Clean Architecture e Hexagonal Architecture, para Clean Code.
 - **Lacunas reais:** testes unitários e Design Patterns (sem menção), Redis, MongoDB, Kubernetes e Docker Compose.
+
+## Revisão posterior (caso 006)
+
+Soft skills são requeridas, mas só obrigatórias quando a vaga o declara de forma expressa. Nesta vaga, as soft skills passam para esperado. A anotação original acima foi mantida para preservar a medição de concordância.

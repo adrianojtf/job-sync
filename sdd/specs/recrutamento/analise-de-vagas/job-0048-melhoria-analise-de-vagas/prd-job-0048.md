@@ -61,9 +61,9 @@ Cada requisito extraído passa a informar importância, anos ou nível pedidos (
 Requisitos funcionais:
 
 1. O sistema deve classificar cada requisito em: obrigatório (eliminatório), esperado (stack ou prática da equipe, sem ser exigido), desejável ou contexto.
-2. O sistema deve extrair anos e nível pedidos.
-3. Cada requisito deve apontar o trecho do anúncio que o originou.
-4. Quando o anúncio separa seções (por exemplo Requirements e Preferred), a seção prevalece sobre o tipo do requisito; sem separação, valem o tipo do item, a repetição e o tom (um item em Responsabilidades e em Diferenciais pesa mais que o rótulo). Com baixa confiança, o sistema marca "importância incerta" e aplica um peso padrão documentado.
+2. O sistema deve extrair anos, nível pedido e profundidade exigida (noções, básico, sólido, avançado).
+3. Cada requisito aponta o trecho do anúncio de origem.
+4. Quando o anúncio separa seções (por exemplo Requirements e Preferred), a seção prevalece sobre o tipo do requisito, mas "noções", "conhecimento básico" e "diferencial" rebaixam a importância; sem separação, valem o tipo do item, a repetição e o tom (um item em Responsabilidades e em Diferenciais pesa mais que o rótulo). Com baixa confiança, o sistema marca "importância incerta" e aplica um peso padrão documentado.
 5. O sistema deve extrair a senioridade quando houver sinal.
 6. O sistema deve ampliar as categorias: banco de dados, idioma, formação, certificação e soft skill.
 7. O sistema não deve inventar requisitos.
@@ -75,23 +75,23 @@ Requisitos funcionais:
 Requisitos funcionais:
 
 10. A nota deve seguir barreira mais ranking: requisito obrigatório ausente ou parcial rebaixa a faixa da nota; esperados e desejáveis somam dentro da faixa. Os pesos serão calibrados com a base de referência.
-11. Requisitos implícitos e ambíguos devem ser tratados à parte dos explícitos, com regra documentada.
+11. Requisitos implícitos e ambíguos são tratados à parte, com regra documentada.
 12. A comparação deve casar a tecnologia como palavra inteira, nunca como parte de outra palavra.
 13. O sistema deve reconhecer sinônimos e variações de nome de uma mesma tecnologia. Quando a vaga pede uma versão ("Java 11 ou superior", "Spring Framework 5"), a tecnologia sem versão no currículo conta como cobertura parcial, não como ausente; versão igual ou maior satisfaz "ou superior"; versão exata diferente (Java 25 pedido, Java 21 no currículo) também é parcial.
-14. O sistema deve classificar cada requisito como: coberto com evidência de uso, apenas citado, adjacente (por exemplo, Clean Architecture para DDD, ou MySQL e PostgreSQL para "banco relacional") ou ausente. "Ensino superior" é coberto por tecnólogo; "bacharelado" fica parcial.
+14. O sistema deve classificar cada requisito como: coberto com evidência de uso, apenas citado, adjacente (por exemplo, Clean Architecture para DDD, ou MySQL e PostgreSQL para "banco relacional") ou ausente. A evidência é comparada com a profundidade exigida: "noções" é coberta por tecnologia apenas citada. "Ensino superior" é coberto por tecnólogo; "bacharelado" fica parcial.
 15. O sistema deve comparar anos e nível exigidos com o currículo, sinalizando a diferença. Quando a vaga pede só um nível ("pleno", "sênior"), o sistema calcula os anos na tecnologia pelas datas do currículo e os exibe junto do nível; a equivalência entre nível e anos será calibrada com a base.
 16. Sem requisitos extraídos, o sistema deve sinalizar "análise inconclusiva" em vez de nota 100.
 17. O resultado deve listar os ausentes separados por importância.
 18. A nota deve vir com a explicação dos fatores que a compõem.
-19. A nota deve considerar skills, cargo, formação, certificações e anos de experiência (os filtros mais usados por recrutadores, segundo a Jobscan). Idioma e soft skills aparecem como alertas fora da nota; idioma declarado obrigatório na vaga é barreira. A experiência no setor (por exemplo fintech) é uma barreira de domínio, separada das tecnologias.
-20. O resultado deve indicar, por requisito, se o ajuste é de redação (citado ou adjacente) ou lacuna real, sem sugerir experiência que o candidato não tem. Na adaptação, a versão pedida só entra no currículo se o candidato confirmar que a usou.
+19. A nota deve considerar skills, cargo, formação, certificações e anos de experiência (os filtros mais usados por recrutadores, segundo a Jobscan). Soft skills são requeridas, obrigatórias só se a vaga o declarar, e aparecem como alerta fora da nota; idioma declarado obrigatório é barreira. A experiência no setor (por exemplo fintech) é uma barreira de domínio, separada das tecnologias.
+20. O resultado deve indicar, por requisito, se o ajuste é de redação (citado ou adjacente) ou lacuna real, sem sugerir experiência inexistente. Na adaptação, a versão pedida só entra no currículo se o candidato confirmar que a usou.
 
 ### 3. Idioma e alternativas
 
 Requisitos funcionais:
 
 21. O sistema deve detectar o idioma da descrição da vaga (português ou inglês) e usá-lo como padrão do seletor de idioma do currículo (telas Ajustar para uma vaga e Descobrir vagas). O usuário pode alterar; se a detecção for inconclusiva, o padrão é português.
-22. A comparação entre vaga e currículo deve funcionar com os dois no mesmo idioma e reconhecer termos equivalentes entre português e inglês (por exemplo "observabilidade" e "observability").
+22. A comparação deve funcionar com os dois no mesmo idioma e reconhecer termos equivalentes entre português e inglês ("observabilidade" e "observability").
 23. Alternativas ("Terraform ou CloudFormation") e listas de exemplos ("como Spring Boot, FastAPI ou NestJS", "ou similares") devem formar um grupo: um item equivalente cobre o grupo.
 
 ### 4. Avaliação do anúncio orientada à decisão (análise 2)
@@ -111,7 +111,7 @@ Requisitos funcionais:
 27. O estudo deve avaliar o Jev para classificar a importância de um requisito, estimar a senioridade, estimar a evidência no currículo e pontuar sinais de alerta. Anos de experiência ficam fora do Jev.
 28. O estudo deve comparar o Jev com o GPT na base: concordância, consistência, latência e custo.
 29. O estudo deve registrar o resultado (viável, com ressalvas ou inviável) por caso de uso.
-30. O Jev só deve ser adotado onde o estudo mostrar ganho mensurável.
+30. O Jev só será adotado onde o estudo mostrar ganho mensurável.
 
 ### 6. Base de vagas de referência
 
@@ -141,21 +141,17 @@ Requisitos funcionais:
 
 - Alteração da interface (frontend e Streamlit), exceto o idioma padrão do seletor.
 - Idiomas além de português e inglês.
+- Aviso de candidato acima do nível da vaga.
 - Dados externos de mercado.
 - Bloquear candidatura ou adaptação pela nota.
 - Reescrever o currículo automaticamente.
 - Redesenhar a extração por link (JOB-0047) ou a descoberta (JOB-0007).
 
-## Premissas adotadas
-
-- Código `JOB-0048`, subsistema `analise-de-vagas`.
-- Decisões do autor: quatro níveis de importância, nota com cinco critérios, foco na adaptação do currículo, análise do anúncio ampliada, remoção de dados pessoais, idioma do currículo seguindo o da vaga.
-- Jev avaliado por viabilidade, sem adoção garantida.
-
 ## Questões em Aberto
 
 1. Qual é a retenção e a exclusão de dados enviados à OpenAI e à TypeSafe? A documentação do Jev não informa; consultar as políticas de privacidade.
-2. Qual é a lista final de sinais de alerta? Será definida ao anotar as primeiras vagas da base.
+2. Qual é a lista final de sinais de alerta? Será definida ao anotar a base.
+3. As soft skills entram na nota ou ficam só como alerta? Recomendação: só alerta.
 
 ## Referências
 

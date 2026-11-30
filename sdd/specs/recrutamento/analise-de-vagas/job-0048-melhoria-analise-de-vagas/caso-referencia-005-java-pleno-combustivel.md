@@ -48,3 +48,7 @@ Anexo ao `prd-job-0048.md`. Vaga em português. Currículo-base em inglês. O te
 2. **Nível de ensino:** "ensino superior completo" é coberto pelo tecnólogo (Associate Degree), diferente de "bacharelado" nas vagas 001 e 004, em que o tecnólogo cobre só parcialmente.
 3. **Idioma comprovado, mas não declarado:** "inglês" sai como faltante num currículo escrito em inglês, que não tem seção de idiomas.
 4. **Lacunas reais:** CSS e HTML (desejáveis).
+
+## Revisão posterior (caso 006)
+
+Soft skills são requeridas, mas só obrigatórias quando a vaga o declara de forma expressa. Nesta vaga, as soft skills passam para esperado. A anotação original acima foi mantida para preservar a medição de concordância.

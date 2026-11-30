@@ -16,9 +16,9 @@ O perfil grava a skill e as reescritas aceitas em uma única operação, respeit
 
 ## Subtarefas
 
-- [ ] 4.1 Testes do agregado e do caso de uso (red).
-- [ ] 4.2 Implementar métodos e caso de uso (green).
-- [ ] 4.3 Refatorar e rodar os testes de `perfil_estruturado`.
+- [x] 4.1 Testes do agregado e do caso de uso (red).
+- [x] 4.2 Implementar métodos e caso de uso (green).
+- [x] 4.3 Refatorar e rodar os testes de `perfil_estruturado`.
 
 ## Detalhes de Implementação
 
@@ -34,8 +34,8 @@ Complexidade: medium. Dependências: 1.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes de `PerfilEstruturado` e de `AplicarAdicaoDeSkillNoPerfil`.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes de `PerfilEstruturado` e de `AplicarAdicaoDeSkillNoPerfil`.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

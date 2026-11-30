@@ -6,7 +6,7 @@
 - [x] 2.0 Proposta de encaixe: porta, caso de uso ProporEncaixeDeSkill e adapter da OpenAI
 - [x] 3.0 Endpoint POST /v1/curriculos/encaixes-de-skill
 - [x] 4.0 Perfil: substituição de responsabilidade e caso de uso AplicarAdicaoDeSkillNoPerfil
-- [ ] 5.0 Endpoint POST /v1/perfil-estruturado/{id}/experiencias/{indice}/adicoes-de-skill
+- [x] 5.0 Endpoint POST /v1/perfil-estruturado/{id}/experiencias/{indice}/adicoes-de-skill
 - [ ] 6.0 Front: cliente de API, tipos, regra pura de aplicação e indice-no-perfil
 - [ ] 7.0 Front: botão "+" no PainelAts e AdicionarSkillModal
 - [ ] 8.0 E2E: dublê da nova porta, fluxo completo, lacuna real e acessibilidade

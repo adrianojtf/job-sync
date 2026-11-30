@@ -20,6 +20,11 @@ from jobsync.perfil_estruturado.domain.perfil_estruturado import (
     OrigemConquista,
     PerfilEstruturado,
 )
+from jobsync.perfil_estruturado.service_layer.aplicar_adicao_de_skill_no_perfil import (
+    AplicarAdicaoDeSkillNoPerfilInputDto,
+    AplicarAdicaoDeSkillNoPerfilOutputDto,
+    SubstituicaoDeResponsabilidade,
+)
 from jobsync.perfil_estruturado.service_layer.aplicar_elucidacao_no_perfil import (
     AplicarElucidacaoNoPerfilInputDto,
     ItemParaOPerfil,
@@ -93,6 +98,30 @@ class AplicarElucidacaoRequest(BaseModel):
             perfil_identificador=perfil_identificador,
             experiencia_indice=experiencia_indice,
             itens=tuple(ItemParaOPerfil(DestinoDoConteudo[item.destino], item.texto) for item in self.itens),
+        )
+
+
+class SubstituicaoDeResponsabilidadeRequest(BaseModel):
+    """Uma responsabilidade da experiência e a reescrita que o candidato aceitou."""
+
+    original: str = Field(description="Texto atual da responsabilidade na experiência.")
+    nova: str = Field(description="Texto reescrito, que só acrescenta a skill ao original.")
+
+
+class AdicaoDeSkillRequest(BaseModel):
+    """A skill adicionada pelo candidato e as reescritas de responsabilidade que ele aceitou (JOB-0050)."""
+
+    skill: str = Field(description="Tecnologia a gravar na experiência e nas tecnologias gerais.")
+    substituicoes: list[SubstituicaoDeResponsabilidadeRequest] = Field(
+        default_factory=list, description="Reescritas aceitas, uma por responsabilidade."
+    )
+
+    def to_dto(self, perfil_identificador: str, experiencia_indice: int) -> AplicarAdicaoDeSkillNoPerfilInputDto:
+        return AplicarAdicaoDeSkillNoPerfilInputDto(
+            perfil_identificador=perfil_identificador,
+            experiencia_indice=experiencia_indice,
+            skill=self.skill,
+            substituicoes=tuple(SubstituicaoDeResponsabilidade(s.original, s.nova) for s in self.substituicoes),
         )
 
 
@@ -421,4 +450,21 @@ class PerfilEstruturadoResponse(BaseModel):
             tecnologias=list(dto.tecnologias),
             tecnologias_incluidas=list(tecnologias_incluidas),
             gravar_elucidacoes_no_perfil=getattr(dto, "gravar_elucidacoes_no_perfil", True),
+        )
+
+
+class AdicaoDeSkillNoPerfilResponse(BaseModel):
+    """O perfil depois da adição e as reescritas cujo texto original não foi achado na experiência."""
+
+    perfil: PerfilEstruturadoResponse = Field(description="Perfil atualizado (ou sem mudança, com a gravação desligada).")
+    substituicoes_nao_encontradas: list[str] = Field(
+        default_factory=list,
+        description="Textos originais que não estavam na experiência: a skill foi gravada, a reescrita não.",
+    )
+
+    @classmethod
+    def from_dto(cls, dto: AplicarAdicaoDeSkillNoPerfilOutputDto) -> AdicaoDeSkillNoPerfilResponse:
+        return cls(
+            perfil=PerfilEstruturadoResponse.from_dto(dto.perfil),
+            substituicoes_nao_encontradas=list(dto.substituicoes_nao_encontradas),
         )

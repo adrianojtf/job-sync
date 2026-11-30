@@ -15,9 +15,9 @@ Expõe a gravação da skill e das reescritas aceitas na experiência do perfil.
 
 ## Subtarefas
 
-- [ ] 5.1 Testes de router com repositório fake (red).
-- [ ] 5.2 Implementar schemas, rota e dependência (green).
-- [ ] 5.3 Refatorar e rodar os testes de API.
+- [x] 5.1 Testes de router com repositório fake (red).
+- [x] 5.2 Implementar schemas, rota e dependência (green).
+- [x] 5.3 Refatorar e rodar os testes de API.
 
 ## Detalhes de Implementação
 
@@ -33,8 +33,8 @@ Complexidade: medium. Dependências: 4.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes do router de adição de skill no perfil.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes do router de adição de skill no perfil.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

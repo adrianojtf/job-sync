@@ -100,6 +100,7 @@ from jobsync.entrypoints.dependencies import (
 from jobsync.perfil.domain.perfil_repository import PerfilRepository
 from jobsync.perfil.service_layer.entrar_ou_criar_perfil import EntrarOuCriarPerfil
 from jobsync.perfil_estruturado.domain.perfil_estruturado_repository import PerfilEstruturadoRepository
+from jobsync.perfil_estruturado.service_layer.aplicar_adicao_de_skill_no_perfil import AplicarAdicaoDeSkillNoPerfil
 from jobsync.perfil_estruturado.service_layer.aplicar_elucidacao_no_perfil import AplicarElucidacaoNoPerfil
 from jobsync.perfil_estruturado.service_layer.adicionar_conquista_a_experiencia import (
     AdicionarConquistaAExperiencia,
@@ -720,6 +721,19 @@ def obter_service_aplicar_elucidacao_no_perfil(
 
 ServiceAplicarElucidacaoNoPerfilDep = Annotated[
     AplicarElucidacaoNoPerfil, Depends(obter_service_aplicar_elucidacao_no_perfil)
+]
+
+
+def obter_service_aplicar_adicao_de_skill_no_perfil(
+    repositorio: Annotated[
+        PerfilEstruturadoRepository, Depends(obter_repositorio_perfil_estruturado)
+    ],
+) -> AplicarAdicaoDeSkillNoPerfil:
+    return AplicarAdicaoDeSkillNoPerfil(repositorio=repositorio)
+
+
+ServiceAplicarAdicaoDeSkillNoPerfilDep = Annotated[
+    AplicarAdicaoDeSkillNoPerfil, Depends(obter_service_aplicar_adicao_de_skill_no_perfil)
 ]
 
 

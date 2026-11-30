@@ -61,11 +61,11 @@ Cada requisito extraído passa a informar importância, anos ou nível pedidos (
 Requisitos funcionais:
 
 1. O sistema deve classificar cada requisito em um destes níveis: obrigatório (eliminatório), esperado (parte da stack ou da prática da equipe, sem ser exigido), desejável ou contexto.
-2. O sistema deve extrair anos de experiência e nível pedidos, quando o anúncio os citar.
-3. O sistema deve associar cada requisito ao trecho do anúncio que o originou, para auditoria.
-4. A importância deve considerar a seção do anúncio, a repetição e o tom, e não só palavras explícitas. Quando houver baixa confiança, o sistema deve marcar "importância incerta" e aplicar um peso padrão documentado.
-5. O sistema deve extrair a senioridade da vaga (por exemplo júnior, pleno, sênior) quando houver sinal no texto.
-6. O sistema deve ampliar as categorias para incluir, no mínimo, banco de dados, idioma, formação, certificação e soft skill.
+2. O sistema deve extrair anos e nível pedidos, quando citados.
+3. Cada requisito deve apontar o trecho do anúncio que o originou.
+4. A importância deve considerar seção, repetição e tom, e não só rótulos explícitos (um item em Responsabilidades e em Diferenciais pesa mais que o rótulo). Quando houver baixa confiança, o sistema deve marcar "importância incerta" e aplicar um peso padrão documentado.
+5. O sistema deve extrair a senioridade (júnior, pleno, sênior) quando houver sinal.
+6. O sistema deve ampliar as categorias: banco de dados, idioma, formação, certificação e soft skill.
 7. O sistema não deve inventar requisitos que não estejam no texto.
 8. O sistema deve sinalizar exigência desproporcional (por exemplo, "track record em hypergrowth com milhões de usuários" como requisito obrigatório).
 9. Dados ausentes (senioridade, anos, salário, modalidade) devem aparecer como "não informado".
@@ -79,7 +79,7 @@ Requisitos funcionais:
 12. A comparação deve casar a tecnologia como palavra inteira, nunca como parte de outra palavra.
 13. O sistema deve reconhecer sinônimos e variações de nome de uma mesma tecnologia.
 14. O sistema deve classificar cada requisito como: coberto com evidência de uso, apenas citado, adjacente (por exemplo, Clean Architecture para DDD) ou ausente.
-15. O sistema deve comparar anos e nível exigidos com o que o currículo demonstra, sinalizando a diferença.
+15. O sistema deve comparar anos e nível exigidos com o currículo, sinalizando a diferença.
 16. Quando a extração não encontrar requisitos, o sistema deve sinalizar "análise inconclusiva" em vez de nota 100.
 17. O resultado deve listar separadamente os obrigatórios ausentes, os desejáveis ausentes e os diferenciais ausentes.
 18. A nota deve vir com a explicação dos fatores que a compõem.
@@ -92,7 +92,7 @@ Requisitos funcionais:
 
 21. O sistema deve detectar o idioma da descrição da vaga (português ou inglês) e usá-lo como padrão do seletor de idioma do currículo (telas Ajustar para uma vaga e Descobrir vagas). O usuário pode alterar; se a detecção for inconclusiva, o padrão é português.
 22. A comparação entre vaga e currículo deve funcionar com os dois no mesmo idioma e reconhecer termos equivalentes entre português e inglês (por exemplo "observabilidade" e "observability").
-23. Alternativas na vaga ("Terraform ou CloudFormation", "Docker ou ECS") devem formar um grupo: um item cobre o grupo.
+23. Alternativas ("Terraform ou CloudFormation") e listas de exemplos ("como Spring Boot, FastAPI ou NestJS", "ou similares") devem formar um grupo: um item equivalente cobre o grupo.
 
 ### 4. Avaliação do anúncio orientada à decisão (análise 2)
 

@@ -61,12 +61,12 @@ Cada requisito extraído passa a informar importância, anos ou nível pedidos (
 Requisitos funcionais:
 
 1. O sistema deve classificar cada requisito em: obrigatório (eliminatório), esperado (stack ou prática da equipe, sem ser exigido), desejável ou contexto.
-2. O sistema deve extrair anos e nível pedidos, quando citados.
+2. O sistema deve extrair anos e nível pedidos.
 3. Cada requisito deve apontar o trecho do anúncio que o originou.
-4. Quando o anúncio separa seções (por exemplo Requirements e Preferred), a seção prevalece sobre o tipo do requisito; sem separação, valem o tipo do item, a repetição e o tom (um item em Responsabilidades e em Diferenciais pesa mais que o rótulo). Quando houver baixa confiança, o sistema deve marcar "importância incerta" e aplicar um peso padrão documentado.
+4. Quando o anúncio separa seções (por exemplo Requirements e Preferred), a seção prevalece sobre o tipo do requisito; sem separação, valem o tipo do item, a repetição e o tom (um item em Responsabilidades e em Diferenciais pesa mais que o rótulo). Com baixa confiança, o sistema marca "importância incerta" e aplica um peso padrão documentado.
 5. O sistema deve extrair a senioridade quando houver sinal.
 6. O sistema deve ampliar as categorias: banco de dados, idioma, formação, certificação e soft skill.
-7. O sistema não deve inventar requisitos que não estejam no texto.
+7. O sistema não deve inventar requisitos.
 8. O sistema deve sinalizar exigência desproporcional (por exemplo, "track record em hypergrowth com milhões de usuários" como requisito obrigatório).
 9. Dados ausentes (senioridade, anos, modalidade) aparecem como "não informado".
 
@@ -144,7 +144,7 @@ Requisitos funcionais:
 - Dados externos de mercado.
 - Bloquear candidatura ou adaptação pela nota.
 - Reescrever o currículo automaticamente.
-- Redesenhar a extração por link (JOB-0047) ou a descoberta de vagas (JOB-0007).
+- Redesenhar a extração por link (JOB-0047) ou a descoberta (JOB-0007).
 
 ## Premissas adotadas
 

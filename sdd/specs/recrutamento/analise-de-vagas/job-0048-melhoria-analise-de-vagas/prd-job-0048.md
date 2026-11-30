@@ -48,7 +48,7 @@ Metas a confirmar na Tech Spec:
 1. Como candidato, quero saber o que é obrigatório e o que é desejável na vaga, para priorizar o que ajustar.
 2. Como candidato, quero que a nota pese mais os obrigatórios, para refletir minha chance real na triagem.
 3. Como candidato, quero que "PostgreSQL" no meu currículo cubra "Postgres" na vaga, para não receber alertas falsos.
-4. Como candidato, quero ver se faltou o requisito ou se ele aparece sem evidência de uso, para saber se preciso ajustar a redação ou admitir uma lacuna.
+4. Como candidato, quero ver se falta o requisito ou só a evidência de uso, para saber se ajusto a redação ou admito a lacuna.
 5. Como candidato, quero que o currículo saia no idioma da vaga sem eu precisar trocar o seletor, para não gerar um currículo em português para uma vaga em inglês.
 6. Como candidato, quero que requisitos mal extraídos sejam sinalizados, para não confiar em uma nota 100 sem base.
 
@@ -77,7 +77,7 @@ Requisitos funcionais:
 10. A nota deve seguir barreira mais ranking: requisito obrigatório ausente ou parcial rebaixa a faixa da nota; esperados e desejáveis somam dentro da faixa. Os pesos serão calibrados com a base de referência.
 11. Requisitos implícitos e ambíguos devem ser tratados à parte dos explícitos, com regra documentada.
 12. A comparação deve casar a tecnologia como palavra inteira, nunca como parte de outra palavra.
-13. O sistema deve reconhecer sinônimos e variações de nome de uma mesma tecnologia. Quando a vaga pede uma versão ("Java 11 ou superior", "Spring Framework 5"), a tecnologia sem versão no currículo conta como cobertura parcial, não como ausente; versão igual ou maior satisfaz "ou superior".
+13. O sistema deve reconhecer sinônimos e variações de nome de uma mesma tecnologia. Quando a vaga pede uma versão ("Java 11 ou superior", "Spring Framework 5"), a tecnologia sem versão no currículo conta como cobertura parcial, não como ausente; versão igual ou maior satisfaz "ou superior"; versão exata diferente (Java 25 pedido, Java 21 no currículo) também é parcial.
 14. O sistema deve classificar cada requisito como: coberto com evidência de uso, apenas citado, adjacente (por exemplo, Clean Architecture para DDD) ou ausente.
 15. O sistema deve comparar anos e nível exigidos com o currículo, sinalizando a diferença.
 16. Sem requisitos extraídos, o sistema deve sinalizar "análise inconclusiva" em vez de nota 100.
@@ -141,7 +141,7 @@ Requisitos funcionais:
 
 - Alteração da interface (frontend e Streamlit), exceto o idioma padrão do seletor.
 - Idiomas além de português e inglês.
-- Dados externos de mercado, como salário médio.
+- Dados externos de mercado.
 - Bloquear candidatura ou adaptação pela nota.
 - Verificar ou reescrever o currículo automaticamente.
 - Redesenhar a extração por link (JOB-0047) ou a descoberta de vagas (JOB-0007).

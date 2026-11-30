@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useWatch, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
@@ -15,6 +15,8 @@ interface Props<T extends FieldValues & DadosPessoaisFormulario> {
   emailObrigatorio?: boolean;
   /** Quando informada, mostra "Sugestões de IA" no resumo profissional (JOB-0034). */
   sugerirResumo?: SugerirComRefino<string>;
+  /** Conteúdo extra abaixo do resumo, como o "Elucidar e melhorar" da edição guiada por ATS (JOB-0049). */
+  complementoResumo?: ReactNode;
   /**
    * Mostra os dados como um cartão recolhível, com nome e e-mail no resumo (JOB-0046). O estado
    * aberto é lembrado na chave informada; abre sozinho se o envio acusar erro nos campos.
@@ -31,6 +33,7 @@ export function PainelDadosPessoais<T extends FieldValues & DadosPessoaisFormula
   form,
   emailObrigatorio = true,
   sugerirResumo,
+  complementoResumo,
   recolhivel,
 }: Props<T>) {
   const { errors } = form.formState;
@@ -116,6 +119,7 @@ export function PainelDadosPessoais<T extends FieldValues & DadosPessoaisFormula
               sugerir={sugerirResumo}
             />
           )}
+          {complementoResumo}
         </div>
       </div>
     </Panel>

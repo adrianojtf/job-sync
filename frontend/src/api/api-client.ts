@@ -2,6 +2,11 @@ import type {
   AdaptarCurriculoEntrada,
   AnalisarAtsEntrada,
   AnaliseAts,
+  ElucidacaoEntrada,
+  ItemElucidado,
+  ItemElucidadoAprovado,
+  PerguntaDeElucidacao,
+  RedigirElucidacaoEntrada,
   AtualizarCurriculoAdaptadoEntrada,
   AvaliacaoDescricaoVaga,
   AvaliacaoExperiencia,
@@ -85,6 +90,16 @@ export interface ApiClient {
     perfil: string,
     experienciaIndice: number,
     texto: string,
+  ): Promise<PerfilEstruturado>;
+  /** Perguntas que o candidato responde para resolver um achado do ATS; não salva nada (JOB-0049). */
+  gerarPerguntasDeElucidacao(dados: ElucidacaoEntrada): Promise<PerguntaDeElucidacao[]>;
+  /** Itens do currículo redigidos a partir das respostas, para revisão; não salva nada (JOB-0049). */
+  redigirElucidacao(dados: RedigirElucidacaoEntrada): Promise<ItemElucidado[]>;
+  /** Grava na experiência do perfil os itens aprovados, se o perfil permitir (JOB-0049). */
+  aplicarElucidacaoNoPerfil(
+    perfil: string,
+    experienciaIndice: number,
+    itens: ItemElucidadoAprovado[],
   ): Promise<PerfilEstruturado>;
   avaliarExperiencia(dados: AvaliarExperienciaEntrada): Promise<AvaliacaoExperiencia>;
   /** Sugere, via IA, um novo texto para uma seção (JOB-0034). Nada é alterado no servidor. */

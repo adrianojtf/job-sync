@@ -26,7 +26,8 @@ import { CartaGerada } from "./CartaGerada";
 import { useFontesCurriculo } from "./fonte-curriculo";
 import type { EstadoAjustarVaga } from "./navegacao";
 import resultados from "./Resultados.module.css";
-import { RevisaoCurriculoAdaptado, type GuiaAts } from "./RevisaoCurriculoAdaptado";
+import type { GuiaAts } from "./guia-ats";
+import { RevisaoCurriculoAdaptado } from "./RevisaoCurriculoAdaptado";
 import { SeletorFonteCurriculo } from "./SeletorFonteCurriculo";
 import { usePerfilAtivo } from "../../shared/sessao/use-perfil-ativo";
 import { usePerfilEstruturado } from "../perfil/use-perfil-estruturado";
@@ -258,6 +259,7 @@ function FluxoAjustarVaga({ estado }: { estado: EstadoAjustarVaga }) {
     gravarNoPerfil:
       perfilEstruturado.data != null &&
       perfilEstruturado.data.gravar_elucidacoes_no_perfil !== false,
+    experienciasDoPerfil: perfilEstruturado.data?.experiencias ?? [],
   };
   const semFonte = !fontes.carregando && fontes.opcoes.length === 0;
   const adaptado = gerarRascunho.data;

@@ -17,9 +17,9 @@ Botão por seção que pergunta o que falta, redige o texto, permite editar e me
 
 ## Subtarefas
 
-- [ ] 8.1 Testes do componente e do hook de elucidação (red).
-- [ ] 8.2 Implementar o componente e a integração na revisão (green).
-- [ ] 8.3 Refatorar e rodar `npm test`.
+- [x] 8.1 Testes do componente e do hook de elucidação (red).
+- [x] 8.2 Implementar o componente e a integração na revisão (green).
+- [x] 8.3 Refatorar e rodar `npm test`.
 
 ## Detalhes de Implementação
 
@@ -35,8 +35,8 @@ Complexidade: high. Dependências: 5.0, 6.0, 7.0.
 
 ## Testes da Tarefa
 
-- [ ] Vitest de `ElucidarEMelhorar`, `use-elucidacao` e `RevisaoCurriculoAdaptado`.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Vitest de `ElucidarEMelhorar`, `use-elucidacao` e `RevisaoCurriculoAdaptado`.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

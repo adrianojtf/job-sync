@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ComponentProps } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import type { ContextoVaga, RascunhoCurriculoAdaptado } from "../../api/tipos";
 import {
@@ -27,6 +27,9 @@ import { AvaliarExperienciaModal } from "../perfil/AvaliarExperienciaModal";
 import { AjusteTecnologiaLista } from "./AjusteTecnologiaLista";
 import { LacunasTecnologiaAviso } from "./LacunasTecnologiaAviso";
 import { SkillsDaExperiencia } from "./SkillsDaExperiencia";
+import { achadosDaExperiencia, achadosDasTecnologias, achadosDoResumo } from "./achados-por-secao";
+import { ElucidarEMelhorar } from "./ElucidarEMelhorar";
+import type { GuiaAts } from "./guia-ats";
 import { PainelAts } from "./PainelAts";
 import { SugestaoExperienciaAdaptada } from "./SugestaoExperienciaAdaptada";
 import { useAtsDoRascunho } from "./use-ats-do-rascunho";
@@ -52,13 +55,6 @@ interface Props {
   modo?: "revisao" | "edicao";
   /** Liga a edição guiada por ATS (JOB-0049): nota sobre o texto atual e melhorias guiadas pelos achados. */
   guiaAts?: GuiaAts;
-}
-
-/** Dados da edição guiada por ATS que a tela de revisão não tem sozinha. */
-export interface GuiaAts {
-  /** Perfil que recebe o conteúdo aprovado, quando `gravarNoPerfil` está ligado. */
-  perfilIdentificador: string;
-  gravarNoPerfil: boolean;
 }
 
 /** Bloco de cada seção de texto, com os mesmos títulos da tela de cadastro (Meu perfil). */
@@ -118,6 +114,23 @@ export function RevisaoCurriculoAdaptado({
     (experiencia) => `${experiencia.cargo} - ${experiencia.empresa}`,
   );
 
+  const achados = ats.analise?.achados ?? [];
+  const elucidar = (
+    propriedades: Pick<
+      ComponentProps<typeof ElucidarEMelhorar>,
+      "secao" | "indiceExperiencia" | "rotulo" | "achados"
+    >,
+  ) =>
+    guiaAts && (
+      <ElucidarEMelhorar
+        {...propriedades}
+        form={form}
+        contextoVaga={contextoVaga}
+        guiaAts={guiaAts}
+        aoAplicado={ats.reavaliar}
+      />
+    );
+
   const confirmar = form.handleSubmit((valores) =>
     aoConfirmar(formularioParaRascunho(valores, rascunho)),
   );
@@ -170,6 +183,11 @@ export function RevisaoCurriculoAdaptado({
           form={form}
           emailObrigatorio={false}
           sugerirResumo={sugestoes.secao("PERFIL", tituloSecaoPerfil(rascunho))}
+          complementoResumo={elucidar({
+            secao: "resumo",
+            rotulo: "resumo",
+            achados: achadosDoResumo(achados),
+          })}
         />
 
         {experienciasEstruturadas && (
@@ -189,6 +207,12 @@ export function RevisaoCurriculoAdaptado({
                   indice={indice}
                   contextoVaga={contextoVaga}
                 />
+                {elucidar({
+                  secao: "experiencia",
+                  indiceExperiencia: indice,
+                  rotulo: `experiência ${indice + 1}`,
+                  achados: achadosDaExperiencia(achados, indice),
+                })}
               </>
             )}
             acoesItem={(indice) => (
@@ -215,12 +239,19 @@ export function RevisaoCurriculoAdaptado({
               aoMudar={field.onChange}
               titulo="Competências"
               complemento={
-                <SugestaoIA
-                  rotuloBloco="tecnologias"
-                  textoAtual={categoriasParaTexto(field.value)}
-                  sugerir={sugestoes.secao("TECNOLOGIAS", tituloCompetencias(rascunho))}
-                  aplicar={(texto) => field.onChange(categoriasDeTexto(texto))}
-                />
+                <>
+                  <SugestaoIA
+                    rotuloBloco="tecnologias"
+                    textoAtual={categoriasParaTexto(field.value)}
+                    sugerir={sugestoes.secao("TECNOLOGIAS", tituloCompetencias(rascunho))}
+                    aplicar={(texto) => field.onChange(categoriasDeTexto(texto))}
+                  />
+                  {elucidar({
+                    secao: "tecnologias",
+                    rotulo: "tecnologias",
+                    achados: achadosDasTecnologias(achados),
+                  })}
+                </>
               }
             />
           )}

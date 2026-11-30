@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 
@@ -116,3 +116,15 @@ def calcular_score_geral(
     if not dimensoes:
         raise ValueError("A avaliação deve conter pelo menos uma dimensão.")
     return round(sum(dimensao.score for dimensao in dimensoes) / len(dimensoes))
+
+
+def calcular_score_ponderado(
+    dimensoes: Sequence[tuple[ResultadoDimensaoAvaliacao, float]],
+) -> int:
+    """Média das dimensões ponderada pelos pesos informados, que são renormalizados pela soma."""
+    if not dimensoes:
+        raise ValueError("A avaliação deve conter pelo menos uma dimensão.")
+    if any(peso <= 0 for _, peso in dimensoes):
+        raise ValueError("O peso de cada dimensão deve ser positivo.")
+    soma_dos_pesos = sum(peso for _, peso in dimensoes)
+    return round(sum(dimensao.score * peso for dimensao, peso in dimensoes) / soma_dos_pesos)

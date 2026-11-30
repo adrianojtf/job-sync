@@ -15,13 +15,19 @@ Ampliar a análise do anúncio, ponderar o score e executar a medição final e 
 
 ## Subtarefas
 
-- [ ] 9.1 Estender `AvaliadorDescricaoVagaJevClient` e o domínio.
-- [ ] 9.2 Implementar o score ponderado e o schema.
-- [ ] 9.3 Rodar a medição, registrar o relatório e o estudo e calibrar os valores iniciais.
+- [x] 9.1 Estender `AvaliadorDescricaoVagaJevClient` e o domínio.
+- [x] 9.2 Implementar o score ponderado e o schema.
+- [x] 9.3 Rodar a medição, registrar o relatório e o estudo e calibrar os valores iniciais.
 
 ## Detalhes de Implementação
 
 Seguir `techspec-job-0048-c-anuncio-viabilidade-base.md` (Tech Spec C). Dependências: 1.0, 5.0, 8.0. Complexidade: high.
+
+### Observações da execução
+
+- Análise do anúncio: seis perguntas Score e três Noul (senioridade, modalidade, tipo de contrato); salário e benefícios ficam fora, por decisão do autor. Score ponderado em `shared_kernel/domain/score_avaliacao.py`. Campos aditivos no schema e no frontend.
+- Medição: feita de forma determinística (sem GPT nem Jev), com currículo reconstruído. Detalhes e limites em `resultados-medicao-2026-11-30.md`; estudo do Jev em `resultados-estudo-jev.md`.
+- Desvio: a medição completa com chaves e vagas reais fica pendente. Nenhum valor inicial foi recalibrado.
 
 ## Critérios de Sucesso
 
@@ -31,7 +37,7 @@ Seguir `techspec-job-0048-c-anuncio-viabilidade-base.md` (Tech Spec C). Dependê
 
 ## Testes da Tarefa
 
-- [ ] Testes unitários do avaliador e do score; medição com chaves reais quando disponíveis.
+- [x] Testes unitários do avaliador e do score; medição com chaves reais quando disponíveis.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

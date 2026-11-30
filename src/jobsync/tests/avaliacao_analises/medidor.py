@@ -56,7 +56,9 @@ class Medidor:
         self._calculadora = calculadora
         self._fonte = fonte
 
-    def medir(self, gabarito: Gabarito, execucoes: int = 1) -> ResultadoDoCaso:
+    def medir(
+        self, gabarito: Gabarito, execucoes: int = 1, medir_concordancia: bool = True
+    ) -> ResultadoDoCaso:
         descricao = self._fonte.descricao_da_vaga(gabarito.caso)
         curriculo = SimpleNamespace(
             secoes=(SimpleNamespace(conteudo=self._fonte.texto_do_curriculo(gabarito.caso)),)
@@ -83,7 +85,11 @@ class Medidor:
             nota_nova=nota_nova,
             variacao_da_nota=variacao_da_nota(gabarito.nota_atual, nota_nova),
             requisitos_extraidos=requisitos_extraidos,
-            concordancia=CalculadorDeConcordancia().calcular(gabarito.requisitos, importancias),
+            concordancia=(
+                CalculadorDeConcordancia().calcular(gabarito.requisitos, importancias)
+                if medir_concordancia
+                else ResultadoConcordancia(0, 0, ())
+            ),
             erros=CalculadorDeErrosDeCasamento().calcular(gabarito.requisitos, situacoes_por_execucao[-1]),
             consistencia=CalculadorDeConsistencia().calcular(situacoes_por_execucao),
             latencia_media_s=round(duracao_total / max(1, execucoes), 3),

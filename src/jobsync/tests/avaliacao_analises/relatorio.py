@@ -11,10 +11,13 @@ def _texto(valor: object) -> str:
     return "n/d" if valor is None else str(valor)
 
 
-def gerar_relatorio(resultados: Sequence[ResultadoDoCaso], data: date) -> str:
+def gerar_relatorio(
+    resultados: Sequence[ResultadoDoCaso], data: date, observacao: str | None = None
+) -> str:
     linhas = [
         f"# Medição das análises de vaga — {data.isoformat()}",
         "",
+        *([observacao, ""] if observacao else []),
         "| Caso | Anotação | Nota atual | Nota nova | Variação | Concordância de importância | Falsos positivos | Falsos negativos | Consistência | Latência média (s) |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]

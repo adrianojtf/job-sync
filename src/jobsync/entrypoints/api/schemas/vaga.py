@@ -16,6 +16,7 @@ from jobsync.vaga import (
     CategoriaRequisitoTecnico,
     DadosVaga,
     ImportanciaRequisito,
+    InformacaoDoAnuncio,
     OrigemRequisitoTecnico,
     ProfundidadeExigida,
     RequisitoTecnico,
@@ -153,6 +154,25 @@ class AvaliarDescricaoVagaRequest(BaseModel):
         return AvaliarDescricaoVagaInputDto(descricao_vaga=self.descricao_vaga)
 
 
+class InformacaoDoAnuncioResponse(BaseModel):
+    """Se o anúncio informa um item e com que certeza."""
+
+    informada: bool = Field(description="Verdadeiro quando o anúncio informa o item.")
+    certeza: float = Field(ge=0, le=1, description="Certeza da resposta, de 0 a 1.")
+
+    @classmethod
+    def from_domain(cls, informacao: InformacaoDoAnuncio) -> "InformacaoDoAnuncioResponse":
+        return cls(informada=informacao.informada, certeza=informacao.certeza)
+
+
+class InformacoesDoAnuncioResponse(BaseModel):
+    """O que o anúncio informa sobre senioridade, modalidade e tipo de contrato."""
+
+    senioridade: InformacaoDoAnuncioResponse
+    modalidade: InformacaoDoAnuncioResponse
+    tipo_de_contrato: InformacaoDoAnuncioResponse
+
+
 class AvaliacaoDescricaoVagaResponse(BaseModel):
     """Score geral e resultados categóricos da descrição de vaga."""
 
@@ -171,7 +191,10 @@ class AvaliacaoDescricaoVagaResponse(BaseModel):
     score: int = Field(
         ge=0,
         le=100,
-        description="Média aritmética das quatro dimensões, normalizada de 0 a 100.",
+        description=(
+            "Score geral de 0 a 100: média ponderada das dimensões e dos sinais de alerta; "
+            "média simples das quatro dimensões quando não há sinais."
+        ),
         examples=[78],
     )
     completude: ResultadoDimensaoAvaliacaoResponse = Field(
@@ -186,12 +209,25 @@ class AvaliacaoDescricaoVagaResponse(BaseModel):
     inclusao: ResultadoDimensaoAvaliacaoResponse = Field(
         description="Avaliação da linguagem respeitosa e inclusiva."
     )
+    exigencias_proporcionais: ResultadoDimensaoAvaliacaoResponse | None = Field(
+        default=None,
+        description="Sinal de alerta: nota baixa indica exigências desproporcionais ao cargo.",
+    )
+    descricao_especifica: ResultadoDimensaoAvaliacaoResponse | None = Field(
+        default=None,
+        description="Sinal de alerta: nota baixa indica descrição genérica, de modelo.",
+    )
+    informacoes: InformacoesDoAnuncioResponse | None = Field(
+        default=None,
+        description="O que o anúncio informa sobre senioridade, modalidade e tipo de contrato.",
+    )
 
     @classmethod
     def from_domain(
         cls,
         avaliacao: AvaliacaoDescricaoVaga,
     ) -> "AvaliacaoDescricaoVagaResponse":
+        informacoes = avaliacao.informacoes
         return cls(
             score=avaliacao.score,
             completude=ResultadoDimensaoAvaliacaoResponse.from_domain(
@@ -202,6 +238,25 @@ class AvaliacaoDescricaoVagaResponse(BaseModel):
                 avaliacao.relevancia
             ),
             inclusao=ResultadoDimensaoAvaliacaoResponse.from_domain(avaliacao.inclusao),
+            exigencias_proporcionais=(
+                ResultadoDimensaoAvaliacaoResponse.from_domain(avaliacao.exigencias_proporcionais)
+                if avaliacao.exigencias_proporcionais
+                else None
+            ),
+            descricao_especifica=(
+                ResultadoDimensaoAvaliacaoResponse.from_domain(avaliacao.descricao_especifica)
+                if avaliacao.descricao_especifica
+                else None
+            ),
+            informacoes=(
+                InformacoesDoAnuncioResponse(
+                    senioridade=InformacaoDoAnuncioResponse.from_domain(informacoes.senioridade),
+                    modalidade=InformacaoDoAnuncioResponse.from_domain(informacoes.modalidade),
+                    tipo_de_contrato=InformacaoDoAnuncioResponse.from_domain(informacoes.tipo_de_contrato),
+                )
+                if informacoes
+                else None
+            ),
         )
 
 

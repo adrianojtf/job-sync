@@ -32,6 +32,12 @@ class RequisitoEsperado:
     grupo: str | None = None
     categoria: str | None = None
     confirmado: bool = True
+    versao: str | None = None
+    versao_ou_superior: bool = False
+    barreira: bool = False
+    grupo_aberto: bool = False
+    descritivo: bool = False
+    tipo: str | None = None
 
     def __post_init__(self) -> None:
         if not self.nome or not self.nome.strip():
@@ -74,6 +80,12 @@ _CAMPOS_DO_REQUISITO = (
     "grupo",
     "categoria",
     "confirmado",
+    "versao",
+    "versao_ou_superior",
+    "barreira",
+    "grupo_aberto",
+    "descritivo",
+    "tipo",
 )
 
 

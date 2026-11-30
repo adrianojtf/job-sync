@@ -21,6 +21,7 @@ from jobsync.shared_kernel.domain.nome_arquivo import NomeArquivo
 from jobsync.shared_kernel.domain.score_avaliacao import (
     ResultadoDimensaoAvaliacao,
     calcular_score_geral,
+    calcular_score_ponderado,
 )
 
 __all__ = [
@@ -28,4 +29,5 @@ __all__ = [
     "NomeArquivo",
     "ResultadoDimensaoAvaliacao",
     "calcular_score_geral",
+    "calcular_score_ponderado",
 ]

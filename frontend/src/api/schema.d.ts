@@ -1300,7 +1300,7 @@ export interface components {
         AvaliacaoDescricaoVagaResponse: {
             /**
              * Score
-             * @description Média aritmética das quatro dimensões, normalizada de 0 a 100.
+             * @description Score geral de 0 a 100: média ponderada das dimensões e dos sinais de alerta; média simples das quatro dimensões quando não há sinais.
              */
             score: number;
             /** @description Avaliação da presença das informações essenciais da vaga. */
@@ -1311,6 +1311,12 @@ export interface components {
             relevancia: components["schemas"]["ResultadoDimensaoAvaliacaoResponse"];
             /** @description Avaliação da linguagem respeitosa e inclusiva. */
             inclusao: components["schemas"]["ResultadoDimensaoAvaliacaoResponse"];
+            /** @description Sinal de alerta: nota baixa indica exigências desproporcionais ao cargo. */
+            exigencias_proporcionais?: components["schemas"]["ResultadoDimensaoAvaliacaoResponse"] | null;
+            /** @description Sinal de alerta: nota baixa indica descrição genérica, de modelo. */
+            descricao_especifica?: components["schemas"]["ResultadoDimensaoAvaliacaoResponse"] | null;
+            /** @description O que o anúncio informa sobre senioridade, modalidade e tipo de contrato. */
+            informacoes?: components["schemas"]["InformacoesDoAnuncioResponse"] | null;
         };
         /**
          * AvaliacaoExperienciaAdaptadaResponse
@@ -2792,6 +2798,31 @@ export interface components {
              * @description Nível de proficiência (BASICO, INTERMEDIARIO, AVANCADO, FLUENTE, NATIVO).
              */
             nivel: string;
+        };
+        /**
+         * InformacaoDoAnuncioResponse
+         * @description Se o anúncio informa um item e com que certeza.
+         */
+        InformacaoDoAnuncioResponse: {
+            /**
+             * Informada
+             * @description Verdadeiro quando o anúncio informa o item.
+             */
+            informada: boolean;
+            /**
+             * Certeza
+             * @description Certeza da resposta, de 0 a 1.
+             */
+            certeza: number;
+        };
+        /**
+         * InformacoesDoAnuncioResponse
+         * @description O que o anúncio informa sobre senioridade, modalidade e tipo de contrato.
+         */
+        InformacoesDoAnuncioResponse: {
+            senioridade: components["schemas"]["InformacaoDoAnuncioResponse"];
+            modalidade: components["schemas"]["InformacaoDoAnuncioResponse"];
+            tipo_de_contrato: components["schemas"]["InformacaoDoAnuncioResponse"];
         };
         /**
          * LacunaResponse

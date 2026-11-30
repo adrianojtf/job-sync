@@ -11,7 +11,11 @@ from jobsync.vaga.domain.analise_vaga import (
     TipoRequisitoTecnico,
     VersaoExigida,
 )
-from jobsync.vaga.domain.avaliacao_descricao_vaga import AvaliacaoDescricaoVaga
+from jobsync.vaga.domain.avaliacao_descricao_vaga import (
+    AvaliacaoDescricaoVaga,
+    InformacaoDoAnuncio,
+    InformacoesDoAnuncio,
+)
 from jobsync.vaga.domain.avaliador_descricao_vaga_port import (
     AvaliadorDescricaoVagaPort,
 )
@@ -24,6 +28,8 @@ __all__ = [
     "AvaliadorDescricaoVagaPort",
     "CategoriaRequisitoTecnico",
     "ImportanciaRequisito",
+    "InformacaoDoAnuncio",
+    "InformacoesDoAnuncio",
     "OrigemRequisitoTecnico",
     "ProfundidadeExigida",
     "RequisitoTecnico",

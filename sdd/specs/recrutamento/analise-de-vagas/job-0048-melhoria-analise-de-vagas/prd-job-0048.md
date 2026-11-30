@@ -111,7 +111,7 @@ Requisitos funcionais:
 27. O estudo deve avaliar o Jev para classificar a importância de um requisito, estimar a senioridade, estimar a evidência no currículo e pontuar sinais de alerta. Anos de experiência ficam fora do Jev.
 28. O estudo deve comparar o Jev com o GPT na base: concordância, consistência, latência e custo.
 29. O estudo registra o resultado por caso de uso.
-30. O Jev só entra onde houver ganho mensurável.
+30. O Jev é o padrão para classificar importância, evidência e idioma; o GPT só entra se o estudo reprovar.
 
 ### 6. Uso na geração do currículo adaptado
 
@@ -161,6 +161,6 @@ Requisitos funcionais:
 ## Referências
 
 - Pesquisa de apoio: `pesquisa-job-0048.md`
-- Caso de referência: `caso-referencia-001-arq-backend-engineer.md`
+- Casos e Tech Specs: `caso-referencia-*.md`, `techspec-job-0048-[a-e]-*.md`
 - PRD relacionado: `job-0013-avaliacao-vaga-experiencia-gpt-luna-jev/prd-job-0013.md`
 - TypeSafe AI, documentação do Jev: https://docs.typesafe.ai/

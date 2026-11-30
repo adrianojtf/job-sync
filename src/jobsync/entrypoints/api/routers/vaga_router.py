@@ -7,15 +7,19 @@ from fastapi import APIRouter, Depends, Request, Response, status
 from jobsync.entrypoints.api.autorizacao import exigir_perfil_da_requisicao
 from jobsync.entrypoints.api.dependencies import (
     ServiceAvaliarDescricaoVagaDep,
+    ServiceAnalisarVagaCapturadaDep,
     ServiceCapturarVagaDep,
     ServiceDetectarIdiomaDaVagaDep,
+    ServiceExcluirVagaCapturadaDep,
     ServiceExtrairDadosVagaDep,
     ServiceListarVagasCapturadasDep,
+    ServiceObterAnaliseDaVagaDep,
     UsuarioAutenticadoDep,
 )
 from jobsync.entrypoints.api.schemas.erro import ProblemaResponse
 from jobsync.entrypoints.api.schemas.vaga import (
     AvaliacaoDescricaoVagaResponse,
+    AnaliseDaVagaResponse,
     AvaliarDescricaoVagaRequest,
     DadosVagaResponse,
     DetectarIdiomaRequest,
@@ -25,6 +29,9 @@ from jobsync.entrypoints.api.schemas.vaga import (
     VagaResponse,
     VagasListagemResponse,
 )
+from jobsync.vaga.service_layer.analisar_vaga_capturada import AnalisarVagaCapturadaInputDto
+from jobsync.vaga.service_layer.excluir_vaga_capturada import ExcluirVagaCapturadaInputDto
+from jobsync.vaga.service_layer.obter_analise_da_vaga import ObterAnaliseDaVagaInputDto
 
 router = APIRouter(tags=["vagas"], dependencies=[Depends(exigir_perfil_da_requisicao)])
 
@@ -151,3 +158,82 @@ def detectar_idioma_da_vaga(
 ) -> IdiomaDetectadoResponse:
     """Devolve o idioma sugerido para o currículo, ou o padrão se não foi possível detectar."""
     return IdiomaDetectadoResponse.from_domain(service.executar(body.to_dto()))
+
+
+_RESPOSTAS_DA_ANALISE = {
+    status.HTTP_404_NOT_FOUND: {
+        "model": ProblemaResponse,
+        "description": "A vaga não existe ou pertence a outro perfil.",
+    },
+}
+
+
+@router.post(
+    "/vagas/{vaga_id}/analises",
+    response_model=AnaliseDaVagaResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Analisar uma vaga capturada",
+    description=(
+        "Analisa a descrição da vaga e guarda a análise junto dela. Analisar de novo substitui "
+        "a análise anterior."
+    ),
+    responses={
+        **_RESPOSTAS_DA_ANALISE,
+        status.HTTP_502_BAD_GATEWAY: {
+            "model": ProblemaResponse,
+            "description": "O analisador de vagas está indisponível.",
+        },
+    },
+)
+def analisar_vaga_capturada(
+    vaga_id: str,
+    perfil_identificador: str,
+    service: ServiceAnalisarVagaCapturadaDep,
+) -> AnaliseDaVagaResponse:
+    """Devolve a análise recém-guardada da vaga."""
+    vaga = service.executar(
+        AnalisarVagaCapturadaInputDto(vaga_id=vaga_id, perfil_identificador=perfil_identificador)
+    )
+    return AnaliseDaVagaResponse.from_domain(vaga)
+
+
+@router.get(
+    "/vagas/{vaga_id}/analises",
+    response_model=AnaliseDaVagaResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Obter a análise de uma vaga",
+    description="Devolve a análise guardada junto da vaga. Responde 404 se a vaga ainda não foi analisada.",
+    responses=_RESPOSTAS_DA_ANALISE,
+)
+def obter_analise_da_vaga(
+    vaga_id: str,
+    perfil_identificador: str,
+    service: ServiceObterAnaliseDaVagaDep,
+) -> AnaliseDaVagaResponse:
+    """Devolve a análise guardada, sem chamar o analisador."""
+    vaga = service.executar(
+        ObterAnaliseDaVagaInputDto(vaga_id=vaga_id, perfil_identificador=perfil_identificador)
+    )
+    return AnaliseDaVagaResponse.from_domain(vaga)
+
+
+@router.delete(
+    "/vagas/{vaga_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Excluir uma vaga capturada",
+    description=(
+        "Exclui a vaga, a descrição e a análise guardada. A candidatura criada a partir da vaga "
+        "permanece."
+    ),
+    responses=_RESPOSTAS_DA_ANALISE,
+)
+def excluir_vaga_capturada(
+    vaga_id: str,
+    perfil_identificador: str,
+    service: ServiceExcluirVagaCapturadaDep,
+) -> Response:
+    """Exclusão manual feita pelo usuário; não há exclusão automática."""
+    service.executar(
+        ExcluirVagaCapturadaInputDto(vaga_id=vaga_id, perfil_identificador=perfil_identificador)
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

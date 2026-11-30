@@ -16,13 +16,7 @@ from jobsync.curriculo import (
     SecaoCurriculo,
     TipoSecao,
 )
-from jobsync.vaga import (
-    AnaliseVaga,
-    CategoriaRequisitoTecnico,
-    OrigemRequisitoTecnico,
-    RequisitoTecnico,
-    TipoRequisitoTecnico,
-)
+from jobsync.vaga.adapters.serializador_analise import analise_de_json, analise_para_json
 
 VERSAO_DO_FORMATO = 2
 VERSOES_LEGIVEIS = (1, VERSAO_DO_FORMATO)
@@ -124,34 +118,4 @@ def rascunho_de_json(conteudo: dict[str, Any]) -> RascunhoCurriculoAdaptado:
         ),
     )
 
-
-def analise_para_json(analise: AnaliseVaga) -> dict[str, Any]:
-    return {
-        "requisitos": [
-            {
-                "nome": requisito.nome,
-                "categoria": requisito.categoria.name,
-                "tipo": requisito.tipo.name,
-                "origem": requisito.origem.name,
-            }
-            for requisito in analise.requisitos
-        ],
-        "ambiguidade": list(analise.ambiguidade),
-        "texto_original": analise.texto_original,
-    }
-
-
-def analise_de_json(conteudo: dict[str, Any]) -> AnaliseVaga:
-    return AnaliseVaga(
-        requisitos=tuple(
-            RequisitoTecnico(
-                nome=requisito["nome"],
-                categoria=CategoriaRequisitoTecnico[requisito["categoria"]],
-                tipo=TipoRequisitoTecnico[requisito["tipo"]],
-                origem=OrigemRequisitoTecnico[requisito["origem"]],
-            )
-            for requisito in conteudo["requisitos"]
-        ),
-        ambiguidade=tuple(conteudo["ambiguidade"]),
-        texto_original=conteudo["texto_original"],
-    )
+__all__ = ["analise_de_json", "analise_para_json", "rascunho_de_json", "rascunho_para_json"]

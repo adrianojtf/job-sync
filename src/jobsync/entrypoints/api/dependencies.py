@@ -130,7 +130,11 @@ from jobsync.shared_kernel.adapters.cliente_http_seguro import ClienteHttpSeguro
 from jobsync.shared_kernel.adapters.cliente_jev_client import ClienteJev
 from jobsync.token_captura.domain.token_captura_repository import TokenCapturaRepository
 from jobsync.token_captura.service_layer.criar_token_captura import CriarTokenCaptura
+from jobsync.vaga.adapters.vaga_repository_impl import VagaRepositoryImpl
+from jobsync.vaga.service_layer.analisar_vaga_capturada import AnalisarVagaCapturada
 from jobsync.vaga.service_layer.capturar_vaga import CapturarVaga
+from jobsync.vaga.service_layer.excluir_vaga_capturada import ExcluirVagaCapturada
+from jobsync.vaga.service_layer.obter_analise_da_vaga import ObterAnaliseDaVaga
 from jobsync.vaga.service_layer.extrair_dados_vaga import ExtrairDadosVaga
 from jobsync.vaga.service_layer.avaliar_descricao_vaga import AvaliarDescricaoVaga
 from jobsync.vaga.service_layer.listar_vagas_capturadas import ListarVagasCapturadas
@@ -408,6 +412,39 @@ def obter_service_capturar_vaga(
 
 
 ServiceCapturarVagaDep = Annotated[CapturarVaga, Depends(obter_service_capturar_vaga)]
+
+
+def obter_service_analisar_vaga_capturada(
+    repositorio: Annotated[VagaRepositoryImpl, Depends(obter_repositorio_vaga)],
+) -> AnalisarVagaCapturada:
+    return AnalisarVagaCapturada(repositorio=repositorio, analisador=_obter_analisador_de_vaga())
+
+
+ServiceAnalisarVagaCapturadaDep = Annotated[
+    AnalisarVagaCapturada, Depends(obter_service_analisar_vaga_capturada)
+]
+
+
+def obter_service_obter_analise_da_vaga(
+    repositorio: Annotated[VagaRepositoryImpl, Depends(obter_repositorio_vaga)],
+) -> ObterAnaliseDaVaga:
+    return ObterAnaliseDaVaga(repositorio=repositorio)
+
+
+ServiceObterAnaliseDaVagaDep = Annotated[
+    ObterAnaliseDaVaga, Depends(obter_service_obter_analise_da_vaga)
+]
+
+
+def obter_service_excluir_vaga_capturada(
+    repositorio: Annotated[VagaRepositoryImpl, Depends(obter_repositorio_vaga)],
+) -> ExcluirVagaCapturada:
+    return ExcluirVagaCapturada(repositorio=repositorio)
+
+
+ServiceExcluirVagaCapturadaDep = Annotated[
+    ExcluirVagaCapturada, Depends(obter_service_excluir_vaga_capturada)
+]
 
 
 @lru_cache(maxsize=1)

@@ -10,7 +10,7 @@ Melhorar a análise de vagas: importância e profundidade dos requisitos, ATS po
 - [x] 2.0 ClienteJev com Choice e Noul
 - [x] 3.0 Idioma padrão do currículo
 - [x] 4.0 Modelo e extração de requisitos
-- [ ] 5.0 Análise guardada na vaga
+- [x] 5.0 Análise guardada na vaga
 - [ ] 6.0 Casamento léxico e catálogo
 - [ ] 7.0 Anos e nota do ATS
 - [ ] 8.0 Evidência por significado e anonimização

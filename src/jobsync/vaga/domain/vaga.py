@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
 
+from jobsync.vaga.domain.analise_vaga import AnaliseVaga
+
 _CAMPOS_DE_IDENTIFICACAO = ("cargo", "empresa", "local")
 _LIMITE_CAMPO_DE_IDENTIFICACAO = 200
 
@@ -15,6 +17,7 @@ class Vaga:
     """Vaga capturada (via extensão, link ou colada manualmente) e associada a um perfil.
 
     `cargo`, `empresa` e `local` são opcionais: aparecem quando foram lidos do link ou do texto.
+    `analise_vaga` e `analisada_em` ficam guardadas com a descrição depois que a vaga é analisada.
     """
 
     id: str
@@ -25,6 +28,8 @@ class Vaga:
     cargo: Optional[str] = None
     empresa: Optional[str] = None
     local: Optional[str] = None
+    analise_vaga: Optional[AnaliseVaga] = None
+    analisada_em: Optional[datetime] = None
 
     def __post_init__(self) -> None:
         if not self.id or not self.id.strip():

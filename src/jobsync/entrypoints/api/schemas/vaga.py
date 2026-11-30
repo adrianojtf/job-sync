@@ -15,10 +15,14 @@ from jobsync.vaga import (
     AvaliacaoDescricaoVaga,
     CategoriaRequisitoTecnico,
     DadosVaga,
+    ImportanciaRequisito,
     OrigemRequisitoTecnico,
+    ProfundidadeExigida,
     RequisitoTecnico,
+    Senioridade,
     TipoRequisitoTecnico,
     Vaga,
+    VersaoExigida,
 )
 from jobsync.vaga.service_layer.avaliar_descricao_vaga.dtos import (
     AvaliarDescricaoVagaInputDto,
@@ -201,61 +205,138 @@ class AvaliacaoDescricaoVagaResponse(BaseModel):
         )
 
 
+class VersaoExigidaSchema(BaseModel):
+    """Versão da tecnologia pedida pela vaga."""
+
+    valor: str = Field(min_length=1, description="Número da versão, por exemplo \"11\".")
+    ou_superior: bool = Field(default=False, description="Verdadeiro quando a vaga aceita versão igual ou maior.")
+
+
 class RequisitoTecnicoSchema(BaseModel):
-    """Requisito técnico extraído de uma vaga."""
+    """Requisito extraído de uma vaga. Os campos a partir de `importancia` são opcionais."""
 
     nome: str = Field(description="Nome do requisito técnico.")
-    categoria: Literal["TECNOLOGIA", "FERRAMENTA", "HABILIDADE", "METODOLOGIA", "OUTRA"] = Field(
-        description="Categoria do requisito técnico."
-    )
+    categoria: Literal[
+        "TECNOLOGIA",
+        "FERRAMENTA",
+        "HABILIDADE",
+        "METODOLOGIA",
+        "OUTRA",
+        "BANCO_DE_DADOS",
+        "IDIOMA",
+        "FORMACAO",
+        "CERTIFICACAO",
+        "SOFT_SKILL",
+        "SETOR",
+    ] = Field(description="Categoria do requisito.")
     tipo: Literal["EXPLICITO", "IMPLICITO", "AMBIGUO"] = Field(
         description="Natureza do requisito técnico."
     )
     origem: Literal["DESCRICAO_VAGA", "INTERPRETACAO", "DESCONHECIDA"] = Field(
         default="DESCONHECIDA", description="Origem do requisito, para rastreabilidade."
     )
+    importancia: Literal["OBRIGATORIO", "ESPERADO", "DESEJAVEL", "CONTEXTO"] = Field(
+        default="ESPERADO", description="Importância do requisito para a vaga."
+    )
+    importancia_incerta: bool = Field(
+        default=True, description="Verdadeiro quando a importância é o padrão e não foi determinada."
+    )
+    profundidade: Literal["NOCOES", "BASICO", "SOLIDO", "AVANCADO"] | None = Field(
+        default=None, description="Profundidade de conhecimento exigida, quando a vaga a indica."
+    )
+    anos_minimos: int | None = Field(default=None, ge=0, description="Anos de experiência pedidos.")
+    versao: VersaoExigidaSchema | None = Field(default=None, description="Versão pedida pela vaga.")
+    grupo: str | None = Field(
+        default=None, description="Identifica alternativas: um item do grupo cobre o grupo."
+    )
+    grupo_aberto: bool = Field(
+        default=False, description="Verdadeiro para listas de exemplos (\"como X, Y ou similares\")."
+    )
+    trecho_origem: str | None = Field(default=None, description="Trecho do anúncio que originou o requisito.")
+    barreira: bool = Field(
+        default=False, description="Verdadeiro para requisito eliminatório declarado (idioma, setor)."
+    )
+    descritivo: bool = Field(default=False, description="Verdadeiro quando o requisito não nomeia tecnologia.")
+
+    @classmethod
+    def from_domain(cls, requisito: RequisitoTecnico) -> "RequisitoTecnicoSchema":
+        versao = requisito.versao
+        return cls(
+            nome=requisito.nome,
+            categoria=requisito.categoria.name,
+            tipo=requisito.tipo.name,
+            origem=requisito.origem.name,
+            importancia=requisito.importancia.name,
+            importancia_incerta=requisito.importancia_incerta,
+            profundidade=requisito.profundidade.name if requisito.profundidade else None,
+            anos_minimos=requisito.anos_minimos,
+            versao=VersaoExigidaSchema(valor=versao.valor, ou_superior=versao.ou_superior) if versao else None,
+            grupo=requisito.grupo,
+            grupo_aberto=requisito.grupo_aberto,
+            trecho_origem=requisito.trecho_origem,
+            barreira=requisito.barreira,
+            descritivo=requisito.descritivo,
+        )
+
+    def to_domain(self) -> RequisitoTecnico:
+        return RequisitoTecnico(
+            nome=self.nome,
+            categoria=CategoriaRequisitoTecnico[self.categoria],
+            tipo=TipoRequisitoTecnico[self.tipo],
+            origem=OrigemRequisitoTecnico[self.origem],
+            importancia=ImportanciaRequisito[self.importancia],
+            importancia_incerta=self.importancia_incerta,
+            profundidade=ProfundidadeExigida[self.profundidade] if self.profundidade else None,
+            anos_minimos=self.anos_minimos,
+            versao=VersaoExigida(self.versao.valor, self.versao.ou_superior) if self.versao else None,
+            grupo=self.grupo,
+            grupo_aberto=self.grupo_aberto,
+            trecho_origem=self.trecho_origem,
+            barreira=self.barreira,
+            descritivo=self.descritivo,
+        )
 
 
 class AnaliseVagaSchema(BaseModel):
     """Análise estruturada de uma vaga, devolvida ao cliente e reenviada nos pedidos de sugestão."""
 
-    requisitos: list[RequisitoTecnicoSchema] = Field(description="Requisitos técnicos da vaga.")
+    requisitos: list[RequisitoTecnicoSchema] = Field(description="Requisitos da vaga.")
     ambiguidade: list[str] = Field(
         default_factory=list, description="Pontos ambíguos encontrados na descrição."
     )
     texto_original: str = Field(description="Descrição original da vaga.")
+    senioridade: Literal["JUNIOR", "PLENO", "SENIOR"] | None = Field(
+        default=None, description="Senioridade da vaga, quando o texto a indica."
+    )
 
     @classmethod
     def from_domain(cls, analise: AnaliseVaga) -> AnaliseVagaSchema:
         return cls(
-            requisitos=[
-                RequisitoTecnicoSchema(
-                    nome=requisito.nome,
-                    categoria=requisito.categoria.name,
-                    tipo=requisito.tipo.name,
-                    origem=requisito.origem.name,
-                )
-                for requisito in analise.requisitos
-            ],
+            requisitos=[RequisitoTecnicoSchema.from_domain(requisito) for requisito in analise.requisitos],
             ambiguidade=list(analise.ambiguidade),
             texto_original=analise.texto_original,
+            senioridade=analise.senioridade.name if analise.senioridade else None,
         )
 
     def to_domain(self) -> AnaliseVaga:
         """Converte para o domínio; levanta ValueError se a análise for inválida."""
         return AnaliseVaga(
-            requisitos=tuple(
-                RequisitoTecnico(
-                    nome=requisito.nome,
-                    categoria=CategoriaRequisitoTecnico[requisito.categoria],
-                    tipo=TipoRequisitoTecnico[requisito.tipo],
-                    origem=OrigemRequisitoTecnico[requisito.origem],
-                )
-                for requisito in self.requisitos
-            ),
+            requisitos=tuple(requisito.to_domain() for requisito in self.requisitos),
             ambiguidade=tuple(self.ambiguidade),
             texto_original=self.texto_original,
+            senioridade=Senioridade[self.senioridade] if self.senioridade else None,
         )
+
+
+class AnaliseDaVagaResponse(BaseModel):
+    """Análise guardada junto da vaga."""
+
+    analise: AnaliseVagaSchema = Field(description="Análise da vaga.")
+    analisada_em: datetime = Field(description="Quando a análise foi feita.")
+
+    @classmethod
+    def from_domain(cls, vaga: Vaga) -> "AnaliseDaVagaResponse":
+        return cls(analise=AnaliseVagaSchema.from_domain(vaga.analise_vaga), analisada_em=vaga.analisada_em)
 
 
 class ExtracaoVagaRequest(BaseModel):

@@ -678,6 +678,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vagas/{vaga_id}/analises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obter a análise de uma vaga
+         * @description Devolve a análise guardada junto da vaga. Responde 404 se a vaga ainda não foi analisada.
+         */
+        get: operations["obter_analise_da_vaga_v1_vagas__vaga_id__analises_get"];
+        put?: never;
+        /**
+         * Analisar uma vaga capturada
+         * @description Analisa a descrição da vaga e guarda a análise junto dela. Analisar de novo substitui a análise anterior.
+         */
+        post: operations["analisar_vaga_capturada_v1_vagas__vaga_id__analises_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vagas/{vaga_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Excluir uma vaga capturada
+         * @description Exclui a vaga, a descrição e a análise guardada. A candidatura criada a partir da vaga permanece.
+         */
+        delete: operations["excluir_vaga_capturada_v1_vagas__vaga_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vagas/descobrir": {
         parameters: {
             query?: never;
@@ -1144,13 +1188,27 @@ export interface components {
             sugestoes?: string[];
         };
         /**
+         * AnaliseDaVagaResponse
+         * @description Análise guardada junto da vaga.
+         */
+        AnaliseDaVagaResponse: {
+            /** @description Análise da vaga. */
+            analise: components["schemas"]["AnaliseVagaSchema"];
+            /**
+             * Analisada Em
+             * Format: date-time
+             * @description Quando a análise foi feita.
+             */
+            analisada_em: string;
+        };
+        /**
          * AnaliseVagaSchema
          * @description Análise estruturada de uma vaga, devolvida ao cliente e reenviada nos pedidos de sugestão.
          */
         AnaliseVagaSchema: {
             /**
              * Requisitos
-             * @description Requisitos técnicos da vaga.
+             * @description Requisitos da vaga.
              */
             requisitos: components["schemas"]["RequisitoTecnicoSchema"][];
             /**
@@ -1163,6 +1221,11 @@ export interface components {
              * @description Descrição original da vaga.
              */
             texto_original: string;
+            /**
+             * Senioridade
+             * @description Senioridade da vaga, quando o texto a indica.
+             */
+            senioridade?: ("JUNIOR" | "PLENO" | "SENIOR") | null;
         };
         /**
          * AvaliacaoDescricaoVagaResponse
@@ -3175,7 +3238,7 @@ export interface components {
         };
         /**
          * RequisitoTecnicoSchema
-         * @description Requisito técnico extraído de uma vaga.
+         * @description Requisito extraído de uma vaga. Os campos a partir de `importancia` são opcionais.
          */
         RequisitoTecnicoSchema: {
             /**
@@ -3185,10 +3248,10 @@ export interface components {
             nome: string;
             /**
              * Categoria
-             * @description Categoria do requisito técnico.
+             * @description Categoria do requisito.
              * @enum {string}
              */
-            categoria: "TECNOLOGIA" | "FERRAMENTA" | "HABILIDADE" | "METODOLOGIA" | "OUTRA";
+            categoria: "TECNOLOGIA" | "FERRAMENTA" | "HABILIDADE" | "METODOLOGIA" | "OUTRA" | "BANCO_DE_DADOS" | "IDIOMA" | "FORMACAO" | "CERTIFICACAO" | "SOFT_SKILL" | "SETOR";
             /**
              * Tipo
              * @description Natureza do requisito técnico.
@@ -3202,6 +3265,59 @@ export interface components {
              * @enum {string}
              */
             origem?: "DESCRICAO_VAGA" | "INTERPRETACAO" | "DESCONHECIDA";
+            /**
+             * Importancia
+             * @description Importância do requisito para a vaga.
+             * @default ESPERADO
+             * @enum {string}
+             */
+            importancia?: "OBRIGATORIO" | "ESPERADO" | "DESEJAVEL" | "CONTEXTO";
+            /**
+             * Importancia Incerta
+             * @description Verdadeiro quando a importância é o padrão e não foi determinada.
+             * @default true
+             */
+            importancia_incerta?: boolean;
+            /**
+             * Profundidade
+             * @description Profundidade de conhecimento exigida, quando a vaga a indica.
+             */
+            profundidade?: ("NOCOES" | "BASICO" | "SOLIDO" | "AVANCADO") | null;
+            /**
+             * Anos Minimos
+             * @description Anos de experiência pedidos.
+             */
+            anos_minimos?: number | null;
+            /** @description Versão pedida pela vaga. */
+            versao?: components["schemas"]["VersaoExigidaSchema"] | null;
+            /**
+             * Grupo
+             * @description Identifica alternativas: um item do grupo cobre o grupo.
+             */
+            grupo?: string | null;
+            /**
+             * Grupo Aberto
+             * @description Verdadeiro para listas de exemplos ("como X, Y ou similares").
+             * @default false
+             */
+            grupo_aberto?: boolean;
+            /**
+             * Trecho Origem
+             * @description Trecho do anúncio que originou o requisito.
+             */
+            trecho_origem?: string | null;
+            /**
+             * Barreira
+             * @description Verdadeiro para requisito eliminatório declarado (idioma, setor).
+             * @default false
+             */
+            barreira?: boolean;
+            /**
+             * Descritivo
+             * @description Verdadeiro quando o requisito não nomeia tecnologia.
+             * @default false
+             */
+            descritivo?: boolean;
         };
         /**
          * ResultadoDimensaoAvaliacaoResponse
@@ -3630,6 +3746,23 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * VersaoExigidaSchema
+         * @description Versão da tecnologia pedida pela vaga.
+         */
+        VersaoExigidaSchema: {
+            /**
+             * Valor
+             * @description Número da versão, por exemplo "11".
+             */
+            valor: string;
+            /**
+             * Ou Superior
+             * @description Verdadeiro quando a vaga aceita versão igual ou maior.
+             * @default false
+             */
+            ou_superior?: boolean;
         };
     };
     responses: never;
@@ -5018,6 +5151,139 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
+    obter_analise_da_vaga_v1_vagas__vaga_id__analises_get: {
+        parameters: {
+            query: {
+                perfil_identificador: string;
+            };
+            header?: never;
+            path: {
+                vaga_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnaliseDaVagaResponse"];
+                };
+            };
+            /** @description A vaga não existe ou pertence a outro perfil. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analisar_vaga_capturada_v1_vagas__vaga_id__analises_post: {
+        parameters: {
+            query: {
+                perfil_identificador: string;
+            };
+            header?: never;
+            path: {
+                vaga_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnaliseDaVagaResponse"];
+                };
+            };
+            /** @description A vaga não existe ou pertence a outro perfil. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description O analisador de vagas está indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
+    excluir_vaga_capturada_v1_vagas__vaga_id__delete: {
+        parameters: {
+            query: {
+                perfil_identificador: string;
+            };
+            header?: never;
+            path: {
+                vaga_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A vaga não existe ou pertence a outro perfil. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -15,9 +15,9 @@ Cria os modelos `ExperienciaParaEncaixe` e `PropostaDeEncaixe` e a guarda que s�
 
 ## Subtarefas
 
-- [ ] 1.1 Escrever `TestReescritaSoAcrescentaASkill` com tabela de casos (red).
-- [ ] 1.2 Implementar modelos e guarda (green).
-- [ ] 1.3 Refatorar e rodar os testes de `curriculo`.
+- [x] 1.1 Escrever `TestReescritaSoAcrescentaASkill` com tabela de casos (red).
+- [x] 1.2 Implementar modelos e guarda (green).
+- [x] 1.3 Refatorar e rodar os testes de `curriculo`.
 
 ## Detalhes de Implementação
 
@@ -33,8 +33,8 @@ Complexidade: low. Dependências: nenhuma.
 
 ## Testes da Tarefa
 
-- [ ] Testes da guarda: aceita com skill e poucas palavras; recusa sem a skill, com número novo, com palavra do original removida, fora de ordem e acima do limite.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes da guarda: aceita com skill e poucas palavras; recusa sem a skill, com número novo, com palavra do original removida, fora de ordem e acima do limite.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

@@ -103,7 +103,7 @@ Todos sob `/v1`, seguindo o padrão de `/curriculos/lacunas`.
 | Gravação no perfil | Novo, no mesmo recurso e padrão do endpoint que hoje grava conquistas (`adicionarConquistaAExperiencia`). Recebe índice da experiência e itens aprovados. Respeita `gravar_elucidacoes_no_perfil`. |
 | Perfil estruturado (`PUT`/`GET` existente) | O corpo e a resposta ganham `gravar_elucidacoes_no_perfil`, opcional, padrão `True`. |
 
-`curriculo_em_edicao` é mutuamente exclusivo com `pdf_base64` e `curriculo_adaptado_id`. O `perfil_identificador` continua obrigatório para autenticação do dono. A validação segue o padrão atual de `resolver_fonte_do_curriculo` (422).
+`curriculo_em_edicao` é mutuamente exclusivo com `pdf_base64` e `curriculo_adaptado_id`, e a violação devolve 422 pela validação do schema. O `perfil_identificador` não é necessário com essa fonte, porque nada é buscado: o rascunho já traz todo o conteúdo. O campo `idioma_alvo` (padrão `pt`) define os rótulos dos blocos de cada experiência.
 
 ## Pontos de Integração
 

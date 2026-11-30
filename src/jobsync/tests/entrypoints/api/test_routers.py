@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from jobsync.ats_score import ResultadoAtsScore
+from jobsync.curriculo.domain.achado_ats import AchadoAts, DestinoDoConteudo, TipoDeEvidencia
 from jobsync.candidatura.adapters.candidatura_repository_fake import (
     CandidaturaRepositoryFake,
 )
@@ -611,6 +612,139 @@ class TestCurriculoRouter:
         data = response.json()
         assert data["nota"] == 85
         assert data["sugestoes"] == ["Incluir Docker"]
+
+    def _rascunho_em_edicao(self) -> dict:
+        return {
+            "nome_completo": "Ana Souza",
+            "email": "ana@ex.com",
+            "linkedin": "",
+            "secoes": [{"tipo": "PERFIL", "titulo": "Perfil", "conteudo": "Engenheira backend."}],
+            "experiencias": [
+                {
+                    "cargo": "Dev Backend",
+                    "empresa": "TechCorp",
+                    "periodo": "2022 - Atual",
+                    "conquistas": ["Desenvolvi APIs em Java."],
+                    "contexto": "Atuei no time de pagamentos.",
+                }
+            ],
+        }
+
+    def _analisar_com_fake(self, client: TestClient, corpo: dict):
+        capturado: dict = {}
+
+        class FakeAnalisar:
+            def executar(self, input_dto):
+                capturado["dto"] = input_dto
+                return AnalisarAtsVagaOutputDto(
+                    curriculo=_criar_curriculo(),
+                    analise_vaga=AnaliseVaga(requisitos=(), ambiguidade=(), texto_original="vaga"),
+                    resultado_ats=ResultadoAtsScore(nota=70, requisitos_faltantes=()),
+                    sugestoes=("Incluir Kafka",),
+                    lacunas=("Kafka: sem evidência",),
+                    achados=(
+                        AchadoAts("Kafka", True, DestinoDoConteudo.SKILL, TipoDeEvidencia.USO, 0),
+                    ),
+                )
+
+        app.dependency_overrides[obter_service_analisar_ats_vaga] = FakeAnalisar
+        try:
+            resposta = client.post("/v1/curriculos/curriculo-123/analises-ats", json=corpo)
+        finally:
+            del app.dependency_overrides[obter_service_analisar_ats_vaga]
+        return resposta, capturado
+
+    def test_post_analisar_ats_sem_achados_devolve_lista_vazia(self, client: TestClient):
+        class FakeAnalisar:
+            def executar(self, input_dto):
+                return AnalisarAtsVagaOutputDto(
+                    curriculo=_criar_curriculo(),
+                    analise_vaga=AnaliseVaga(requisitos=(), ambiguidade=(), texto_original="vaga"),
+                    resultado_ats=ResultadoAtsScore(nota=85, requisitos_faltantes=()),
+                    sugestoes=(),
+                )
+
+        app.dependency_overrides[obter_service_analisar_ats_vaga] = FakeAnalisar
+        try:
+            resposta = client.post(
+                "/v1/curriculos/curriculo-123/analises-ats",
+                json={"descricao_vaga": "Vaga", "pdf_base64": PDF_BASE64},
+            )
+        finally:
+            del app.dependency_overrides[obter_service_analisar_ats_vaga]
+
+        assert resposta.json()["achados"] == []
+
+    def test_post_analisar_ats_com_curriculo_em_edicao_usa_o_rascunho_e_devolve_achados(
+        self, client: TestClient
+    ):
+        corpo = {
+            "descricao_vaga": "Vaga com Kafka",
+            "curriculo_em_edicao": self._rascunho_em_edicao(),
+            "idioma_alvo": "pt",
+        }
+
+        resposta, capturado = self._analisar_com_fake(client, corpo)
+
+        assert resposta.status_code == 200
+        dto = capturado["dto"]
+        assert dto.pdf_curriculo is None
+        assert dto.curriculo_pre_montado.nome_completo == "Ana Souza"
+        assert "Desenvolvi APIs em Java." in dto.curriculo_pre_montado.secoes[-1].conteudo
+        assert dto.experiencias == ("Dev Backend - TechCorp",)
+        assert resposta.json()["achados"] == [
+            {
+                "requisito": "Kafka",
+                "lacuna_real": True,
+                "destino": "SKILL",
+                "tipo_evidencia": "USO",
+                "indice_experiencia": 0,
+            }
+        ]
+
+    def test_post_analisar_ats_com_curriculo_em_edicao_nao_exige_perfil(self, client: TestClient):
+        corpo = {"descricao_vaga": "Vaga", "curriculo_em_edicao": self._rascunho_em_edicao()}
+
+        resposta, _ = self._analisar_com_fake(client, corpo)
+
+        assert resposta.status_code == 200
+
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            {"pdf_base64": PDF_BASE64},
+            {"curriculo_adaptado_id": "adaptado-1", "perfil_identificador": "ana"},
+        ],
+    )
+    def test_post_analisar_ats_com_curriculo_em_edicao_e_outra_fonte_devolve_422(
+        self, client: TestClient, extra: dict
+    ):
+        corpo = {"descricao_vaga": "Vaga", "curriculo_em_edicao": self._rascunho_em_edicao(), **extra}
+
+        resposta, _ = self._analisar_com_fake(client, corpo)
+
+        assert resposta.status_code == 422
+
+    def test_post_analisar_ats_com_curriculo_em_edicao_invalido_devolve_422(self, client: TestClient):
+        rascunho = self._rascunho_em_edicao()
+        rascunho["nome_completo"] = " "
+
+        resposta, _ = self._analisar_com_fake(
+            client, {"descricao_vaga": "Vaga", "curriculo_em_edicao": rascunho}
+        )
+
+        assert resposta.status_code == 422
+
+    def test_post_analisar_ats_com_idioma_invalido_devolve_422(self, client: TestClient):
+        corpo = {
+            "descricao_vaga": "Vaga",
+            "curriculo_em_edicao": self._rascunho_em_edicao(),
+            "idioma_alvo": "klingon",
+        }
+
+        resposta, _ = self._analisar_com_fake(client, corpo)
+
+        assert resposta.status_code == 422
 
 
 class TestVagaRouter:

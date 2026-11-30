@@ -33,6 +33,7 @@ from jobsync.curriculo_salvo.service_layer.salvar_curriculo import SalvarCurricu
 from jobsync.entrypoints.api.curriculo_pre_montado import (
     buscar_perfil_estruturado,
     historico_do_candidato,
+    curriculo_do_rascunho_em_edicao,
     resolver_fonte_do_curriculo,
 )
 from jobsync.entrypoints.api.dependencies import (
@@ -621,15 +622,19 @@ def analisar_ats(
     buscar_adaptado: ServiceBuscarCurriculoAdaptadoDep,
 ) -> AnalisarAtsResponse:
     """Retorna nota, requisitos faltantes e sugestões de melhoria ATS."""
-    fonte = resolver_fonte_do_curriculo(
-        body.perfil_identificador,
-        body.curriculo_adaptado_id,
-        body.pdf_base64,
-        buscar_perfil,
-        buscar_adaptado,
-    )
+    if body.curriculo_em_edicao is not None:
+        curriculo, experiencias = curriculo_do_rascunho_em_edicao(body.curriculo_em_edicao, body.idioma_alvo)
+    else:
+        fonte = resolver_fonte_do_curriculo(
+            body.perfil_identificador,
+            body.curriculo_adaptado_id,
+            body.pdf_base64,
+            buscar_perfil,
+            buscar_adaptado,
+        )
+        curriculo, experiencias = fonte.curriculo, ()
     try:
-        output = service.executar(body.to_dto(curriculo_pre_montado=fonte.curriculo))
+        output = service.executar(body.to_dto(curriculo_pre_montado=curriculo, experiencias=experiencias))
     except ValueError as erro:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

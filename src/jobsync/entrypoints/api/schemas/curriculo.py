@@ -681,8 +681,25 @@ class AnalisarAtsRequest(BaseModel):
         default=None,
         description="Currículo adaptado salvo (JOB-0041) a analisar; exige `perfil_identificador`.",
     )
+    curriculo_em_edicao: RascunhoCurriculoAdaptadoSchema | None = Field(
+        default=None,
+        description=(
+            "Rascunho do currículo adaptado ainda em edição (JOB-0049), analisado sem ser salvo. "
+            "Exclusivo com `pdf_base64` e `curriculo_adaptado_id`."
+        ),
+    )
+    idioma_alvo: str = Field(
+        default="pt",
+        description="Idioma do currículo em edição, que define os rótulos dos blocos de cada experiência.",
+    )
 
-    def to_dto(self, curriculo_pre_montado=None) -> AnalisarAtsVagaInputDto:
+    @model_validator(mode="after")
+    def _uma_unica_fonte_quando_ha_curriculo_em_edicao(self) -> AnalisarAtsRequest:
+        if self.curriculo_em_edicao is not None and (self.pdf_base64 or self.curriculo_adaptado_id):
+            raise ValueError("Informe só uma fonte: curriculo_em_edicao, curriculo_adaptado_id ou pdf_base64.")
+        return self
+
+    def to_dto(self, curriculo_pre_montado=None, experiencias: tuple[str, ...] = ()) -> AnalisarAtsVagaInputDto:
         if curriculo_pre_montado is not None:
             pdf_curriculo = None
         elif self.pdf_base64:
@@ -693,6 +710,7 @@ class AnalisarAtsRequest(BaseModel):
             descricao_vaga=self.descricao_vaga,
             pdf_curriculo=pdf_curriculo,
             curriculo_pre_montado=curriculo_pre_montado,
+            experiencias=experiencias,
         )
 
 
@@ -719,6 +737,22 @@ class AlertaAtsResponse(BaseModel):
 
     tipo: str = Field(description="Tipo do alerta.")
     requisito: str = Field(default="", description="Requisito a que o alerta se refere, quando houver.")
+
+
+class AchadoAtsResponse(BaseModel):
+    """Requisito faltante com o destino do conteúdo que o resolve (JOB-0049)."""
+
+    requisito: str = Field(description="Requisito da vaga a que o achado se refere.")
+    lacuna_real: bool = Field(description="Verdadeiro sem evidência no currículo; falso é ajuste de redação.")
+    destino: Literal["CONQUISTA", "RESPONSABILIDADE", "CONTEXTO", "SKILL"] = Field(
+        description="Onde o conteúdo novo cabe na experiência."
+    )
+    tipo_evidencia: Literal["RESULTADO", "USO"] = Field(
+        description="RESULTADO quando algo mudou; USO quando algo foi aplicado."
+    )
+    indice_experiencia: int | None = Field(
+        default=None, description="Posição da experiência alvo no currículo analisado, quando houver."
+    )
 
 
 class AvaliacaoRequisitoResponse(BaseModel):
@@ -778,6 +812,10 @@ class AnalisarAtsResponse(BaseModel):
     avaliacoes: list[AvaliacaoRequisitoResponse] = Field(
         default_factory=list, description="Situação de cada requisito avaliado."
     )
+    achados: list[AchadoAtsResponse] = Field(
+        default_factory=list,
+        description="Achados com destino, tipo de evidência e experiência alvo (JOB-0049).",
+    )
 
     @classmethod
     def from_dto(cls, dto: AnalisarAtsVagaOutputDto) -> AnalisarAtsResponse:
@@ -812,6 +850,16 @@ class AnalisarAtsResponse(BaseModel):
                     via_grupo=avaliacao.via_grupo,
                 )
                 for avaliacao in resultado.avaliacoes
+            ],
+            achados=[
+                AchadoAtsResponse(
+                    requisito=achado.requisito,
+                    lacuna_real=achado.lacuna_real,
+                    destino=achado.destino.name,
+                    tipo_evidencia=achado.tipo_evidencia.name,
+                    indice_experiencia=achado.indice_experiencia,
+                )
+                for achado in dto.achados
             ],
         )
 

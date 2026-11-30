@@ -146,6 +146,10 @@ class RascunhoCurriculoAdaptado:
             categorias = tuple(ampliada if c is padrao else c for c in self.competencias)
         return replace(self, competencias=categorias)
 
+    def rotulos_das_experiencias(self) -> tuple[str, ...]:
+        """Um rótulo "cargo - empresa" por experiência estruturada, na ordem do currículo."""
+        return tuple(f"{experiencia.cargo} - {experiencia.empresa}" for experiencia in self.experiencias or ())
+
     def para_curriculo(self, idioma_alvo: str) -> Curriculo:
         """Converte o rascunho no Curriculo consumido pela geração de PDF.
 

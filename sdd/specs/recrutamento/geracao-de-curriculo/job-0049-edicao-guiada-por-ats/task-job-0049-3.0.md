@@ -16,9 +16,9 @@ O endpoint de análise do ATS aceita o rascunho em edição como fonte e devolve
 
 ## Subtarefas
 
-- [ ] 3.1 Testes de router: rascunho válido, exclusividade e contrato antigo (red).
-- [ ] 3.2 Implementar schema, fonte e response (green).
-- [ ] 3.3 Refatorar e rodar os testes de API.
+- [x] 3.1 Testes de router: rascunho válido, exclusividade e contrato antigo (red).
+- [x] 3.2 Implementar schema, fonte e response (green).
+- [x] 3.3 Refatorar e rodar os testes de API.
 
 ## Detalhes de Implementação
 
@@ -34,8 +34,8 @@ Complexidade: medium. Dependências: 2.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes dos routers e dos schemas.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes dos routers e dos schemas.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

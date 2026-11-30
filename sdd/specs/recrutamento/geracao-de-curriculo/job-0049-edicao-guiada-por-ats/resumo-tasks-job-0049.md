@@ -4,7 +4,7 @@
 
 - [x] 1.0 Domínio: AchadoAts, enums de destino e evidência e SugestoesAts.achados
 - [x] 2.0 ATS gera e propaga os achados (GerarSugestoesAtsClient e AnalisarAtsVaga)
-- [ ] 3.0 API do ATS: campo curriculo_em_edicao e achados na resposta
+- [x] 3.0 API do ATS: campo curriculo_em_edicao e achados na resposta
 - [ ] 4.0 Perfil: campo gravar_elucidacoes_no_perfil, métodos com_* e persistência
 - [ ] 5.0 Elucidação no back-end: portas, serviços, adapters, guarda de números e dois endpoints
 - [ ] 6.0 Gravação da elucidação no perfil: caso de uso e endpoint

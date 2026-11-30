@@ -126,6 +126,7 @@ Requisitos funcionais:
 - Manter a separação entre domínio, camada de aplicação e adapters, como no restante do projeto.
 - Preservar os contratos atuais da API, ou versionar a mudança.
 - Vagas e currículos contêm dados pessoais enviados a provedores externos de IA. A base de referência não pode conter dados pessoais.
+- Limites do Jev (documentação oficial, `jev-1.14.0`): 64 mil tokens por requisição e 32 mil por pergunta; contagem, aritmética e comparação de datas ficam no código; enviar só o trecho relevante do currículo por pergunta.
 - O Jev só entra onde o estudo de viabilidade aprovar. O fluxo atual não pode depender dele para funcionar (comportamento atual: sem chave, as avaliações ficam indisponíveis e a adaptação continua).
 
 ## Fora de Escopo
@@ -148,8 +149,7 @@ Requisitos funcionais:
 2. A nota do ATS deve considerar apenas requisitos técnicos ou também idioma, formação e soft skills? (No caso 001, formação e inglês são obrigatórios.)
 3. Qual é o uso principal do resultado: decidir se candidata, orientar a adaptação do currículo ou ordenar vagas na descoberta (JOB-0007)?
 4. Quantas vagas anotadas são viáveis para a base (sugestão: 30 a 50) e quem anota? Se for só o autor, a concordância mede o critério dele, não o do mercado.
-5. Os limites e o formato de entrada do Jev (cerca de 32 mil tokens, segundo fontes de terceiros) precisam ser confirmados em docs.typesafe.ai.
-6. Quais são os requisitos de retenção e exclusão de dados enviados a provedores externos? (herdada do JOB-0013)
+5. Quais são os requisitos de retenção e exclusão de dados enviados a provedores externos? (herdada do JOB-0013; a documentação do Jev não informa retenção)
 
 ## Referências
 

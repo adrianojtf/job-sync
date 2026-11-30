@@ -34,12 +34,17 @@ Conclusão: o peso será nosso e precisa de calibração com a base de vagas ano
 
 As fontes indicam que os termos não têm significado uniforme.
 
-## 5. Jev (fontes secundárias; confirmar em docs.typesafe.ai)
+## 5. Jev (documentação oficial, lida em 2026-11-30)
 
-- Três tipos de pergunta: Choice, Score e Noul. Não gera texto. https://developers.cloudflare.com/ai/models/typesafe/jev/
-- Choice escolhe uma opção de conjunto fixo; Score devolve nível, distribuição e confiança.
-- Limite relatado de cerca de 32 mil tokens para estado mais a maior pergunta. A acurácia cai com contexto irrelevante. https://mastra.ai/research/decision-models-context-rot
-- Relato de que não conta nem faz conta de datas. https://www.datacamp.com/tutorial/jev-api-tutorial
+Fonte: https://docs.typesafe.ai/ (páginas Models, Score, Choice, Model jaggedness, Request rules and errors).
+
+- Tipos de pergunta: Choice, Score, Noul e Box. Sem geração de texto. Cada pergunta é avaliada em paralelo e isolada.
+- Contexto de `jev-1.14.0`: 64 mil tokens por requisição e 32 mil por pergunta (estado mais uma pergunta). Não há limite de quantidade de perguntas. O modo de contexto longo (262 mil) é mais lento e menos preciso.
+- Choice: até 255 opções. Score: de 2 a 10 níveis, uma dimensão por pergunta. Corpo da requisição: até 32 MiB.
+- Preço: US$ 0,042 por milhão de tokens de entrada; saída gratuita.
+- Falhas conhecidas: não conta de forma confiável, não faz aritmética, não compara datas, lê de forma literal, perde precisão com estado grande e irrelevante, e a ordem das opções de Choice pode mudar a resposta (recomendação: reordenar e checar a consistência).
+- A documentação recomenda decompor em perguntas atômicas e combinar o resultado em código.
+- Retenção e uso de dados enviados: não consta nas páginas lidas. Consultar a política de privacidade da TypeSafe fora da documentação técnica.
 
 ## 6. Divisão de responsabilidades proposta
 
@@ -58,4 +63,4 @@ Regra de nota sugerida, a calibrar: obrigatório ausente rebaixa a faixa da nota
 - Anúncios do LinkedIn muitas vezes não separam obrigatório de desejável. O resultado deve expor "importância incerta" quando a confiança for baixa.
 - O peso medido pela IA é estimativa; sem a base anotada não há como medir o erro.
 - Não há dados específicos de recrutadores brasileiros além do material de marketing da Gupy.
-- Os limites do Jev vêm de terceiros e podem ter mudado.
+- A política de retenção de dados do Jev não foi encontrada.

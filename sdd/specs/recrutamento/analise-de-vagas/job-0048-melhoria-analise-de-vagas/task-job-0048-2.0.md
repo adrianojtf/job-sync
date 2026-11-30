@@ -14,11 +14,13 @@ Estender o `ClienteJev` para perguntas Choice e Noul, usadas pelas tasks 3.0, 4.
 
 ## Subtarefas
 
-- [ ] 2.1 Inspecionar o SDK 0.6.0 (classes `Choice`, `Noul`, resposta) e registrar o achado.
-- [ ] 2.2 Criar `PerguntaEscolha`, `RespostaEscolhaJev`, `PerguntaNoul` e `avaliar_escolhas`/`avaliar_nouls`.
-- [ ] 2.3 Cobrir mapeamento e erros com fakes (`TestClienteJev`).
+- [x] 2.1 Inspecionar o SDK 0.6.0 (classes `Choice`, `Noul`, resposta) e registrar o achado.
+- [x] 2.2 Criar `PerguntaEscolha`, `RespostaEscolhaJev`, `PerguntaNoul` e `avaliar_escolhas`/`avaliar_nouls`.
+- [x] 2.3 Cobrir mapeamento e erros com fakes (`TestClienteJev`).
 
 ## Detalhes de Implementação
+
+Achado do item 2.1: no SDK `typesafe-sdk==0.6.0`, `SystemOneResponse` expõe `answers` e também as visões `scores`, `choices` (`choice`, `probabilities`, `confidence`) e `nouls` (`noul`). O código existente, que lê `scores`, está correto. O cliente agrega os três tipos em `avaliar(...)`, com uma única requisição.
 
 Seguir `techspec-job-0048-a-modelo-extracao.md` (Tech Spec A). Dependências: —. Complexidade: medium.
 
@@ -30,7 +32,7 @@ Seguir `techspec-job-0048-a-modelo-extracao.md` (Tech Spec A). Dependências: �
 
 ## Testes da Tarefa
 
-- [ ] Testes de mapeamento, probabilidades inválidas, erro do SDK e chave ausente.
+- [x] Testes de mapeamento, probabilidades inválidas, erro do SDK e chave ausente.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

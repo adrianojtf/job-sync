@@ -12,6 +12,7 @@ from jobsync.curriculo import Curriculo
 from jobsync.curriculo.domain.gerar_sugestoes_ats_port import GerarSugestoesAtsPort
 from jobsync.vaga import AnaliseVaga, TipoRequisitoTecnico
 from jobsync.shared_kernel.adapters.cliente_openai_client import ClienteOpenAI
+from jobsync.shared_kernel.domain.anonimizador_de_texto import AnonimizadorDeTexto
 
 _PROMPT_SISTEMA = """\
 Você é um especialista em otimização de currículos para sistemas de triagem \
@@ -61,8 +62,11 @@ class GerarSugestoesAtsClient(GerarSugestoesAtsPort):
                 "Nenhuma mudança necessária: todos os requisitos explícitos da vaga já aparecem no currículo.",
             )
 
-        conteudo_curriculo = "\n\n".join(
-            f"{secao.titulo}:\n{secao.conteudo}" for secao in curriculo.secoes
+        anonimizador = AnonimizadorDeTexto.para_nome(
+            curriculo.nome_completo, curriculo.email, curriculo.linkedin
+        )
+        conteudo_curriculo = anonimizador.anonimizar(
+            "\n\n".join(f"{secao.titulo}:\n{secao.conteudo}" for secao in curriculo.secoes)
         )
         requisitos_faltantes = ", ".join(r.nome for r in resultado_ats.requisitos_faltantes)
 

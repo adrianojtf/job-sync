@@ -6,6 +6,7 @@ from jobsync.curriculo import (
     limitar_ao_teto,
     restringir_aos_permitidos,
 )
+from jobsync.vaga.domain.analise_vaga import ImportanciaRequisito
 from jobsync.vaga import (
     CategoriaRequisitoTecnico,
     OrigemRequisitoTecnico,
@@ -14,10 +15,15 @@ from jobsync.vaga import (
 )
 
 
-def _requisito(nome: str, categoria: CategoriaRequisitoTecnico = CategoriaRequisitoTecnico.TECNOLOGIA):
+def _requisito(
+    nome: str,
+    categoria: CategoriaRequisitoTecnico = CategoriaRequisitoTecnico.TECNOLOGIA,
+    importancia: ImportanciaRequisito = ImportanciaRequisito.ESPERADO,
+):
     return RequisitoTecnico(
         nome=nome,
         categoria=categoria,
+        importancia=importancia,
         tipo=TipoRequisitoTecnico.EXPLICITO,
         origem=OrigemRequisitoTecnico.DESCRICAO_VAGA,
     )
@@ -213,3 +219,32 @@ class TestRestringirAosPermitidos:
         categorias = (CategoriaCompetencia("Linguagens", ("Java",)),)
 
         assert restringir_aos_permitidos(categorias, ()) == ()
+
+
+class TestImportanciaNaSelecao:
+    def test_lacunas_seguem_a_ordem_de_importancia_da_vaga(self):
+        resultado = _selecionar(
+            requisitos=(
+                _requisito("Kafka", importancia=ImportanciaRequisito.DESEJAVEL),
+                _requisito("Java", importancia=ImportanciaRequisito.OBRIGATORIO),
+                _requisito("Docker", importancia=ImportanciaRequisito.ESPERADO),
+            )
+        )
+
+        assert resultado.lacunas == ("Java", "Docker", "Kafka")
+
+    def test_requisito_de_contexto_nao_vira_lacuna(self):
+        resultado = _selecionar(requisitos=(_requisito("Startup", importancia=ImportanciaRequisito.CONTEXTO),))
+
+        assert resultado.lacunas == ()
+
+    def test_relevantes_seguem_a_ordem_de_importancia_da_vaga(self):
+        resultado = _selecionar(
+            itens=("Java", "Docker"),
+            requisitos=(
+                _requisito("Docker", importancia=ImportanciaRequisito.DESEJAVEL),
+                _requisito("Java", importancia=ImportanciaRequisito.OBRIGATORIO),
+            ),
+        )
+
+        assert resultado.relevantes == ("Java", "Docker")

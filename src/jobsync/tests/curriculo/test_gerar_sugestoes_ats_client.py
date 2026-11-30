@@ -113,3 +113,26 @@ class TestGerarSugestoesAtsClient:
         sugestoes = gerador.gerar(_curriculo(), analise, resultado_ats)
 
         assert any("Kubernetes" in item for item in sugestoes)
+
+
+class TestAnonimizacaoDasSugestoes:
+    def test_o_prompt_enviado_nao_traz_nome_nem_contato_do_candidato(self):
+        cliente_fake = ClienteOpenAIFake({"sugestoes": ["Kafka: lacuna real"]})
+        curriculo = Curriculo(
+            nome_completo="Fulano de Tal",
+            email="fulano@example.com",
+            linkedin="linkedin.com/in/fulano",
+            secoes=(
+                SecaoCurriculo(
+                    TipoSecao.PERFIL, "Perfil", "Fulano trabalha com Python. Contato: fulano@example.com"
+                ),
+            ),
+        )
+        analise = AnaliseVaga(requisitos=(_requisito("Kafka"),), ambiguidade=(), texto_original="vaga")
+        resultado_ats = ResultadoAtsScore(nota=50, requisitos_faltantes=(_requisito("Kafka"),))
+
+        GerarSugestoesAtsClient(cliente_openai=cliente_fake).gerar(curriculo, analise, resultado_ats)
+
+        assert "Fulano" not in cliente_fake.prompt_usuario
+        assert "fulano@example.com" not in cliente_fake.prompt_usuario
+        assert "Python" in cliente_fake.prompt_usuario

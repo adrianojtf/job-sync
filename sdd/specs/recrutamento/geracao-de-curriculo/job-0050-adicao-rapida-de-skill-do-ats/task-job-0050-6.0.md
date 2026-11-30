@@ -16,9 +16,9 @@ Base do front: chamadas da API, a regra que aplica a skill e as reescritas ao fo
 
 ## Subtarefas
 
-- [ ] 6.1 Testes da regra pura, do utilitário e do cliente (red).
-- [ ] 6.2 Implementar e refatorar `ElucidarEMelhorar` (green).
-- [ ] 6.3 Regenerar tipos, rodar `tsc`, ESLint e `npm test`.
+- [x] 6.1 Testes da regra pura, do utilitário e do cliente (red).
+- [x] 6.2 Implementar e refatorar `ElucidarEMelhorar` (green).
+- [x] 6.3 Regenerar tipos, rodar `tsc`, ESLint e `npm test`.
 
 ## Detalhes de Implementação
 
@@ -34,8 +34,8 @@ Complexidade: medium. Dependências: 3.0, 5.0.
 
 ## Testes da Tarefa
 
-- [ ] Vitest de `aplicar-adicao-de-skill`, `indice-no-perfil` e `http-api-client`.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Vitest de `aplicar-adicao-de-skill`, `indice-no-perfil` e `http-api-client`.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

@@ -1,7 +1,11 @@
 import type {
   AdaptarCurriculoEntrada,
   AnalisarAtsEntrada,
+  AdicaoDeSkillEntrada,
+  AdicaoDeSkillNoPerfil,
   AnaliseAts,
+  EncaixeDeSkillEntrada,
+  PropostaDeEncaixe,
   ElucidacaoEntrada,
   ItemElucidado,
   ItemElucidadoAprovado,
@@ -101,6 +105,14 @@ export interface ApiClient {
     experienciaIndice: number,
     itens: ItemElucidadoAprovado[],
   ): Promise<PerfilEstruturado>;
+  /** Reescritas propostas para incluir uma skill do ATS em responsabilidades existentes; não salva nada (JOB-0050). */
+  proporEncaixesDeSkill(dados: EncaixeDeSkillEntrada): Promise<PropostaDeEncaixe[]>;
+  /** Grava no perfil a skill adicionada e as reescritas aceitas, se o perfil permitir (JOB-0050). */
+  aplicarAdicaoDeSkillNoPerfil(
+    perfil: string,
+    experienciaIndice: number,
+    dados: AdicaoDeSkillEntrada,
+  ): Promise<AdicaoDeSkillNoPerfil>;
   avaliarExperiencia(dados: AvaliarExperienciaEntrada): Promise<AvaliacaoExperiencia>;
   /** Sugere, via IA, um novo texto para uma seção (JOB-0034). Nada é alterado no servidor. */
   sugerirAjusteSecao(dados: SugerirAjusteSecaoEntrada): Promise<SugestaoSecao>;

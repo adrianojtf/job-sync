@@ -14,7 +14,8 @@ export interface AlteracoesDaElucidacao {
   competencias?: FormularioRevisao["competencias"];
 }
 
-const mesmoTexto = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const mesmoTexto = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
 
 function acrescentarLinha(linhas: string, texto: string): string {
   const existentes = textoParaLinhas(linhas);
@@ -75,7 +76,7 @@ export function aplicarItens(
   };
 }
 
-function comTecnologia(
+export function comTecnologia(
   categorias: FormularioRevisao["competencias"],
   tecnologia: string,
 ): FormularioRevisao["competencias"] {

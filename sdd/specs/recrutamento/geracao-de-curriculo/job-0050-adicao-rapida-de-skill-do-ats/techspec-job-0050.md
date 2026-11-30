@@ -187,4 +187,4 @@ Logging padrão, sem dados pessoais nem texto do currículo.
 1. As propostas começam aceitas ou recusadas na prévia? Proposta: recusadas, para exigir uma ação ativa do candidato. Isso custa cliques; validar na avaliação manual.
 2. O limite de 8 palavras novas e a regra de preservar a ordem das palavras precisam de calibração com casos reais.
 3. Limitar a quantidade de experiências marcadas por pedido, caso a latência da IA seja alta? Medir antes de decidir.
-4. Corrigir a lacuna das tecnologias gerais na JOB-0049 em uma tarefa à parte?
+4. Corrigir a lacuna das tecnologias gerais na JOB-0049: decidido, tarefa 9.0 deste resumo.

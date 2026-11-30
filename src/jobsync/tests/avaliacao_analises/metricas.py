@@ -62,6 +62,7 @@ class CalculadorDeConcordancia:
 class ErrosDeCasamento:
     falsos_positivos: tuple[str, ...]
     falsos_negativos: tuple[str, ...]
+    cobertos_por_grupo: tuple[str, ...] = ()
 
 
 class CalculadorDeErrosDeCasamento:
@@ -73,16 +74,17 @@ class CalculadorDeErrosDeCasamento:
         obtidas = _indexar(situacoes_obtidas)
         falsos_positivos: list[str] = []
         falsos_negativos: list[str] = []
+        cobertos_por_grupo: list[str] = []
         for esperado in esperados:
             situacao_esperada = esperado.situacao_no_curriculo_base
             obtida = obtidas.get(normalizar_nome(esperado.nome))
             if situacao_esperada is None or obtida is None:
                 continue
             if situacao_esperada == "AUSENTE" and obtida in _COBERTAS:
-                falsos_positivos.append(esperado.nome)
+                (cobertos_por_grupo if esperado.grupo else falsos_positivos).append(esperado.nome)
             elif situacao_esperada in _COBERTAS_OU_PROXIMAS and obtida == "AUSENTE":
                 falsos_negativos.append(esperado.nome)
-        return ErrosDeCasamento(tuple(falsos_positivos), tuple(falsos_negativos))
+        return ErrosDeCasamento(tuple(falsos_positivos), tuple(falsos_negativos), tuple(cobertos_por_grupo))
 
 
 class CalculadorDeConsistencia:

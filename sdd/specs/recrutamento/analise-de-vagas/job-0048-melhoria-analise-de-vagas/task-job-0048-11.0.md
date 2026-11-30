@@ -13,12 +13,16 @@ Fazer a base de medição não contar cobertura por grupo de alternativas como f
 
 ## Subtarefas
 
-- [ ] 11.1 Ajustar `CalculadorDeErrosDeCasamento` e o medidor.
-- [ ] 11.2 Mostrar a lista nova no relatório e regerar `resultados-medicao`.
+- [x] 11.1 Ajustar `CalculadorDeErrosDeCasamento` e o medidor.
+- [x] 11.2 Mostrar a lista nova no relatório e regerar `resultados-medicao`.
 
 ## Detalhes de Implementação
 
 Seguir `techspec-job-0048-f-pendencias-geracao.md` (Tech Spec F). Complexidade: low.
+
+### Observações da execução
+
+- `ErrosDeCasamento.cobertos_por_grupo` recebe o requisito AUSENTE no gabarito, coberto no resultado e com `grupo`. Relatório com a lista nova. Zero falsos positivos nos oito casos com o currículo reconstruído.
 
 ## Critérios de Sucesso
 
@@ -27,7 +31,7 @@ Seguir `techspec-job-0048-f-pendencias-geracao.md` (Tech Spec F). Complexidade: 
 
 ## Testes da Tarefa
 
-- [ ] Testes unitários e regressão das áreas tocadas.
+- [x] Testes unitários e regressão das áreas tocadas.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

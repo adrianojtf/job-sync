@@ -40,9 +40,10 @@ def gerar_relatorio(
         linhas.append("Sem importância extraída nos casos independentes (linha de base).")
     linhas += ["", "## Erros de casamento", ""]
     for r in resultados:
-        if r.erros.falsos_positivos or r.erros.falsos_negativos:
+        if r.erros.falsos_positivos or r.erros.falsos_negativos or r.erros.cobertos_por_grupo:
             linhas.append(
                 f"- Caso {r.caso}: falsos positivos {list(r.erros.falsos_positivos)}; "
-                f"falsos negativos {list(r.erros.falsos_negativos)}"
+                f"falsos negativos {list(r.erros.falsos_negativos)}; "
+                f"cobertos por grupo {list(r.erros.cobertos_por_grupo)}"
             )
     return "\n".join(linhas) + "\n"

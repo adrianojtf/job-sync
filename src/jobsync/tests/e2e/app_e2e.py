@@ -18,13 +18,19 @@ from pydantic import BaseModel
 from jobsync.ats_score import CalcularAtsScore, ResultadoAtsScore
 from jobsync.curriculo import AvaliacaoExperiencia, ContextoVaga, Curriculo, DiretrizesExperiencia, EquivalenciaTecnologia, PedidoRefino, ExperienciaAdaptada, ExperienciaParaAvaliacao, SecaoCurriculo, TipoSecao
 from jobsync.curriculo.adapters.gerador_pdf_client import GeradorPdfClient
+from jobsync.curriculo.domain.achado_ats import AchadoAts, DestinoDoConteudo, TipoDeEvidencia
 from jobsync.curriculo.domain.ajustador_experiencia_port import AjustadorExperienciaPort
 from jobsync.curriculo.domain.ajustador_texto_port import AjustadorTextoPort
 from jobsync.curriculo.domain.avaliador_experiencia_port import AvaliadorExperienciaPort
 from jobsync.curriculo.domain.extrator_curriculo_port import ExtratorCurriculoPort
 from jobsync.curriculo.domain.identificador_equivalencias_port import IdentificadorEquivalenciasPort
 from jobsync.curriculo.domain.gerar_carta_apresentacao_port import GerarCartaApresentacaoPort
+from jobsync.curriculo.domain.elucidacao import ItemElucidado, PerguntaDeElucidacao
+from jobsync.curriculo.domain.elucidacao_ports import GeradorDePerguntasDeElucidacaoPort, RedatorDeElucidacaoPort
 from jobsync.curriculo.domain.gerar_sugestoes_ats_port import GerarSugestoesAtsPort
+from jobsync.curriculo.domain.sugestoes_ats import SugestoesAts
+from jobsync.curriculo.service_layer.gerar_perguntas_de_elucidacao import GerarPerguntasDeElucidacao
+from jobsync.curriculo.service_layer.redigir_elucidacao import RedigirElucidacao
 from jobsync.curriculo.domain.melhorador_texto_curriculo_port import MelhoradorTextoCurriculoPort
 from jobsync.curriculo.service_layer.adaptar_curriculo_para_vaga import AdaptarCurriculoParaVaga
 from jobsync.curriculo.service_layer.analisar_ats_vaga import AnalisarAtsVaga
@@ -284,6 +290,42 @@ class GeradorSugestoesE2E(GerarSugestoesAtsPort):
     def gerar(self, curriculo: Curriculo, analise_vaga: AnaliseVaga, resultado_ats: ResultadoAtsScore) -> tuple[str, ...]:
         return tuple(f"Cite {requisito.nome} nas experiências em que foi usado." for requisito in resultado_ats.requisitos_faltantes)
 
+    def gerar_separadas(
+        self,
+        curriculo: Curriculo,
+        analise_vaga: AnaliseVaga,
+        resultado_ats: ResultadoAtsScore,
+        experiencias: tuple[str, ...] = (),
+    ) -> SugestoesAts:
+        """Cada requisito faltante vira um ajuste de redação com destino responsabilidade na primeira experiência."""
+        achados = tuple(
+            AchadoAts(
+                requisito.nome,
+                False,
+                DestinoDoConteudo.RESPONSABILIDADE,
+                TipoDeEvidencia.USO,
+                0 if experiencias else None,
+            )
+            for requisito in resultado_ats.requisitos_faltantes
+        )
+        return SugestoesAts(ajustes_de_redacao=self.gerar(curriculo, analise_vaga, resultado_ats), achados=achados)
+
+
+class GeradorDePerguntasE2E(GeradorDePerguntasDeElucidacaoPort):
+    def gerar(self, achado: AchadoAts, experiencia, contexto: ContextoVaga) -> tuple[PerguntaDeElucidacao, ...]:
+        return (
+            PerguntaDeElucidacao(f"Como você usou {achado.requisito}?"),
+            PerguntaDeElucidacao("Houve um resultado mensurável?", obrigatoria=False),
+        )
+
+
+class RedatorDeElucidacaoE2E(RedatorDeElucidacaoPort):
+    def redigir(self, achado: AchadoAts, experiencia, respostas, contexto: ContextoVaga) -> tuple[ItemElucidado, ...]:
+        return (
+            ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, f"Usei {achado.requisito}: {respostas[0].resposta}"),
+            ItemElucidado(DestinoDoConteudo.SKILL, achado.requisito),
+        )
+
 
 class GeradorCartaE2E(GerarCartaApresentacaoPort):
     def gerar(self, curriculo: Curriculo, analise_vaga: AnaliseVaga, idioma_alvo: str) -> str:
@@ -339,6 +381,10 @@ app.dependency_overrides.update(
             calcular_ats_score=CalcularAtsScore(),
             gerador_sugestoes=GeradorSugestoesE2E(),
         ),
+        dependencies.obter_service_gerar_perguntas_de_elucidacao: lambda: GerarPerguntasDeElucidacao(
+            gerador=GeradorDePerguntasE2E()
+        ),
+        dependencies.obter_service_redigir_elucidacao: lambda: RedigirElucidacao(redator=RedatorDeElucidacaoE2E()),
         dependencies.obter_service_gerar_carta_apresentacao: lambda: GerarCartaApresentacao(gerador_carta=GeradorCartaE2E()),
         dependencies.obter_service_descobrir_vagas_com_match: lambda: DescobrirVagasComMatch(
             buscadores=(BuscadorVagasE2E(),),

@@ -11,7 +11,7 @@
 - [x] 7.0 Front: remover a etapa de perguntas, hook do ATS do rascunho e PainelAts
 - [x] 8.0 Front: ElucidarEMelhorar no resumo, nas experiências e nas competências
 - [x] 9.0 Front: configuração de gravação no perfil
-- [ ] 10.0 E2E do fluxo completo e acessibilidade
+- [x] 10.0 E2E do fluxo completo e acessibilidade
 
 ## Dependências
 

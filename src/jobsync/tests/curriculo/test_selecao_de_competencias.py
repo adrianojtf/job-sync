@@ -248,3 +248,24 @@ class TestImportanciaNaSelecao:
         )
 
         assert resultado.relevantes == ("Java", "Docker")
+
+
+class TestCatalogoNaSelecao:
+    def test_sinonimo_do_catalogo_nas_experiencias_comprova_o_requisito(self):
+        resultado = _selecionar(
+            textos=("Modelagem e consultas em Postgres",), requisitos=(_requisito("PostgreSQL"),)
+        )
+
+        assert resultado.permitidos == ("PostgreSQL",)
+        assert resultado.lacunas == ()
+
+    def test_item_do_candidato_que_e_sinonimo_evita_a_lacuna(self):
+        resultado = _selecionar(itens=("Postgres",), requisitos=(_requisito("PostgreSQL"),))
+
+        assert resultado.lacunas == ()
+
+    def test_tecnologia_adjacente_nao_comprova_o_requisito(self):
+        resultado = _selecionar(itens=("RabbitMQ",), textos=("Filas com RabbitMQ",), requisitos=(_requisito("Kafka"),))
+
+        assert resultado.permitidos == ("RabbitMQ",)
+        assert resultado.lacunas == ("Kafka",)

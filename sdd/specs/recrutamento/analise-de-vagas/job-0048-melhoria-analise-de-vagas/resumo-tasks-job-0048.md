@@ -17,7 +17,7 @@ Melhorar a análise de vagas: importância e profundidade dos requisitos, ATS po
 - [x] 9.0 Análise do anúncio, medição final e estudo do Jev
 - [x] 10.0 Geração do currículo com a análise nova
 - [x] 11.0 Métrica de falso positivo por grupo
-- [ ] 12.0 Catálogo de equivalências na seleção de competências
+- [x] 12.0 Catálogo de equivalências na seleção de competências
 - [ ] 13.0 Anonimização dos adaptadores de geração
 - [ ] 14.0 Sugestões de ATS separadas em redação e lacunas
 

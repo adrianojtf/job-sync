@@ -13,12 +13,16 @@ Usar o catálogo da spec B na `SelecaoDeCompetencias`.
 
 ## Subtarefas
 
-- [ ] 12.1 Testes de equivalência.
-- [ ] 12.2 Trocar o casamento e rodar a regressão de `tests/curriculo`.
+- [x] 12.1 Testes de equivalência.
+- [x] 12.2 Trocar o casamento e rodar a regressão de `tests/curriculo`.
 
 ## Detalhes de Implementação
 
 Seguir `techspec-job-0048-f-pendencias-geracao.md` (Tech Spec F). Complexidade: medium.
+
+### Observações da execução
+
+- `SelecaoDeCompetencias` recebe `CatalogoDeEquivalencias` opcional. Comprovam o requisito o próprio termo, sinônimos e membros; tecnologia adjacente (RabbitMQ para Kafka) não comprova.
 
 ## Critérios de Sucesso
 
@@ -28,7 +32,7 @@ Seguir `techspec-job-0048-f-pendencias-geracao.md` (Tech Spec F). Complexidade: 
 
 ## Testes da Tarefa
 
-- [ ] Testes unitários e regressão das áreas tocadas.
+- [x] Testes unitários e regressão das áreas tocadas.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

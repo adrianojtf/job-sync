@@ -105,6 +105,7 @@ from jobsync.perfil_estruturado.service_layer.migrar_experiencias_do_perfil impo
 from jobsync.perfil_estruturado.adapters.extrator_perfil_estruturado_client import ExtratorPerfilEstruturadoClient
 from jobsync.perfil_estruturado.service_layer.salvar_perfil_estruturado.service import SalvarPerfilEstruturado
 from jobsync.perfil_estruturado.service_layer.verificar_conquistas_parecidas import VerificarConquistasParecidas
+from jobsync.ats_score.adapters import AvaliadorDeEvidenciaJevClient
 from jobsync.vaga.adapters.job_description_analyzer_client import (
     JobDescriptionAnalyzerClient,
 )
@@ -261,6 +262,15 @@ def _obter_avaliadores_jev():
     )
 
 
+def _obter_calcular_ats_score() -> CalcularAtsScore:
+    """Cálculo do ATS; o Jev avalia a evidência por significado quando está configurado."""
+    try:
+        avaliador = AvaliadorDeEvidenciaJevClient(cliente_jev=ClienteJev())
+    except (RuntimeError, ValueError):
+        avaliador = None
+    return CalcularAtsScore(avaliador_de_evidencia=avaliador)
+
+
 def _obter_analisador_de_vaga() -> JobDescriptionAnalyzerClient:
     """Analisador de vaga; o Jev classifica a importância dos requisitos quando está configurado."""
     try:
@@ -357,7 +367,7 @@ def obter_service_analisar_ats_vaga() -> AnalisarAtsVaga:
     return AnalisarAtsVaga(
         extrator=ExtratorCurriculoClient(),
         analisador_vaga=_obter_analisador_de_vaga(),
-        calcular_ats_score=CalcularAtsScore(),
+        calcular_ats_score=_obter_calcular_ats_score(),
         gerador_sugestoes=GerarSugestoesAtsClient(),
     )
 
@@ -526,7 +536,7 @@ def obter_service_descobrir_vagas_com_match() -> DescobrirVagasComMatch:
         buscadores=_obter_buscadores_vagas_externo(),
         analisador_vaga=_obter_analisador_de_vaga(),
         extrator_curriculo=ExtratorCurriculoClient(),
-        calcular_score=CalcularAtsScore(),
+        calcular_score=_obter_calcular_ats_score(),
     )
 
 
@@ -542,7 +552,7 @@ def obter_service_candidatar_na_vaga_externa() -> CandidatarNaVagaExterna:
         analisador_vaga=_obter_analisador_de_vaga(),
         ajustador_texto=AjustadorTextoClient(),
         gerador_pdf=GeradorPdfClient(),
-        calcular_ats_score=CalcularAtsScore(),
+        calcular_ats_score=_obter_calcular_ats_score(),
         gerador_carta=GerarCartaApresentacaoClient(),
     )
 

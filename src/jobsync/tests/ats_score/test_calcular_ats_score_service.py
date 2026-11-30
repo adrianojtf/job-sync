@@ -2,6 +2,8 @@
 
 from datetime import date
 
+import pytest
+
 from jobsync.curriculo import Curriculo, SecaoCurriculo, TipoSecao
 from jobsync.vaga import (
     AnaliseVaga,
@@ -14,7 +16,12 @@ from jobsync.vaga import (
 )
 from jobsync.ats_score.domain.avaliacao_requisito import SituacaoRequisito
 from jobsync.ats_score.domain.calcular_ats_score_service import CalcularAtsScore
+from jobsync.ats_score.domain.avaliador_de_evidencia_port import (
+    AvaliadorDeEvidenciaPort,
+    RespostaDeEvidencia,
+)
 from jobsync.ats_score.domain.calculador_de_nota import FaixaDaNota
+from jobsync.vaga import ProfundidadeExigida
 
 
 def _requisito(nome: str, tipo: TipoRequisitoTecnico = TipoRequisitoTecnico.EXPLICITO) -> RequisitoTecnico:
@@ -299,3 +306,175 @@ class TestCalcularAtsScore:
 
         assert resultado.nota == 100
         assert [(a.tipo, a.requisito) for a in resultado.alertas] == [("IDIOMA_NAO_COMPROVADO", "ingles")]
+
+
+class AvaliadorDeEvidenciaFake(AvaliadorDeEvidenciaPort):
+    def __init__(self, comprova=0.9, nivel_de_uso=3, erro=None):
+        self.comprova = comprova
+        self.nivel_de_uso = nivel_de_uso
+        self.erro = erro
+        self.pedidos = None
+
+    def avaliar(self, pedidos):
+        self.pedidos = tuple(pedidos)
+        if self.erro is not None:
+            raise self.erro
+        return tuple(RespostaDeEvidencia(p.indice, self.comprova, self.nivel_de_uso) for p in pedidos)
+
+
+def _descritivo(nome="desenvolvimento assincrono de mensagens", **campos):
+    return RequisitoTecnico(
+        nome, CategoriaRequisitoTecnico.HABILIDADE, TipoRequisitoTecnico.EXPLICITO,
+        OrigemRequisitoTecnico.DESCRICAO_VAGA, descritivo=True, **campos,
+    )
+
+
+def _curriculo_com(conteudo, nome="Fulano de Tal"):
+    return Curriculo(
+        nome_completo=nome, email="fulano@example.com", linkedin="linkedin.com/in/fulano",
+        secoes=(SecaoCurriculo(tipo=TipoSecao.EXPERIENCIAS, titulo="Experiências", conteudo=conteudo),),
+    )
+
+
+CONTEUDO = "Configurei filas RabbitMQ para processamento assincrono de registros de chamadas."
+
+
+class TestCalcularAtsScoreComEvidencia:
+    def test_requisito_descritivo_com_evidencia_forte_fica_coberto_com_o_trecho_de_apoio(self):
+        analise = AnaliseVaga(requisitos=(_descritivo(),), ambiguidade=(), texto_original="vaga")
+        avaliador = AvaliadorDeEvidenciaFake(comprova=0.9)
+
+        resultado = CalcularAtsScore(avaliador_de_evidencia=avaliador).executar(_curriculo_com(CONTEUDO), analise)
+
+        avaliacao = resultado.avaliacoes[0]
+        assert avaliacao.situacao == SituacaoRequisito.COBERTO_COM_EVIDENCIA
+        assert avaliacao.trecho_de_apoio == CONTEUDO
+        assert resultado.nota == 100
+
+    def test_resposta_intermediaria_fica_incerta_para_confirmar(self):
+        analise = AnaliseVaga(requisitos=(_descritivo(),), ambiguidade=(), texto_original="vaga")
+
+        resultado = CalcularAtsScore(avaliador_de_evidencia=AvaliadorDeEvidenciaFake(comprova=0.5)).executar(
+            _curriculo_com(CONTEUDO), analise
+        )
+
+        assert resultado.avaliacoes[0].situacao == SituacaoRequisito.INCERTO
+        assert resultado.avaliacoes[0].trecho_de_apoio is None
+        assert resultado.requisitos_faltantes == ()
+
+    def test_resposta_negativa_deixa_o_requisito_ausente(self):
+        analise = AnaliseVaga(requisitos=(_descritivo(),), ambiguidade=(), texto_original="vaga")
+
+        resultado = CalcularAtsScore(avaliador_de_evidencia=AvaliadorDeEvidenciaFake(comprova=0.1)).executar(
+            _curriculo_com(CONTEUDO), analise
+        )
+
+        assert resultado.avaliacoes[0].situacao == SituacaoRequisito.AUSENTE
+        assert [r.nome for r in resultado.requisitos_faltantes] == ["desenvolvimento assincrono de mensagens"]
+
+    @pytest.mark.parametrize(
+        ("nivel", "esperada"),
+        [(3, SituacaoRequisito.COBERTO_COM_EVIDENCIA), (2, SituacaoRequisito.COBERTO_COM_EVIDENCIA), (1, SituacaoRequisito.PARCIAL), (0, SituacaoRequisito.PARCIAL)],
+    )
+    def test_profundidade_solida_exige_uso_comprovado_alem_da_citacao(self, nivel, esperada):
+        requisito = RequisitoTecnico(
+            "Kafka", CategoriaRequisitoTecnico.TECNOLOGIA, TipoRequisitoTecnico.EXPLICITO,
+            OrigemRequisitoTecnico.DESCRICAO_VAGA, profundidade=ProfundidadeExigida.SOLIDO,
+        )
+        analise = AnaliseVaga(requisitos=(requisito,), ambiguidade=(), texto_original="vaga")
+        avaliador = AvaliadorDeEvidenciaFake(comprova=0.9, nivel_de_uso=nivel)
+
+        resultado = CalcularAtsScore(avaliador_de_evidencia=avaliador).executar(
+            _curriculo_com("Skills: Kafka\nUsei Kafka em producao."), analise
+        )
+
+        assert resultado.avaliacoes[0].situacao == esperada
+
+    def test_profundidade_de_nocoes_dispensa_a_consulta(self):
+        requisito = RequisitoTecnico(
+            "Kafka", CategoriaRequisitoTecnico.TECNOLOGIA, TipoRequisitoTecnico.EXPLICITO,
+            OrigemRequisitoTecnico.DESCRICAO_VAGA, profundidade=ProfundidadeExigida.NOCOES,
+        )
+        analise = AnaliseVaga(requisitos=(requisito,), ambiguidade=(), texto_original="vaga")
+        avaliador = AvaliadorDeEvidenciaFake()
+
+        resultado = CalcularAtsScore(avaliador_de_evidencia=avaliador).executar(_curriculo_com("Skills: Kafka"), analise)
+
+        assert avaliador.pedidos is None
+        assert resultado.avaliacoes[0].situacao == SituacaoRequisito.APENAS_CITADO
+
+    def test_requisito_nominal_ja_coberto_nao_consulta_o_avaliador(self):
+        analise = AnaliseVaga(requisitos=(_requisito("Java"),), ambiguidade=(), texto_original="vaga")
+        avaliador = AvaliadorDeEvidenciaFake()
+
+        CalcularAtsScore(avaliador_de_evidencia=avaliador).executar(_curriculo("Java"), analise)
+
+        assert avaliador.pedidos is None
+
+    def test_os_trechos_enviados_nao_levam_dados_pessoais(self):
+        conteudo = (
+            "Contato: joao.silva@exemplo.com (48) 99999-9999 linkedin.com/in/joao-silva\n"
+            "Joao da Silva configurou filas RabbitMQ para processamento assincrono de mensagens."
+        )
+        analise = AnaliseVaga(requisitos=(_descritivo(),), ambiguidade=(), texto_original="vaga")
+        avaliador = AvaliadorDeEvidenciaFake()
+
+        CalcularAtsScore(avaliador_de_evidencia=avaliador).executar(
+            _curriculo_com(conteudo, nome="Joao da Silva"), analise
+        )
+
+        enviado = " ".join(trecho for pedido in avaliador.pedidos for trecho in pedido.trechos)
+        assert "joao.silva@exemplo.com" not in enviado
+        assert "99999-9999" not in enviado
+        assert "linkedin.com" not in enviado
+        assert "Joao" not in enviado and "Silva" not in enviado
+        assert "RabbitMQ" in enviado
+
+    def test_o_trecho_de_apoio_mostrado_ao_usuario_e_o_original(self):
+        conteudo = "Joao da Silva configurou filas RabbitMQ para processamento assincrono de mensagens."
+        analise = AnaliseVaga(requisitos=(_descritivo(),), ambiguidade=(), texto_original="vaga")
+
+        resultado = CalcularAtsScore(avaliador_de_evidencia=AvaliadorDeEvidenciaFake()).executar(
+            _curriculo_com(conteudo, nome="Joao da Silva"), analise
+        )
+
+        assert resultado.avaliacoes[0].trecho_de_apoio == conteudo
+
+    def test_sem_avaliador_o_descritivo_continua_incerto_e_ha_aviso_de_analise_parcial(self):
+        analise = AnaliseVaga(requisitos=(_requisito("Java"), _descritivo()), ambiguidade=(), texto_original="vaga")
+
+        resultado = CalcularAtsScore().executar(_curriculo_com("Java\n" + CONTEUDO), analise)
+
+        assert resultado.avaliacoes[1].situacao == SituacaoRequisito.INCERTO
+        assert [a.tipo for a in resultado.alertas] == ["EVIDENCIA_INDISPONIVEL"]
+
+    @pytest.mark.parametrize("erro", [RuntimeError("jev fora"), ValueError("resposta inválida")])
+    def test_falha_do_avaliador_mantem_a_situacao_lexical_e_avisa(self, erro):
+        analise = AnaliseVaga(requisitos=(_descritivo(),), ambiguidade=(), texto_original="vaga")
+
+        resultado = CalcularAtsScore(avaliador_de_evidencia=AvaliadorDeEvidenciaFake(erro=erro)).executar(
+            _curriculo_com(CONTEUDO), analise
+        )
+
+        assert resultado.avaliacoes[0].situacao == SituacaoRequisito.INCERTO
+        assert [a.tipo for a in resultado.alertas] == ["EVIDENCIA_INDISPONIVEL"]
+
+    def test_sem_trecho_relevante_no_curriculo_nao_consulta_nem_cobre(self):
+        analise = AnaliseVaga(requisitos=(_descritivo(),), ambiguidade=(), texto_original="vaga")
+        avaliador = AvaliadorDeEvidenciaFake()
+
+        resultado = CalcularAtsScore(avaliador_de_evidencia=avaliador).executar(_curriculo_com("Java"), analise)
+
+        assert avaliador.pedidos is None
+        assert resultado.avaliacoes[0].situacao == SituacaoRequisito.INCERTO
+
+    def test_anos_insuficientes_rebaixam_ate_o_requisito_coberto_por_evidencia(self):
+        requisito = _descritivo(anos_minimos=8)
+        analise = AnaliseVaga(requisitos=(requisito,), ambiguidade=(), texto_original="vaga")
+        conteudo = CONTEUDO + "\nAcme Jan 2022 - Dec 2024\nSoftware Engineer"
+
+        resultado = CalcularAtsScore(
+            avaliador_de_evidencia=AvaliadorDeEvidenciaFake(), hoje=lambda: date(2026, 11, 30)
+        ).executar(_curriculo_com(conteudo), analise)
+
+        assert resultado.avaliacoes[0].situacao == SituacaoRequisito.PARCIAL

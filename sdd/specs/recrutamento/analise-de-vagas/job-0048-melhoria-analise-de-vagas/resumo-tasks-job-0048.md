@@ -6,7 +6,7 @@ Melhorar a análise de vagas: importância e profundidade dos requisitos, ATS po
 
 ## Tarefas
 
-- [ ] 1.0 Base de medição e linha de base
+- [x] 1.0 Base de medição e linha de base
 - [ ] 2.0 ClienteJev com Choice e Noul
 - [ ] 3.0 Idioma padrão do currículo
 - [ ] 4.0 Modelo e extração de requisitos

@@ -1,0 +1,60 @@
+{
+  "caso": "005",
+  "idioma": "pt",
+  "status_anotacao": "parcial",
+  "senioridade": "PLENO",
+  "nota_atual": 38,
+  "sinais_de_alerta": [],
+  "requisitos": [
+    {
+      "nome": "Java",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "COBERTO_COM_EVIDENCIA",
+      "profundidade": "SOLIDO"
+    },
+    {
+      "nome": "ensino superior",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "COBERTO_COM_EVIDENCIA",
+      "categoria": "FORMACAO"
+    },
+    {
+      "nome": "Linux",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "COBERTO_COM_EVIDENCIA"
+    },
+    {
+      "nome": "banco de dados relacional",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    },
+    {
+      "nome": "inglês",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "INCERTO",
+      "categoria": "IDIOMA",
+      "profundidade": "BASICO"
+    },
+    {
+      "nome": "JavaScript",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "APENAS_CITADO"
+    },
+    {
+      "nome": "CSS",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "HTML",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "comunicação",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": null,
+      "categoria": "SOFT_SKILL"
+    }
+  ]
+}

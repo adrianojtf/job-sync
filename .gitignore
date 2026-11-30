@@ -46,3 +46,5 @@ __pypackages__/
 storage/*.db
 storage/*.pdf
 !storage/.gitkeep
+# Medição das análises de vaga (JOB-0048): índice local com ids de vagas e caminho do currículo
+src/jobsync/tests/avaliacao_analises/mapa-local.json

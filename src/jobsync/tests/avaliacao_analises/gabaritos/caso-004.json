@@ -1,0 +1,138 @@
+{
+  "caso": "004",
+  "idioma": "en",
+  "status_anotacao": "independente",
+  "senioridade": null,
+  "nota_atual": 22,
+  "sinais_de_alerta": [],
+  "requisitos": [
+    {
+      "nome": "Bachelor's degree",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "PARCIAL",
+      "categoria": "FORMACAO"
+    },
+    {
+      "nome": "Java",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "COBERTO_COM_EVIDENCIA",
+      "anos_minimos": 5
+    },
+    {
+      "nome": "Java 11",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "PARCIAL",
+      "anos_minimos": 1,
+      "versao": "11",
+      "versao_ou_superior": true
+    },
+    {
+      "nome": "FinTech",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "PARCIAL",
+      "categoria": "SETOR",
+      "barreira": true
+    },
+    {
+      "nome": "SOLID",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    },
+    {
+      "nome": "Object-Oriented Design",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    },
+    {
+      "nome": "Functional Programming",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "Spring Boot",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "COBERTO_COM_EVIDENCIA"
+    },
+    {
+      "nome": "Spring Cloud",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "Spring Framework 5",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "PARCIAL",
+      "versao": "5",
+      "versao_ou_superior": false
+    },
+    {
+      "nome": "OAuth2",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "JPA",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    },
+    {
+      "nome": "RESTful APIs",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "APENAS_CITADO"
+    },
+    {
+      "nome": "Event-Driven Architecture",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    },
+    {
+      "nome": "Git",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "APENAS_CITADO"
+    },
+    {
+      "nome": "unit testing",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "clean code",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    },
+    {
+      "nome": "Advanced English",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "INCERTO",
+      "categoria": "IDIOMA",
+      "barreira": true
+    },
+    {
+      "nome": "Spanish",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "categoria": "IDIOMA",
+      "barreira": true
+    },
+    {
+      "nome": "AWS",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "CI/CD",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "monitoring",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    },
+    {
+      "nome": "high-volume transaction processing",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    }
+  ]
+}

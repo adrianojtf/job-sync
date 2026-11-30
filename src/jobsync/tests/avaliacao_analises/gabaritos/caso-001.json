@@ -1,0 +1,77 @@
+{
+  "caso": "001",
+  "idioma": "en",
+  "status_anotacao": "aceita_pelo_autor",
+  "senioridade": null,
+  "nota_atual": 40,
+  "sinais_de_alerta": [
+    "exigencia_desproporcional"
+  ],
+  "requisitos": [
+    {
+      "nome": "Java",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "COBERTO_COM_EVIDENCIA",
+      "profundidade": "SOLIDO"
+    },
+    {
+      "nome": "Spring Boot",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "COBERTO_COM_EVIDENCIA"
+    },
+    {
+      "nome": "Postgres",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "APENAS_CITADO"
+    },
+    {
+      "nome": "REST APIs",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "APENAS_CITADO"
+    },
+    {
+      "nome": "microservices",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "APENAS_CITADO"
+    },
+    {
+      "nome": "TDD",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "DDD",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    },
+    {
+      "nome": "CI/CD",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    },
+    {
+      "nome": "English fluency",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "INCERTO",
+      "categoria": "IDIOMA"
+    },
+    {
+      "nome": "Bachelor's degree",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "PARCIAL",
+      "categoria": "FORMACAO"
+    },
+    {
+      "nome": "track record em hypergrowth",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "PARCIAL",
+      "exigencia_desproporcional": true
+    },
+    {
+      "nome": "domínio financeiro",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "PARCIAL",
+      "categoria": "SETOR"
+    }
+  ]
+}

@@ -15,10 +15,10 @@ Criar a base de gabaritos dos casos 001 a 008 e a suíte que mede a nota atual d
 
 ## Subtarefas
 
-- [ ] 1.1 Definir o formato do gabarito e criar os arquivos `caso-001.json` a `caso-008.json`.
-- [ ] 1.2 Implementar o carregador e as métricas (`TestCalculadorDeConcordancia`).
-- [ ] 1.3 Implementar o relatório de medição e o índice local ignorado pelo Git.
-- [ ] 1.4 Documentar como carregar as vagas e gerar a linha de base.
+- [x] 1.1 Definir o formato do gabarito e criar os arquivos `caso-001.json` a `caso-008.json`.
+- [x] 1.2 Implementar o carregador e as métricas (`TestCalculadorDeConcordancia`).
+- [x] 1.3 Implementar o relatório de medição e o índice local ignorado pelo Git.
+- [x] 1.4 Documentar como carregar as vagas e gerar a linha de base.
 
 ## Detalhes de Implementação
 
@@ -33,8 +33,8 @@ Seguir `techspec-job-0048-c-anuncio-viabilidade-base.md` (Tech Spec C). Dependê
 
 ## Testes da Tarefa
 
-- [ ] Testes das métricas com gabaritos sintéticos.
-- [ ] Teste de que a suíte se pula sem `JOBSYNC_AVALIACAO`.
+- [x] Testes das métricas com gabaritos sintéticos.
+- [x] Teste de que a suíte se pula sem `JOBSYNC_AVALIACAO`.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

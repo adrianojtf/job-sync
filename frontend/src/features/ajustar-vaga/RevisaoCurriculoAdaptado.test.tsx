@@ -1101,3 +1101,277 @@ describe("RevisaoCurriculoAdaptado — Elucidar e melhorar", () => {
     expect(within(dialogo).getByRole("button", { name: "Gerar perguntas" })).toBeDisabled();
   });
 });
+
+describe("RevisaoCurriculoAdaptado — adição rápida de skill", () => {
+  const pedidos: { rota: string; corpo: Record<string, unknown> }[] = [];
+  const guiaAts = {
+    perfilIdentificador: "ana",
+    gravarNoPerfil: true,
+    experienciasDoPerfil: [{ cargo: "Dev", empresa: "TechCorp" }],
+  };
+  const rascunho: RascunhoCurriculoAdaptado = {
+    ...rascunhoDoPerfil,
+    experiencias: [
+      {
+        cargo: "Dev",
+        empresa: "TechCorp",
+        periodo: "2024",
+        conquistas: ["Conquista da IA."],
+        contexto: "Contexto da IA.",
+        responsabilidades: ["Manter APIs de pagamento.", "Revisar código."],
+        skills: ["Java"],
+      },
+    ],
+  };
+  const PROPOSTA = {
+    indice_experiencia: 0,
+    indice_responsabilidade: 0,
+    original: "Manter APIs de pagamento.",
+    reescrita: "Manter APIs de pagamento usando Redis.",
+  };
+
+  function servir(
+    opcoes: { propostas?: unknown[]; falhaIa?: boolean; naoEncontrada?: boolean } = {},
+  ) {
+    pedidos.length = 0;
+    const registrar = async (rota: string, request: Request) =>
+      pedidos.push({ rota, corpo: (await request.json()) as Record<string, unknown> });
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/curriculos/em-edicao/analises-ats`, async ({ request }) => {
+        await registrar("ats", request);
+        return HttpResponse.json({
+          nome_completo: "Ana Souza",
+          nota: 50 + pedidos.filter((p) => p.rota === "ats").length,
+          requisitos_faltantes: [],
+          sugestoes: [],
+          achados: [
+            {
+              requisito: "Redis",
+              lacuna_real: true,
+              destino: "SKILL",
+              tipo_evidencia: "USO",
+              indice_experiencia: null,
+            },
+            {
+              requisito: "Docker",
+              lacuna_real: false,
+              destino: "SKILL",
+              tipo_evidencia: "USO",
+              indice_experiencia: 0,
+            },
+            {
+              requisito: "Code review",
+              lacuna_real: false,
+              destino: "RESPONSABILIDADE",
+              tipo_evidencia: "USO",
+              indice_experiencia: 0,
+            },
+          ],
+        });
+      }),
+      http.post(`${API_TESTE}/v1/curriculos/encaixes-de-skill`, async ({ request }) => {
+        await registrar("propostas", request);
+        return opcoes.falhaIa
+          ? HttpResponse.json({ title: "IA", status: 502, detail: "indisponível" }, { status: 502 })
+          : HttpResponse.json({ propostas: opcoes.propostas ?? [PROPOSTA] });
+      }),
+      http.post(
+        `${API_TESTE}/v1/perfil-estruturado/ana/experiencias/0/adicoes-de-skill`,
+        async ({ request }) => {
+          await registrar("perfil", request);
+          return HttpResponse.json({
+            perfil: { perfil_identificador: "ana" },
+            substituicoes_nao_encontradas: opcoes.naoEncontrada ? [PROPOSTA.original] : [],
+          });
+        },
+      ),
+    );
+  }
+
+  const abrir = async (usuario: ReturnType<typeof userEvent.setup>, skill: string) => {
+    await screen.findByText("51");
+    await usuario.click(screen.getByRole("button", { name: `Adicionar ${skill} ao currículo` }));
+    return screen.findByRole("dialog", { name: `Adicionar ${skill} ao currículo` });
+  };
+
+  it("o + aparece só nos pontos de skill", async () => {
+    servir();
+    renderizar({ rascunho, guiaAts });
+    await screen.findByText("51");
+
+    expect(
+      screen.getByRole("button", { name: "Adicionar Redis ao currículo" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Adicionar Docker ao currículo" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Adicionar Code review ao currículo" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("ajuste de redação: a experiência apontada vem marcada; mostra antes e depois e aplica o que foi aceito", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "Docker");
+    expect(within(dialogo).getByRole("checkbox", { name: "Dev - TechCorp" })).toBeChecked();
+    await usuario.click(within(dialogo).getByRole("button", { name: "Ver propostas" }));
+    expect(await within(dialogo).findByText("Manter APIs de pagamento.")).toBeInTheDocument();
+    expect(within(dialogo).getByText("Manter APIs de pagamento usando Redis.")).toBeInTheDocument();
+    const aceitar = within(dialogo).getByRole("checkbox", { name: /aceitar a reescrita/i });
+    expect(aceitar).not.toBeChecked();
+    await usuario.click(aceitar);
+    await usuario.click(within(dialogo).getByRole("button", { name: "Aplicar" }));
+    await usuario.click(await within(dialogo).findByRole("button", { name: "Concluir" }));
+
+    expect(screen.getByLabelText("Principais responsabilidades")).toHaveValue(
+      "Manter APIs de pagamento usando Redis.\nRevisar código.",
+    );
+    expect(
+      within(screen.getByRole("group", { name: "Skills da experiência 1" })).getByText("Docker"),
+    ).toBeInTheDocument();
+    expect(pedidos.find((p) => p.rota === "propostas")?.corpo).toMatchObject({
+      skill: "Docker",
+      experiencias: [
+        {
+          indice: 0,
+          cargo: "Dev",
+          empresa: "TechCorp",
+          responsabilidades: ["Manter APIs de pagamento.", "Revisar código."],
+        },
+      ],
+    });
+    expect(pedidos.find((p) => p.rota === "perfil")?.corpo).toEqual({
+      skill: "Docker",
+      substituicoes: [{ original: PROPOSTA.original, nova: PROPOSTA.reescrita }],
+    });
+    expect(await screen.findByText("+1", {}, { timeout: 4000 })).toBeInTheDocument();
+  });
+
+  it("recusar a reescrita adiciona só a skill", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "Docker");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Ver propostas" }));
+    await within(dialogo).findByText("Manter APIs de pagamento usando Redis.");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Aplicar" }));
+    await usuario.click(await within(dialogo).findByRole("button", { name: "Concluir" }));
+
+    expect(screen.getByLabelText("Principais responsabilidades")).toHaveValue(
+      "Manter APIs de pagamento.\nRevisar código.",
+    );
+    expect(
+      within(screen.getByRole("group", { name: "Skills da experiência 1" })).getByText("Docker"),
+    ).toBeInTheDocument();
+    expect(pedidos.find((p) => p.rota === "perfil")?.corpo).toEqual({
+      skill: "Docker",
+      substituicoes: [],
+    });
+  });
+
+  it("lacuna real: nenhuma experiência vem marcada e a confirmação é obrigatória", async () => {
+    servir({ propostas: [] });
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "Redis");
+    expect(within(dialogo).getByRole("checkbox", { name: "Dev - TechCorp" })).not.toBeChecked();
+    await usuario.click(within(dialogo).getByRole("checkbox", { name: "Dev - TechCorp" }));
+    const continuar = within(dialogo).getByRole("button", { name: "Ver propostas" });
+    expect(continuar).toBeDisabled();
+
+    await usuario.click(
+      within(dialogo).getByRole("checkbox", { name: /confirmo que usei redis/i }),
+    );
+    expect(continuar).toBeEnabled();
+    await usuario.click(continuar);
+
+    expect(
+      await within(dialogo).findByText(/nenhuma responsabilidade comporta redis/i),
+    ).toBeInTheDocument();
+  });
+
+  it("sem experiência marcada a skill entra só nas competências, sem consultar a IA", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "Redis");
+    await usuario.click(
+      within(dialogo).getByRole("checkbox", { name: /confirmo que usei redis/i }),
+    );
+    await usuario.click(
+      within(dialogo).getByRole("button", { name: "Aplicar só nas tecnologias" }),
+    );
+    await usuario.click(await within(dialogo).findByRole("button", { name: "Concluir" }));
+
+    expect(
+      within(screen.getByRole("group", { name: "Tecnologias" })).getByText("Redis"),
+    ).toBeInTheDocument();
+    expect(pedidos.some((p) => p.rota === "propostas" || p.rota === "perfil")).toBe(false);
+  });
+
+  it("IA indisponível avisa e ainda deixa adicionar a skill", async () => {
+    servir({ falhaIa: true });
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "Docker");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Ver propostas" }));
+    expect(
+      await within(dialogo).findByText(/não foi possível gerar as propostas/i),
+    ).toBeInTheDocument();
+    await usuario.click(within(dialogo).getByRole("button", { name: "Aplicar" }));
+    await usuario.click(await within(dialogo).findByRole("button", { name: "Concluir" }));
+
+    expect(
+      within(screen.getByRole("group", { name: "Skills da experiência 1" })).getByText("Docker"),
+    ).toBeInTheDocument();
+  });
+
+  it("avisa quando o texto original não foi achado no perfil", async () => {
+    servir({ naoEncontrada: true });
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "Docker");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Ver propostas" }));
+    await usuario.click(
+      await within(dialogo).findByRole("checkbox", { name: /aceitar a reescrita/i }),
+    );
+    await usuario.click(within(dialogo).getByRole("button", { name: "Aplicar" }));
+
+    expect(
+      await within(dialogo).findByText(/não foi encontrada no seu perfil/i),
+    ).toBeInTheDocument();
+  });
+
+  it("com a gravação no perfil desligada não chama o perfil", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts: { ...guiaAts, gravarNoPerfil: false } });
+
+    const dialogo = await abrir(usuario, "Docker");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Ver propostas" }));
+    await within(dialogo).findByText("Manter APIs de pagamento usando Redis.");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Aplicar" }));
+    await usuario.click(await within(dialogo).findByRole("button", { name: "Concluir" }));
+
+    expect(pedidos.some((p) => p.rota === "perfil")).toBe(false);
+  });
+
+  it("cancelar devolve o foco ao botão +", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "Docker");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.getByRole("button", { name: "Adicionar Docker ao currículo" })).toHaveFocus();
+  });
+});

@@ -17,9 +17,9 @@ O painel do ATS ganha o "+" nos pontos de skill, e o modal guia a seleção das 
 
 ## Subtarefas
 
-- [ ] 7.1 Testes do `PainelAts` e do modal com MSW (red).
-- [ ] 7.2 Implementar o botão, o modal e a integração em `RevisaoCurriculoAdaptado` (green).
-- [ ] 7.3 Refatorar e rodar `npm test`.
+- [x] 7.1 Testes do `PainelAts` e do modal com MSW (red).
+- [x] 7.2 Implementar o botão, o modal e a integração em `RevisaoCurriculoAdaptado` (green).
+- [x] 7.3 Refatorar e rodar `npm test`.
 
 ## Detalhes de Implementação
 
@@ -35,8 +35,8 @@ Complexidade: high. Dependências: 6.0.
 
 ## Testes da Tarefa
 
-- [ ] Vitest de `PainelAts`, `AdicionarSkillModal` e `RevisaoCurriculoAdaptado`.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Vitest de `PainelAts`, `AdicionarSkillModal` e `RevisaoCurriculoAdaptado`.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

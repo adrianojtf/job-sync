@@ -107,4 +107,57 @@ describe("PainelAts", () => {
 
     expect(screen.getByText(/nenhum ponto a elucidar/i)).toBeInTheDocument();
   });
+
+  describe("botão + de adição rápida", () => {
+    const achados: AnaliseAts["achados"] = [
+      {
+        requisito: "Redis",
+        lacuna_real: true,
+        destino: "SKILL",
+        tipo_evidencia: "USO",
+        indice_experiencia: null,
+      },
+      {
+        requisito: "Code review",
+        lacuna_real: false,
+        destino: "RESPONSABILIDADE",
+        tipo_evidencia: "USO",
+        indice_experiencia: 0,
+      },
+    ];
+
+    it("aparece só nos pontos de skill, com o nome da skill", () => {
+      render(
+        <PainelAts {...propsBase} analise={analise({ achados })} aoAdicionarSkill={vi.fn()} />,
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Adicionar Redis ao currículo" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Adicionar Code review ao currículo" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("avisa qual achado foi escolhido ao clicar", async () => {
+      const aoAdicionarSkill = vi.fn();
+      render(
+        <PainelAts
+          {...propsBase}
+          analise={analise({ achados })}
+          aoAdicionarSkill={aoAdicionarSkill}
+        />,
+      );
+
+      await userEvent.click(screen.getByRole("button", { name: "Adicionar Redis ao currículo" }));
+
+      expect(aoAdicionarSkill).toHaveBeenCalledWith(achados?.[0]);
+    });
+
+    it("sem a função de adição o botão não aparece", () => {
+      render(<PainelAts {...propsBase} analise={analise({ achados })} />);
+
+      expect(screen.queryByRole("button", { name: /adicionar redis/i })).not.toBeInTheDocument();
+    });
+  });
 });

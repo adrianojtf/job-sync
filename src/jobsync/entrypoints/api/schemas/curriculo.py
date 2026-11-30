@@ -757,6 +757,14 @@ class AnalisarAtsResponse(BaseModel):
         default_factory=list,
         description="Sugestões de melhoria para aumentar a aderência.",
     )
+    ajustes_de_redacao: list[str] = Field(
+        default_factory=list,
+        description="Sugestões para requisitos com experiência relacionada: torná-la explícita no currículo.",
+    )
+    lacunas: list[str] = Field(
+        default_factory=list,
+        description="Requisitos sem evidência no currículo: lacuna real, nada a reescrever.",
+    )
     faixa: Literal["ALTA", "MEDIA", "BAIXA", "MUITO_BAIXA"] | None = Field(
         default=None, description="Faixa da nota."
     )
@@ -786,6 +794,8 @@ class AnalisarAtsResponse(BaseModel):
                 for req in resultado.requisitos_faltantes
             ],
             sugestoes=list(dto.sugestoes),
+            ajustes_de_redacao=list(dto.ajustes_de_redacao),
+            lacunas=list(dto.lacunas),
             faixa=resultado.faixa.name if resultado.faixa else None,
             inconclusiva=resultado.inconclusiva,
             anos_calculados=resultado.anos_calculados,

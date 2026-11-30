@@ -19,7 +19,7 @@ Melhorar a análise de vagas: importância e profundidade dos requisitos, ATS po
 - [x] 11.0 Métrica de falso positivo por grupo
 - [x] 12.0 Catálogo de equivalências na seleção de competências
 - [x] 13.0 Anonimização dos adaptadores de geração
-- [ ] 14.0 Sugestões de ATS separadas em redação e lacunas
+- [x] 14.0 Sugestões de ATS separadas em redação e lacunas
 
 ## Detalhamento
 

@@ -29,3 +29,5 @@ class AnalisarAtsVagaOutputDto:
     analise_vaga: AnaliseVaga
     resultado_ats: ResultadoAtsScore
     sugestoes: tuple[str, ...]
+    ajustes_de_redacao: tuple[str, ...] = ()
+    lacunas: tuple[str, ...] = ()

@@ -1204,6 +1204,16 @@ export interface components {
              */
             sugestoes?: string[];
             /**
+             * Ajustes De Redacao
+             * @description Sugestões para requisitos com experiência relacionada: torná-la explícita no currículo.
+             */
+            ajustes_de_redacao?: string[];
+            /**
+             * Lacunas
+             * @description Requisitos sem evidência no currículo: lacuna real, nada a reescrever.
+             */
+            lacunas?: string[];
+            /**
              * Faixa
              * @description Faixa da nota.
              */

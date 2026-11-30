@@ -18,6 +18,25 @@ describe("AnaliseAtsResultado", () => {
     expect(screen.queryByText(/Análise inconclusiva/)).not.toBeInTheDocument();
   });
 
+  it("separa os ajustes de redação das lacunas reais quando a análise as traz", () => {
+    render(
+      <AnaliseAtsResultado
+        analise={{
+          nota: 70,
+          requisitos_faltantes: [FALTANTE],
+          sugestoes: ["Docker: cite", "Kafka: sem evidência"],
+          ajustes_de_redacao: ["Docker: cite"],
+          lacunas: ["Kafka: sem evidência"],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Ajustes de redação")).toBeInTheDocument();
+    expect(screen.getByText("Docker: cite")).toBeInTheDocument();
+    expect(screen.getByText(/Lacunas reais/)).toBeInTheDocument();
+    expect(screen.getByText("Kafka: sem evidência")).toBeInTheDocument();
+  });
+
   it("sem nota, explica que a análise foi inconclusiva em vez de mostrar um número", () => {
     render(
       <AnaliseAtsResultado

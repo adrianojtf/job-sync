@@ -213,6 +213,25 @@ class TestCurriculoSchemas:
         assert response.requisitos_faltantes[0].nome == "Docker"
         assert response.sugestoes == ["Incluir Docker"]
 
+    def test_ats_response_traz_ajustes_de_redacao_e_lacunas_de_forma_aditiva(self):
+        curriculo = Curriculo(
+            nome_completo="Matheus Silva", email="m@example.com", linkedin="linkedin.com/in/m", secoes=()
+        )
+        dto = AnalisarAtsVagaOutputDto(
+            curriculo=curriculo,
+            analise_vaga=AnaliseVaga(requisitos=(), ambiguidade=(), texto_original="vaga"),
+            resultado_ats=ResultadoAtsScore(nota=85, requisitos_faltantes=()),
+            sugestoes=("Docker: cite", "Kafka: lacuna"),
+            ajustes_de_redacao=("Docker: cite",),
+            lacunas=("Kafka: lacuna",),
+        )
+
+        response = AnalisarAtsResponse.from_dto(dto)
+
+        assert response.sugestoes == ["Docker: cite", "Kafka: lacuna"]
+        assert response.ajustes_de_redacao == ["Docker: cite"]
+        assert response.lacunas == ["Kafka: lacuna"]
+
 
 class TestVagaSchemas:
     def test_vaga_capturar_request_to_dto(self):

@@ -35,7 +35,6 @@ Os itens vêm da leitura do código. F1, F3, F4, F5 e F7 foram confirmados no ca
 - Representar a importância de cada requisito em quatro níveis: obrigatório, esperado, desejável e contexto. A importância é inferida do texto (seção, repetição, tom) e nunca depende só de palavras como "obrigatório".
 - Calcular o ATS/match ponderando por peso, por nível exigido e por evidência no currículo.
 - Eliminar os falsos positivos e falsos negativos de F3 e F4.
-- Mostrar ao candidato o que é eliminatório, o que é diferencial e o que falta.
 - Decidir com dados se o Jev entra nas análises, e em quais.
 - Criar uma base de vagas de referência anotadas à mão para medir a qualidade das análises.
 
@@ -58,7 +57,7 @@ Metas a confirmar na Tech Spec:
 
 ### 1. Peso e nível dos requisitos (análise 1)
 
-Cada requisito extraído passa a informar importância (obrigatório, desejável ou diferencial), nível ou anos de experiência pedidos, quando houver, e o trecho do anúncio que justifica essa classificação.
+Cada requisito extraído passa a informar importância, anos ou nível pedidos (quando houver) e o trecho do anúncio que justifica a classificação.
 
 Requisitos funcionais:
 
@@ -67,7 +66,7 @@ Requisitos funcionais:
 3. O sistema deve associar cada requisito ao trecho do anúncio que o originou, para auditoria.
 4. A importância deve considerar a seção do anúncio, a repetição e o tom, e não só palavras explícitas. Quando houver baixa confiança, o sistema deve marcar "importância incerta" e aplicar um peso padrão documentado.
 5. O sistema deve extrair a senioridade da vaga (por exemplo júnior, pleno, sênior) quando houver sinal no texto.
-6. O sistema deve ampliar as categorias para incluir, no mínimo, banco de dados, idioma, formação e soft skill.
+6. O sistema deve ampliar as categorias para incluir, no mínimo, banco de dados, idioma, formação, certificação e soft skill.
 7. O sistema não deve inventar requisitos que não estejam no texto.
 8. O sistema deve sinalizar exigência desproporcional (por exemplo, "track record em hypergrowth com milhões de usuários" como requisito obrigatório).
 9. Dados ausentes (senioridade, anos, salário, modalidade) devem aparecer como "não informado".
@@ -77,7 +76,7 @@ Requisitos funcionais:
 Requisitos funcionais:
 
 10. A nota deve seguir barreira mais ranking: requisito obrigatório ausente ou parcial rebaixa a faixa da nota; esperados e desejáveis somam dentro da faixa. Os pesos serão calibrados com a base de referência.
-11. O sistema deve considerar requisitos implícitos e ambíguos de forma separada, sem misturá-los ao cálculo dos explícitos (ou documentar a regra adotada).
+11. Requisitos implícitos e ambíguos devem ser tratados à parte dos explícitos, com regra documentada.
 12. A comparação deve casar a tecnologia como palavra inteira, nunca como parte de outra palavra.
 13. O sistema deve reconhecer sinônimos e variações de nome de uma mesma tecnologia.
 14. O sistema deve classificar cada requisito como: coberto com evidência de uso, apenas citado, adjacente (por exemplo, Clean Architecture para DDD) ou ausente.
@@ -85,14 +84,16 @@ Requisitos funcionais:
 16. Quando a extração não encontrar requisitos, o sistema deve sinalizar "análise inconclusiva" em vez de nota 100.
 17. O resultado deve listar separadamente os obrigatórios ausentes, os desejáveis ausentes e os diferenciais ausentes.
 18. A nota deve vir com a explicação dos fatores que a compõem.
+19. A nota deve considerar skills, cargo, formação, certificações e anos de experiência (os filtros mais usados por recrutadores, segundo a Jobscan). Idioma e soft skills devem aparecer como alertas separados, fora da nota.
+20. O resultado deve indicar, por requisito, se o ajuste é de redação (citado ou adjacente) ou lacuna real, sem sugerir experiência que o candidato não tem. O uso principal é orientar a adaptação do currículo.
 
 ### 3. Avaliação do anúncio orientada à decisão (análise 2)
 
 Requisitos funcionais:
 
-19. A avaliação do anúncio deve manter as dimensões atuais e acrescentar dimensões úteis à decisão de se candidatar, como clareza sobre senioridade, presença de informações de remuneração e modalidade de trabalho, e sinais de alerta (exigências desproporcionais, descrição genérica). A lista final de dimensões será fechada com o usuário (ver Questões em Aberto).
-20. O score geral deve poder ponderar as dimensões, com pesos definidos e documentados.
-21. A avaliação deve continuar não bloqueante.
+21. Além das dimensões atuais, a análise do anúncio deve informar se estão informados ou não: senioridade, modalidade de trabalho, tipo de contrato, remuneração e benefícios. Deve também avaliar sinais de alerta (exigência desproporcional, descrição genérica).
+22. O score geral deve poder ponderar as dimensões, com pesos definidos e documentados.
+23. A avaliação deve continuar não bloqueante.
 
 ### 4. Estudo de viabilidade do Jev
 
@@ -100,22 +101,22 @@ O Jev devolve decisões estruturadas (score ordinal, probabilidades e confiança
 
 Requisitos funcionais:
 
-22. O estudo deve avaliar o Jev para: classificar a importância de um requisito, estimar a senioridade da vaga, estimar o nível de evidência de um requisito no currículo e pontuar sinais de alerta. Anos de experiência ficam fora do Jev.
-23. O estudo deve comparar o Jev com a alternativa atual (GPT) na base de referência, medindo concordância com a anotação manual, consistência entre execuções repetidas, latência e custo por análise.
-24. O estudo deve registrar o resultado (viável, viável com ressalvas ou inviável) por caso de uso, com os números que o sustentam.
-25. O sistema só deve adotar o Jev em um caso de uso se o estudo mostrar ganho mensurável sobre a alternativa atual.
+24. O estudo deve avaliar o Jev para: classificar a importância de um requisito, estimar a senioridade da vaga, estimar o nível de evidência de um requisito no currículo e pontuar sinais de alerta. Anos de experiência ficam fora do Jev.
+25. O estudo deve comparar o Jev com a alternativa atual (GPT) na base de referência, medindo concordância com a anotação manual, consistência entre execuções repetidas, latência e custo por análise.
+26. O estudo deve registrar o resultado (viável, viável com ressalvas ou inviável) por caso de uso, com números.
+27. O sistema só deve adotar o Jev em um caso de uso se o estudo mostrar ganho mensurável sobre a alternativa atual.
 
 ### 5. Base de vagas de referência
 
 Requisitos funcionais:
 
-26. Deve existir um conjunto de vagas reais anotadas à mão (requisitos, pesos, senioridade), usado para medir acerto antes e depois das mudanças.
-27. A base deve ter vagas variadas: diferentes senioridades, com e sem indicação de importância, em português e em inglês. O caso 001 é a primeira entrada.
-28. A base deve ser versionada no repositório, com dados pessoais removidos.
+28. Deve existir uma base de vagas reais anotadas à mão (requisitos, importância, senioridade) para medir acerto antes e depois das mudanças. A meta inicial é de 10 vagas, enviadas pelo autor em sequência, cada uma anotada de forma independente pelo autor e pelo assistente, com divergências decididas pelo autor.
+29. A base deve ter vagas variadas: diferentes senioridades, com e sem indicação de importância, em português e em inglês. O caso 001 é a primeira entrada.
+30. A base deve ser versionada no repositório, com dados pessoais removidos.
 
 ## Experiência do Usuário
 
-- O resultado do ATS/match mostra os requisitos agrupados por importância e por situação (coberto, sem evidência, equivalente, ausente).
+- O resultado do ATS/match agrupa os requisitos por importância e por situação (coberto com evidência, citado, adjacente, ausente).
 - A nota geral vem acompanhada da explicação. Cada ausência mostra se é eliminatória.
 - Análise inconclusiva aparece com mensagem clara, sem nota numérica enganosa.
 - O score é informativo, não garantia de aprovação.
@@ -125,13 +126,13 @@ Requisitos funcionais:
 
 - Manter a separação entre domínio, camada de aplicação e adapters, como no restante do projeto.
 - Preservar os contratos atuais da API, ou versionar a mudança.
-- Vagas e currículos contêm dados pessoais enviados a provedores externos de IA. A base de referência não pode conter dados pessoais.
+- Vagas e currículos contêm dados pessoais enviados a provedores externos de IA. Nome, e-mail, telefone e links pessoais devem ser removidos do currículo antes do envio. A base de referência não pode conter dados pessoais.
 - Limites do Jev (documentação oficial, `jev-1.14.0`): 64 mil tokens por requisição e 32 mil por pergunta; contagem, aritmética e comparação de datas ficam no código; enviar só o trecho relevante do currículo por pergunta.
 - O Jev só entra onde o estudo de viabilidade aprovar. O fluxo atual não pode depender dele para funcionar (comportamento atual: sem chave, as avaliações ficam indisponíveis e a adaptação continua).
 
 ## Fora de Escopo
 
-- Alteração da interface (frontend e Streamlit), salvo decisão em contrário.
+- Alteração da interface (frontend e Streamlit) na primeira entrega.
 - Coleta de dados externos de mercado, como salário médio por cargo.
 - Bloquear candidatura ou adaptação com base na nota.
 - Verificar o currículo em fontes externas ou reescrevê-lo automaticamente.
@@ -140,16 +141,13 @@ Requisitos funcionais:
 ## Premissas adotadas
 
 - Código `JOB-0048` e subsistema `analise-de-vagas`.
-- Quatro níveis de importância e classificação do caso 001 confirmados pelo autor.
+- O autor confirmou: quatro níveis de importância, nota com skills, cargo, formação, certificações e anos, uso principal na adaptação do currículo, análise do anúncio ampliada, remoção de dados pessoais antes do envio.
 - Jev avaliado por viabilidade, sem compromisso de adoção.
 
 ## Questões em Aberto
 
-1. Quais critérios de mercado entram na análise 2: senioridade, modalidade, tipo de contrato, salário, benefícios, sinais de alerta?
-2. A nota do ATS deve considerar apenas requisitos técnicos ou também idioma, formação e soft skills? (No caso 001, formação e inglês são obrigatórios.)
-3. Qual é o uso principal do resultado: decidir se candidata, orientar a adaptação do currículo ou ordenar vagas na descoberta (JOB-0007)?
-4. Quantas vagas anotadas são viáveis para a base (sugestão: 30 a 50) e quem anota? Se for só o autor, a concordância mede o critério dele, não o do mercado.
-5. Quais são os requisitos de retenção e exclusão de dados enviados a provedores externos? (herdada do JOB-0013; a documentação do Jev não informa retenção)
+1. Quais são os requisitos de retenção e exclusão de dados enviados à OpenAI e à TypeSafe? A documentação técnica do Jev não informa; consultar as políticas de privacidade.
+2. Qual é a lista final de sinais de alerta? Será definida ao anotar as primeiras vagas da base.
 
 ## Referências
 

@@ -16,9 +16,9 @@ A IA propõe, por experiência marcada, uma responsabilidade existente em que a 
 
 ## Subtarefas
 
-- [ ] 2.1 Testes do serviço (fake da porta) e do adapter (cliente OpenAI mockado) (red).
-- [ ] 2.2 Implementar porta, serviço, DTOs, validator e adapter (green).
-- [ ] 2.3 Refatorar e rodar os testes.
+- [x] 2.1 Testes do serviço (fake da porta) e do adapter (cliente OpenAI mockado) (red).
+- [x] 2.2 Implementar porta, serviço, DTOs, validator e adapter (green).
+- [x] 2.3 Refatorar e rodar os testes.
 
 ## Detalhes de Implementação
 
@@ -34,8 +34,8 @@ Complexidade: medium. Dependências: 1.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes de `ProporEncaixeDeSkill` e de `EncaixadorDeSkillOpenAIClient`.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes de `ProporEncaixeDeSkill` e de `EncaixadorDeSkillOpenAIClient`.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

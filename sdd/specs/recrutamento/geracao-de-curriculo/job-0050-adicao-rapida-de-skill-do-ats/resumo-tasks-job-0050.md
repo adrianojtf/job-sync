@@ -3,7 +3,7 @@
 ## Tarefas
 
 - [x] 1.0 Domínio: modelos da proposta e a guarda reescrita_so_acrescenta_a_skill
-- [ ] 2.0 Proposta de encaixe: porta, caso de uso ProporEncaixeDeSkill e adapter da OpenAI
+- [x] 2.0 Proposta de encaixe: porta, caso de uso ProporEncaixeDeSkill e adapter da OpenAI
 - [ ] 3.0 Endpoint POST /v1/curriculos/encaixes-de-skill
 - [ ] 4.0 Perfil: substituição de responsabilidade e caso de uso AplicarAdicaoDeSkillNoPerfil
 - [ ] 5.0 Endpoint POST /v1/perfil-estruturado/{id}/experiencias/{indice}/adicoes-de-skill

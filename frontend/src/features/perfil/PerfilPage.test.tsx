@@ -148,6 +148,7 @@ describe("PerfilPage", () => {
           certificacoes: [],
           idiomas: [{ idioma: "Inglês", nivel: "FLUENTE" }],
           tecnologias: ["Python", "FastAPI"],
+          gravar_elucidacoes_no_perfil: true,
         },
       },
     ]);
@@ -1202,5 +1203,31 @@ describe("PerfilPage — listas compactas e reordenáveis", () => {
     const [alfaDeNovo, betaDeNovo] = cartoesDa("Experiências profissionais");
     await waitFor(() => expect(within(alfaDeNovo!).getByLabelText("Empresa")).toBeVisible());
     expect(within(betaDeNovo!).getByLabelText("Empresa")).not.toBeVisible();
+  });
+});
+
+describe("PerfilPage — gravar a edição guiada por ATS", () => {
+  it("vem ligado num perfil sem a configuração e salva desligado quando o usuário desmarca", async () => {
+    const { envios } = servirPerfil(PERFIL);
+    renderizarApp({ caminho: "/perfil", perfil: "adriano" });
+    const opcao = await screen.findByRole("checkbox", {
+      name: /gravar no meu perfil o conteúdo novo/i,
+    });
+    expect(opcao).toBeChecked();
+
+    await userEvent.click(opcao);
+    await userEvent.click(screen.getByRole("button", { name: "Salvar perfil" }));
+
+    await waitFor(() => expect(envios).toHaveLength(1));
+    expect(envios[0]?.corpo).toMatchObject({ gravar_elucidacoes_no_perfil: false });
+  });
+
+  it("mostra desmarcada a configuração salva como desligada", async () => {
+    servirPerfil({ ...PERFIL, gravar_elucidacoes_no_perfil: false });
+    renderizarApp({ caminho: "/perfil", perfil: "adriano" });
+
+    expect(
+      await screen.findByRole("checkbox", { name: /gravar no meu perfil o conteúdo novo/i }),
+    ).not.toBeChecked();
   });
 });

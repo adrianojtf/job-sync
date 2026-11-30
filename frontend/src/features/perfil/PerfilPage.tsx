@@ -18,6 +18,7 @@ import { useHistoricoDoFormulario } from "../../shared/formulario-curriculo/use-
 import { useSugestoes } from "../../shared/formulario-curriculo/use-sugestoes";
 import { Aviso } from "../../shared/ui/Aviso";
 import { Button } from "../../shared/ui/Button";
+import { Panel } from "../../shared/ui/Panel";
 import { useToast } from "../../shared/ui/use-toast";
 import { AvaliarExperienciaModal } from "./AvaliarExperienciaModal";
 import {
@@ -294,6 +295,16 @@ function FormularioPerfilEstruturado({ perfilSalvo }: { perfilSalvo: PerfilEstru
             />
           )}
         />
+
+        <Panel
+          titulo="Edição guiada por ATS"
+          subtitulo="O que acontece com o texto novo que você aprova ao ajustar o currículo para uma vaga."
+        >
+          <label>
+            <input type="checkbox" {...form.register("gravar_elucidacoes_no_perfil")} /> Gravar no
+            meu perfil o conteúdo novo que eu aprovar na edição de um currículo adaptado
+          </label>
+        </Panel>
 
         <div className={estilos.rodape}>
           {isDirty && <span className={estilos.pendente}>Alterações não salvas</span>}

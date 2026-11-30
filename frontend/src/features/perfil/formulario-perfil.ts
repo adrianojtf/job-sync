@@ -109,6 +109,8 @@ export interface FormularioPerfil extends DadosPessoaisFormulario {
   certificacoes: { nome: string; instituicao: string; ano: string }[];
   idiomas: { idioma: string; nivel: string }[];
   tecnologias: string[];
+  /** Se o conteúdo novo aprovado na edição guiada por ATS também é gravado no perfil (JOB-0049). */
+  gravar_elucidacoes_no_perfil: boolean;
 }
 
 export const FORMACAO_VAZIA = { instituicao: "", curso: "", periodo: "" };
@@ -138,6 +140,7 @@ export function perfilParaFormulario(perfil: PerfilEstruturado | null): Formular
     certificacoes: (perfil?.certificacoes ?? []).map((item) => ({ ...item })),
     idiomas: (perfil?.idiomas ?? []).map((item) => ({ ...item })),
     tecnologias: [...(perfil?.tecnologias ?? [])],
+    gravar_elucidacoes_no_perfil: perfil?.gravar_elucidacoes_no_perfil ?? true,
   };
 }
 
@@ -176,5 +179,6 @@ export function formularioParaEntrada(
     certificacoes: formulario.certificacoes.map(aparar),
     idiomas: formulario.idiomas.map(aparar),
     tecnologias: formulario.tecnologias.map((tecnologia) => tecnologia.trim()).filter(Boolean),
+    gravar_elucidacoes_no_perfil: formulario.gravar_elucidacoes_no_perfil,
   };
 }

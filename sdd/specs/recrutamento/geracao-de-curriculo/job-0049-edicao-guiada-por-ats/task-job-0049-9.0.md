@@ -15,9 +15,9 @@ Opção na tela de perfil para definir se o conteúdo novo é gravado nele.
 
 ## Subtarefas
 
-- [ ] 9.1 Testes da tela e do formulário (red).
-- [ ] 9.2 Implementar o toggle e o mapeamento da API (green).
-- [ ] 9.3 Rodar `npm test`.
+- [x] 9.1 Testes da tela e do formulário (red).
+- [x] 9.2 Implementar o toggle e o mapeamento da API (green).
+- [x] 9.3 Rodar `npm test`.
 
 ## Detalhes de Implementação
 
@@ -33,8 +33,8 @@ Complexidade: low. Dependências: 4.0.
 
 ## Testes da Tarefa
 
-- [ ] Vitest de `PerfilPage` e `formulario-perfil`.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Vitest de `PerfilPage` e `formulario-perfil`.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

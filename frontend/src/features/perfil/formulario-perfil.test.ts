@@ -105,7 +105,15 @@ describe("formularioParaEntrada", () => {
   it("faz o caminho de ida e volta sem perder dados", () => {
     const entrada = formularioParaEntrada(perfilParaFormulario(perfil), "adriano");
 
-    expect(entrada).toEqual(perfil);
+    expect(entrada).toEqual({ ...perfil, gravar_elucidacoes_no_perfil: true });
+  });
+
+  it("mantém a configuração de gravar a edição guiada por ATS desligada", () => {
+    const desligado: PerfilEstruturado = { ...perfil, gravar_elucidacoes_no_perfil: false };
+
+    const entrada = formularioParaEntrada(perfilParaFormulario(desligado), "adriano");
+
+    expect(entrada.gravar_elucidacoes_no_perfil).toBe(false);
   });
 });
 

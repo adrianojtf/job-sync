@@ -36,6 +36,7 @@ class OrigemConquista(Enum):
 
     MANUAL = auto()
     RESPOSTA_PERGUNTA = auto()
+    ELUCIDACAO_ATS = auto()
 
 
 @dataclass(frozen=True)

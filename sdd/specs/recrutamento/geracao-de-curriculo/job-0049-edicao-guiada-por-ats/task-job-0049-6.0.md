@@ -16,9 +16,9 @@ Grava os itens aprovados na experiência do perfil quando a configuração estiv
 
 ## Subtarefas
 
-- [ ] 6.1 Testes do caso de uso e do router (red).
-- [ ] 6.2 Implementar caso de uso e endpoint (green).
-- [ ] 6.3 Refatorar e rodar os testes.
+- [x] 6.1 Testes do caso de uso e do router (red).
+- [x] 6.2 Implementar caso de uso e endpoint (green).
+- [x] 6.3 Refatorar e rodar os testes.
 
 ## Detalhes de Implementação
 
@@ -34,8 +34,8 @@ Complexidade: medium. Dependências: 4.0, 5.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes de `AplicarElucidacaoNoPerfil` e do router.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes de `AplicarElucidacaoNoPerfil` e do router.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

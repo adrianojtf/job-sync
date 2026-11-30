@@ -8,6 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from jobsync.curriculo.domain.achado_ats import DestinoDoConteudo
 from jobsync.perfil_estruturado.domain.perfil_estruturado import (
     Certificacao,
     Conquista,
@@ -18,6 +19,10 @@ from jobsync.perfil_estruturado.domain.perfil_estruturado import (
     NivelIdioma,
     OrigemConquista,
     PerfilEstruturado,
+)
+from jobsync.perfil_estruturado.service_layer.aplicar_elucidacao_no_perfil import (
+    AplicarElucidacaoNoPerfilInputDto,
+    ItemParaOPerfil,
 )
 from jobsync.perfil_estruturado.service_layer.importar_perfil_de_pdf.dtos import (
     ImportarPerfilDePdfInputDto,
@@ -30,7 +35,7 @@ from jobsync.perfil_estruturado.service_layer.verificar_conquistas_parecidas.dto
 )
 
 
-OrigemConquistaSchema = Literal["MANUAL", "RESPOSTA_PERGUNTA"]
+OrigemConquistaSchema = Literal["MANUAL", "RESPOSTA_PERGUNTA", "ELUCIDACAO_ATS"]
 
 
 class ConquistaRequest(BaseModel):
@@ -39,7 +44,10 @@ class ConquistaRequest(BaseModel):
     texto: str = Field(description="Texto da conquista, escrito ou aprovado pelo usuário.")
     origem: OrigemConquistaSchema = Field(
         default="MANUAL",
-        description="Origem da conquista: cadastro manual ou resposta às perguntas sobre a vaga.",
+        description=(
+            "Origem da conquista: cadastro manual, resposta às perguntas sobre a vaga ou "
+            "elucidação guiada por ATS."
+        ),
     )
 
 
@@ -64,6 +72,28 @@ class ConquistaAprovadaRequest(BaseModel):
     """Conquista aprovada pelo candidato a partir de uma pergunta sobre a vaga (JOB-0043)."""
 
     texto: str = Field(description="Texto da conquista, já revisado pelo candidato.")
+
+
+class ItemElucidadoAprovadoRequest(BaseModel):
+    """Item aprovado pelo candidato na edição guiada por ATS (JOB-0049)."""
+
+    destino: Literal["CONQUISTA", "RESPONSABILIDADE", "CONTEXTO", "SKILL"] = Field(
+        description="Campo da experiência em que o item entra."
+    )
+    texto: str = Field(min_length=1, description="Texto do item, já revisado pelo candidato.")
+
+
+class AplicarElucidacaoRequest(BaseModel):
+    """Itens aprovados a gravar em uma experiência do perfil."""
+
+    itens: list[ItemElucidadoAprovadoRequest] = Field(min_length=1, description="Itens aprovados.")
+
+    def to_dto(self, perfil_identificador: str, experiencia_indice: int) -> AplicarElucidacaoNoPerfilInputDto:
+        return AplicarElucidacaoNoPerfilInputDto(
+            perfil_identificador=perfil_identificador,
+            experiencia_indice=experiencia_indice,
+            itens=tuple(ItemParaOPerfil(DestinoDoConteudo[item.destino], item.texto) for item in self.itens),
+        )
 
 
 class ConquistasParecidasResponse(BaseModel):

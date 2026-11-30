@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, status
 from jobsync.entrypoints.api.autorizacao import exigir_perfil_da_requisicao
 from jobsync.entrypoints.api.dependencies import (
     ServiceAdicionarConquistaAExperienciaDep,
+    ServiceAplicarElucidacaoNoPerfilDep,
     ServiceBuscarPerfilEstruturadoDep,
     ServiceImportarPerfilDePdfDep,
     ServiceMigrarExperienciasDoPerfilDep,
@@ -17,6 +18,7 @@ from jobsync.entrypoints.api.dependencies import (
     ServiceVerificarConquistasParecidasDep,
 )
 from jobsync.entrypoints.api.schemas.perfil_estruturado import (
+    AplicarElucidacaoRequest,
     ConquistaAprovadaRequest,
     ConquistasParecidasRequest,
     ConquistasParecidasResponse,
@@ -175,6 +177,33 @@ def adicionar_conquista_a_experiencia(
                 texto=body.texto,
             )
         )
+    except (PerfilEstruturadoNaoEncontrado, ExperienciaNaoEncontrada) as erro:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(erro))
+    except ValueError as erro:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro))
+    return PerfilEstruturadoResponse.from_dto(perfil)
+
+
+@router.post(
+    "/perfil-estruturado/{perfil_identificador}/experiencias/{experiencia_indice}/elucidacoes",
+    response_model=PerfilEstruturadoResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Gravar na experiência os itens aprovados na edição guiada por ATS",
+    description=(
+        "Grava na experiência do perfil os itens que o candidato aprovou (conquista, responsabilidade, "
+        "contexto ou skill). Só grava se o perfil tiver `gravar_elucidacoes_no_perfil` ligado; desligado, "
+        "devolve o perfil sem mudança."
+    ),
+)
+def aplicar_elucidacao_no_perfil(
+    perfil_identificador: str,
+    experiencia_indice: Annotated[int, Path(ge=0, description="Posição da experiência no perfil.")],
+    body: AplicarElucidacaoRequest,
+    service: ServiceAplicarElucidacaoNoPerfilDep,
+) -> PerfilEstruturadoResponse:
+    """Aplica os itens aprovados à experiência e devolve o perfil atualizado."""
+    try:
+        perfil = service.executar(body.to_dto(perfil_identificador, experiencia_indice))
     except (PerfilEstruturadoNaoEncontrado, ExperienciaNaoEncontrada) as erro:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(erro))
     except ValueError as erro:

@@ -35,3 +35,9 @@ export function useCandidatarVagaExterna() {
     mutationFn: (dados: CandidatarVagaExternaEntrada) => api.candidatarVagaExterna(dados),
   });
 }
+
+/** Detecta o idioma da descrição de uma vaga encontrada, para candidatar no idioma dela (JOB-0048). */
+export function useDetectarIdioma() {
+  const api = useApiClient();
+  return useMutation({ mutationFn: (descricao: string) => api.detectarIdioma(descricao) });
+}

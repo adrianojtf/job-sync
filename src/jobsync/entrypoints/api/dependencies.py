@@ -111,6 +111,8 @@ from jobsync.vaga.adapters.job_description_analyzer_client import (
 from jobsync.vaga.adapters.avaliador_descricao_vaga_jev_client import (
     AvaliadorDescricaoVagaJevClient,
 )
+from jobsync.vaga.adapters.detector_de_idioma_jev_client import DetectorDeIdiomaJevClient
+from jobsync.vaga.service_layer.detectar_idioma_da_vaga import DetectarIdiomaDaVaga
 from jobsync.vaga.adapters.extrator_dados_vaga_ia_client import ExtratorDadosVagaIaClient
 from jobsync.vaga.adapters.leitor_vaga_generico_client import LeitorVagaGenericoClient
 from jobsync.vaga.adapters.leitor_vaga_linkedin_client import LeitorVagaLinkedInClient
@@ -358,6 +360,20 @@ def obter_service_avaliar_descricao_vaga() -> AvaliarDescricaoVaga:
 
 ServiceAvaliarDescricaoVagaDep = Annotated[
     AvaliarDescricaoVaga, Depends(obter_service_avaliar_descricao_vaga)
+]
+
+
+def obter_service_detectar_idioma_da_vaga() -> DetectarIdiomaDaVaga:
+    """Monta o caso de uso de detecção de idioma; sem o Jev configurado, valerá o idioma padrão."""
+    try:
+        detector = DetectorDeIdiomaJevClient(cliente_jev=ClienteJev())
+    except (RuntimeError, ValueError):
+        detector = None
+    return DetectarIdiomaDaVaga(detector=detector)
+
+
+ServiceDetectarIdiomaDaVagaDep = Annotated[
+    DetectarIdiomaDaVaga, Depends(obter_service_detectar_idioma_da_vaga)
 ]
 
 

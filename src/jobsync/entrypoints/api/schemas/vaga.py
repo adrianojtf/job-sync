@@ -23,7 +23,9 @@ from jobsync.vaga import (
 from jobsync.vaga.service_layer.avaliar_descricao_vaga.dtos import (
     AvaliarDescricaoVagaInputDto,
 )
+from jobsync.vaga.domain.idioma_detectado import IdiomaDetectado
 from jobsync.vaga.service_layer.capturar_vaga.dtos import CapturarVagaInputDto
+from jobsync.vaga.service_layer.detectar_idioma_da_vaga.dtos import DetectarIdiomaDaVagaInputDto
 from jobsync.vaga.service_layer.extrair_dados_vaga.dtos import ExtrairDadosVagaInputDto
 
 
@@ -310,3 +312,42 @@ class DadosVagaResponse(BaseModel):
             senioridade=dados.senioridade,
             setor=dados.setor,
         )
+
+
+class DetectarIdiomaRequest(BaseModel):
+    """Payload para sugerir o idioma do currículo a partir da descrição da vaga."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"example": {"descricao_vaga": "We are looking for a backend engineer."}}
+    )
+
+    descricao_vaga: str = Field(
+        min_length=1,
+        description="Texto da descrição da vaga. Só o início é analisado.",
+    )
+
+    @field_validator("descricao_vaga")
+    @classmethod
+    def validar_descricao_nao_vazia(cls, valor: str) -> str:
+        if not valor.strip():
+            raise ValueError("O texto da descrição da vaga é obrigatório.")
+        return valor
+
+    def to_dto(self) -> DetectarIdiomaDaVagaInputDto:
+        return DetectarIdiomaDaVagaInputDto(descricao_vaga=self.descricao_vaga)
+
+
+class IdiomaDetectadoResponse(BaseModel):
+    """Idioma sugerido para o currículo. `detectado` é falso quando valeu o padrão (português)."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"example": {"idioma": "en", "confianca": 0.93, "detectado": True}}
+    )
+
+    idioma: Literal["pt", "en"] = Field(description="Idioma sugerido para o currículo.")
+    confianca: float = Field(ge=0, le=1, description="Confiança da detecção, de 0 a 1.")
+    detectado: bool = Field(description="Falso quando a detecção não foi possível e valeu o padrão.")
+
+    @classmethod
+    def from_domain(cls, idioma: IdiomaDetectado) -> "IdiomaDetectadoResponse":
+        return cls(idioma=idioma.idioma, confianca=idioma.confianca, detectado=idioma.detectado)

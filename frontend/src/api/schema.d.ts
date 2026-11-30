@@ -658,6 +658,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vagas/deteccoes-de-idioma": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Detectar o idioma de uma vaga
+         * @description Sugere o idioma do currículo (português ou inglês) a partir do início da descrição. Se a detecção não for possível, devolve português com `detectado` falso. A operação não persiste o texto.
+         */
+        post: operations["detectar_idioma_da_vaga_v1_vagas_deteccoes_de_idioma_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vagas/descobrir": {
         parameters: {
             query?: never;
@@ -2184,6 +2204,20 @@ export interface components {
             total: number;
         };
         /**
+         * DetectarIdiomaRequest
+         * @description Payload para sugerir o idioma do currículo a partir da descrição da vaga.
+         * @example {
+         *       "descricao_vaga": "We are looking for a backend engineer."
+         *     }
+         */
+        DetectarIdiomaRequest: {
+            /**
+             * Descricao Vaga
+             * @description Texto da descrição da vaga. Só o início é analisado.
+             */
+            descricao_vaga: string;
+        };
+        /**
          * ExperienciaAdaptadaSchema
          * @description Experiência adaptada, com conquistas e contexto, no rascunho e nas sugestões de IA.
          *
@@ -2554,6 +2588,33 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * IdiomaDetectadoResponse
+         * @description Idioma sugerido para o currículo. `detectado` é falso quando valeu o padrão (português).
+         * @example {
+         *       "confianca": 0.93,
+         *       "detectado": true,
+         *       "idioma": "en"
+         *     }
+         */
+        IdiomaDetectadoResponse: {
+            /**
+             * Idioma
+             * @description Idioma sugerido para o currículo.
+             * @enum {string}
+             */
+            idioma: "pt" | "en";
+            /**
+             * Confianca
+             * @description Confiança da detecção, de 0 a 1.
+             */
+            confianca: number;
+            /**
+             * Detectado
+             * @description Falso quando a detecção não foi possível e valeu o padrão.
+             */
+            detectado: boolean;
         };
         /**
          * IdiomaRequest
@@ -4919,6 +4980,39 @@ export interface operations {
             };
             /** @description O site da vaga bloqueou a leitura, a vaga não existe ou não foi possível acessá-la. */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
+    detectar_idioma_da_vaga_v1_vagas_deteccoes_de_idioma_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DetectarIdiomaRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdiomaDetectadoResponse"];
+                };
+            };
+            /** @description Texto da descrição ausente ou inválido. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

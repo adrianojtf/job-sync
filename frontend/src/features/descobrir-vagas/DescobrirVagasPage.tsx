@@ -17,11 +17,12 @@ import { VagaDescobertaCard, type FonteCandidatura } from "./VagaDescobertaCard"
 interface Filtros {
   termo: string;
   curriculoId: string;
-  idioma: "pt" | "en";
+  idioma: "auto" | "pt" | "en";
   dias: "" | "7" | "15" | "30";
 }
 
 const IDIOMAS = [
+  { valor: "auto", rotulo: "Automático (idioma da vaga)" },
   { valor: "pt", rotulo: "Português" },
   { valor: "en", rotulo: "Inglês" },
 ];
@@ -70,7 +71,7 @@ function BuscaDeVagas({
     defaultValues: {
       termo: "",
       curriculoId: opcoesCurriculo[0]?.valor ?? "",
-      idioma: "pt",
+      idioma: "auto",
       dias: "",
     },
   });

@@ -8,6 +8,7 @@ from jobsync.entrypoints.api.autorizacao import exigir_perfil_da_requisicao
 from jobsync.entrypoints.api.dependencies import (
     ServiceAvaliarDescricaoVagaDep,
     ServiceCapturarVagaDep,
+    ServiceDetectarIdiomaDaVagaDep,
     ServiceExtrairDadosVagaDep,
     ServiceListarVagasCapturadasDep,
     UsuarioAutenticadoDep,
@@ -17,7 +18,9 @@ from jobsync.entrypoints.api.schemas.vaga import (
     AvaliacaoDescricaoVagaResponse,
     AvaliarDescricaoVagaRequest,
     DadosVagaResponse,
+    DetectarIdiomaRequest,
     ExtracaoVagaRequest,
+    IdiomaDetectadoResponse,
     VagaCapturarRequest,
     VagaResponse,
     VagasListagemResponse,
@@ -123,3 +126,28 @@ def extrair_dados_vaga(
     """Devolve o rascunho dos dados da vaga lida do link ou do texto."""
     dados = service.executar(body.to_dto(usuario_id=usuario.perfil_identificador))
     return DadosVagaResponse.from_domain(dados)
+
+
+@router.post(
+    "/vagas/deteccoes-de-idioma",
+    response_model=IdiomaDetectadoResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Detectar o idioma de uma vaga",
+    description=(
+        "Sugere o idioma do currículo (português ou inglês) a partir do início da descrição. "
+        "Se a detecção não for possível, devolve português com `detectado` falso. "
+        "A operação não persiste o texto."
+    ),
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "model": ProblemaResponse,
+            "description": "Texto da descrição ausente ou inválido.",
+        },
+    },
+)
+def detectar_idioma_da_vaga(
+    body: DetectarIdiomaRequest,
+    service: ServiceDetectarIdiomaDaVagaDep,
+) -> IdiomaDetectadoResponse:
+    """Devolve o idioma sugerido para o currículo, ou o padrão se não foi possível detectar."""
+    return IdiomaDetectadoResponse.from_domain(service.executar(body.to_dto()))

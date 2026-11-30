@@ -343,6 +343,21 @@ describe("HttpApiClient", () => {
     expect(avaliacao.score).toBe(80);
   });
 
+  it("detecta o idioma da vaga pela rota de detecções de idioma", async () => {
+    let corpo: unknown = null;
+    servidorApi.use(
+      http.post(`${BASE}/v1/vagas/deteccoes-de-idioma`, async ({ request }) => {
+        corpo = await request.json();
+        return HttpResponse.json({ idioma: "en", confianca: 0.93, detectado: true });
+      }),
+    );
+
+    const idioma = await criarCliente().detectarIdioma("We are hiring.");
+
+    expect(idioma).toEqual({ idioma: "en", confianca: 0.93, detectado: true });
+    expect(corpo).toEqual({ descricao_vaga: "We are hiring." });
+  });
+
   it("extrai os dados da vaga pela rota de extrações, com o timeout longo", async () => {
     let corpo: unknown = null;
     servidorApi.use(

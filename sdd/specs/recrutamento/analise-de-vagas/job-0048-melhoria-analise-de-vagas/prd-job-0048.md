@@ -49,7 +49,7 @@ Metas a confirmar na Tech Spec:
 2. Como candidato, quero que a nota pese mais os obrigatórios, para refletir minha chance real na triagem.
 3. Como candidato, quero que "PostgreSQL" no meu currículo cubra "Postgres" na vaga, para não receber alertas falsos.
 4. Como candidato, quero ver se falta o requisito ou só a evidência de uso, para saber se ajusto a redação ou admito a lacuna.
-5. Como candidato, quero que o currículo saia no idioma da vaga sem eu precisar trocar o seletor, para não gerar um currículo em português para uma vaga em inglês.
+5. Como candidato, quero que o currículo saia no idioma da vaga sem trocar o seletor.
 6. Como candidato, quero que requisitos mal extraídos sejam sinalizados, para não confiar em uma nota 100 sem base.
 
 ## Funcionalidades Principais
@@ -108,7 +108,7 @@ O Jev devolve decisões estruturadas (score ordinal, probabilidades e confiança
 
 Requisitos funcionais:
 
-27. O estudo deve avaliar o Jev para: classificar a importância de um requisito, estimar a senioridade da vaga, estimar o nível de evidência de um requisito no currículo e pontuar sinais de alerta. Anos de experiência ficam fora do Jev.
+27. O estudo deve avaliar o Jev para classificar a importância de um requisito, estimar a senioridade, estimar a evidência no currículo e pontuar sinais de alerta. Anos de experiência ficam fora do Jev.
 28. O estudo deve comparar o Jev com o GPT na base de referência: concordância com a anotação manual, consistência entre execuções, latência e custo.
 29. O estudo deve registrar o resultado (viável, com ressalvas ou inviável) por caso de uso, com números.
 30. O Jev só deve ser adotado onde o estudo mostrar ganho mensurável.

@@ -16,9 +16,9 @@ Expõe a proposta de encaixe, sem persistir nada.
 
 ## Subtarefas
 
-- [ ] 3.1 Testes de router com fake do serviço (red).
-- [ ] 3.2 Implementar schemas, rota e dependência (green).
-- [ ] 3.3 Refatorar e rodar os testes de API.
+- [x] 3.1 Testes de router com fake do serviço (red).
+- [x] 3.2 Implementar schemas, rota e dependência (green).
+- [x] 3.3 Refatorar e rodar os testes de API.
 
 ## Detalhes de Implementação
 
@@ -34,8 +34,8 @@ Complexidade: medium. Dependências: 2.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes do router de encaixes de skill.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes do router de encaixes de skill.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

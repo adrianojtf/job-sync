@@ -33,7 +33,28 @@ class AchadoAtsRequest(BaseModel):
         )
 
 
-class ElucidacaoRequest(BaseModel):
+class ContextoDaVagaRequest(BaseModel):
+    """A vaga e os termos pessoais do candidato, que os pedidos de IA da edição guiada compartilham."""
+
+    descricao_vaga: str = Field(description="Texto completo da descrição da vaga.")
+    cargo_alvo: str = Field(default="", description="Título da vaga (cargo-alvo).")
+    idioma_alvo: str = Field(default="pt", description="Idioma de destino do currículo.")
+    nome_completo: str = Field(default="", description="Nome do candidato, removido do texto antes de ir à IA.")
+    email: str = Field(default="", description="E-mail do candidato, removido do texto antes de ir à IA.")
+    linkedin: str = Field(default="", description="LinkedIn do candidato, removido do texto antes de ir à IA.")
+
+    def contexto_da_vaga(self) -> ContextoVaga:
+        """O contexto da vaga com os termos pessoais a anonimizar; levanta ValueError se for inválido."""
+        return ContextoVaga(
+            descricao_vaga=self.descricao_vaga,
+            idioma_alvo=self.idioma_alvo,
+            analise_vaga=AnaliseVaga(requisitos=(), ambiguidade=(), texto_original=self.descricao_vaga),
+            cargo_alvo=self.cargo_alvo,
+            termos_pessoais=(self.nome_completo, self.email, self.linkedin),
+        )
+
+
+class ElucidacaoRequest(ContextoDaVagaRequest):
     """Achado, experiência em edição e vaga: o que o gerador de perguntas precisa."""
 
     model_config = ConfigDict(
@@ -56,27 +77,11 @@ class ElucidacaoRequest(BaseModel):
         }
     )
 
-    descricao_vaga: str = Field(description="Texto completo da descrição da vaga.")
-    cargo_alvo: str = Field(default="", description="Título da vaga (cargo-alvo).")
-    idioma_alvo: str = Field(default="pt", description="Idioma de destino do currículo.")
-    nome_completo: str = Field(default="", description="Nome do candidato, removido do texto antes de ir à IA.")
-    email: str = Field(default="", description="E-mail do candidato, removido do texto antes de ir à IA.")
-    linkedin: str = Field(default="", description="LinkedIn do candidato, removido do texto antes de ir à IA.")
     achado: AchadoAtsRequest = Field(description="Achado do ATS a resolver.")
     experiencia: ExperienciaAdaptadaSchema | None = Field(
         default=None,
         description="Experiência em edição; nula para itens do resumo ou das tecnologias.",
     )
-
-    def contexto_da_vaga(self) -> ContextoVaga:
-        """O contexto da vaga com os termos pessoais a anonimizar; levanta ValueError se for inválido."""
-        return ContextoVaga(
-            descricao_vaga=self.descricao_vaga,
-            idioma_alvo=self.idioma_alvo,
-            analise_vaga=AnaliseVaga(requisitos=(), ambiguidade=(), texto_original=self.descricao_vaga),
-            cargo_alvo=self.cargo_alvo,
-            termos_pessoais=(self.nome_completo, self.email, self.linkedin),
-        )
 
 
 class RespostaDoCandidatoRequest(BaseModel):

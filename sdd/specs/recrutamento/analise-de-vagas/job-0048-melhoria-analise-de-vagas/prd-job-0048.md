@@ -75,15 +75,15 @@ Requisitos funcionais:
 Requisitos funcionais:
 
 10. A nota deve seguir barreira mais ranking: requisito obrigatório ausente ou parcial rebaixa a faixa da nota; esperados e desejáveis somam dentro da faixa. Os pesos serão calibrados com a base de referência.
-11. Requisitos implícitos e ambíguos são tratados à parte, com regra documentada.
+11. Requisitos implícitos e ambíguos são tratados à parte.
 12. A comparação deve casar a tecnologia como palavra inteira, nunca como parte de outra palavra.
 13. O sistema deve reconhecer sinônimos e variações de nome de uma mesma tecnologia. Quando a vaga pede uma versão ("Java 11 ou superior", "Spring Framework 5"), a tecnologia sem versão no currículo conta como cobertura parcial, não como ausente; versão igual ou maior satisfaz "ou superior"; versão exata diferente (Java 25 pedido, Java 21 no currículo) também é parcial.
 14. O sistema deve classificar cada requisito como: coberto com evidência de uso, apenas citado, adjacente (por exemplo, Clean Architecture para DDD, ou MySQL e PostgreSQL para "banco relacional") ou ausente. A evidência é comparada com a profundidade exigida: "noções" é coberta por tecnologia apenas citada. "Ensino superior" é coberto por tecnólogo; "bacharelado" fica parcial.
-15. O sistema deve comparar anos e nível exigidos com o currículo, sinalizando a diferença; anos abaixo do exigido dão cobertura parcial, e os anos contam só cargos de desenvolvimento. Quando a vaga pede só um nível ("pleno", "sênior"), o sistema calcula os anos na tecnologia pelas datas do currículo e os exibe junto do nível; a equivalência entre nível e anos será calibrada com a base.
+15. O sistema deve comparar anos e nível exigidos com o currículo, sinalizando a diferença; anos abaixo do exigido dão cobertura parcial, e os anos contam cargos de desenvolvimento, em qualquer linguagem do grupo pedido. Quando a vaga pede só um nível ("pleno", "sênior"), o sistema calcula os anos na tecnologia pelas datas do currículo e os exibe junto do nível; a equivalência entre nível e anos será calibrada com a base.
 16. Sem requisitos extraídos, o sistema deve sinalizar "análise inconclusiva" em vez de nota 100.
 17. O resultado deve listar os ausentes separados por importância.
 18. A nota deve vir com a explicação dos fatores que a compõem.
-19. A nota deve considerar skills, cargo, formação, certificações e anos de experiência (os filtros mais usados por recrutadores, segundo a Jobscan). Soft skills são requeridas, obrigatórias só se a vaga o declarar, e aparecem como alerta fora da nota; idioma é barreira só quando a vaga o declara obrigatório de forma expressa ("mandatory"). A experiência no setor (por exemplo fintech) é uma barreira de domínio, separada das tecnologias.
+19. A nota deve considerar skills, cargo, formação, certificações e anos de experiência (os filtros mais usados por recrutadores, segundo a Jobscan). Soft skills são requeridas, obrigatórias só se a vaga o declarar, e aparecem como alerta fora da nota; idioma é barreira só quando a vaga o declara obrigatório de forma expressa ("mandatory"). Anúncio em inglês que não cita idioma implica inglês como requisito implícito. A experiência no setor (por exemplo fintech) é uma barreira de domínio, separada das tecnologias.
 20. O resultado deve indicar, por requisito, se o ajuste é de redação (citado ou adjacente) ou lacuna real, sem sugerir experiência inexistente. Na adaptação, a versão pedida só entra no currículo se o candidato confirmar que a usou.
 
 ### 3. Idioma e alternativas
@@ -98,7 +98,7 @@ Requisitos funcionais:
 
 Requisitos funcionais:
 
-24. Além das dimensões atuais, a análise do anúncio deve informar se estão informados: senioridade, modalidade e tipo de contrato. Salário e benefícios ficam fora da análise. Deve também avaliar sinais de alerta (exigência desproporcional, descrição genérica).
+24. Além das dimensões atuais, a análise do anúncio deve informar se estão informados: senioridade, modalidade e tipo de contrato.  Deve também avaliar sinais de alerta (exigência desproporcional, descrição genérica).
 25. O score geral deve poder ponderar as dimensões, com pesos definidos e documentados.
 26. A avaliação deve continuar não bloqueante.
 
@@ -110,8 +110,8 @@ Requisitos funcionais:
 
 27. O estudo deve avaliar o Jev para classificar a importância de um requisito, estimar a senioridade, estimar a evidência no currículo e pontuar sinais de alerta. Anos de experiência ficam fora do Jev.
 28. O estudo deve comparar o Jev com o GPT na base: concordância, consistência, latência e custo.
-29. O estudo deve registrar o resultado (viável, com ressalvas ou inviável) por caso de uso.
-30. O Jev só será adotado onde o estudo mostrar ganho mensurável.
+29. O estudo registra o resultado (viável, com ressalvas ou inviável) por caso de uso.
+30. O Jev só entra onde o estudo mostrar ganho mensurável.
 
 ### 6. Uso na geração do currículo adaptado
 
@@ -138,7 +138,7 @@ Requisitos funcionais:
 ## Restrições Técnicas de Alto Nível
 
 - Manter a separação entre domínio, aplicação e adapters.
-- Preservar os contratos da API ou versionar a mudança.
+- Preservar os contratos da API ou versioná-los.
 - Vagas e currículos contêm dados pessoais enviados a provedores externos de IA. Nome, e-mail, telefone e links pessoais devem ser removidos do currículo antes do envio. A base de referência não pode conter dados pessoais.
 - Jev (`jev-1.14.0`): 64 mil tokens por requisição, 32 mil por pergunta; contagem, aritmética e datas ficam no código; enviar só o trecho relevante do currículo.
 - O Jev só entra onde o estudo de viabilidade aprovar. O fluxo atual não pode depender dele para funcionar.
@@ -148,8 +148,8 @@ Requisitos funcionais:
 - Alteração da interface (frontend e Streamlit), exceto o idioma padrão do seletor.
 - Idiomas além de português e inglês.
 - Aviso de candidato acima do nível da vaga.
-- Dados externos de mercado.
-- Bloquear candidatura ou adaptação pela nota.
+- Localização, salário e benefícios.
+- Bloquear candidatura pela nota.
 - Reescrever o currículo automaticamente a partir da nota do ATS.
 - Redesenhar a extração por link (JOB-0047) ou a descoberta (JOB-0007).
 

@@ -358,6 +358,7 @@ def identificar_lacunas(
             idioma_alvo=body.idioma_alvo,
             analise_vaga=AnaliseVaga(requisitos=(), ambiguidade=(), texto_original=body.descricao_vaga),
             cargo_alvo=body.cargo_alvo,
+            termos_pessoais=(perfil.nome_completo, perfil.email, perfil.linkedin),
         )
     except ValueError as erro:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro))

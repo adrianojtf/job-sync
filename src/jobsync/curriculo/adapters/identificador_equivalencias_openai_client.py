@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from jobsync.curriculo.adapters.anonimizacao_do_contexto import anonimizar_para_envio
 from jobsync.curriculo.adapters.prompt_contexto_vaga import linha_cargo_alvo
 from jobsync.curriculo.domain.avaliacao_experiencia import ExperienciaParaAvaliacao
 from jobsync.curriculo.domain.contexto_vaga import ContextoVaga
@@ -47,7 +48,8 @@ class IdentificadorEquivalenciasOpenAIClient(IdentificadorEquivalenciasPort):
             prompt_usuario=(
                 "Experiências do candidato:\n"
                 + "\n".join(
-                    f"- {experiencia.cargo or 'Cargo não informado'}: {experiencia.descricao.strip()}"
+                    f"- {experiencia.cargo or 'Cargo não informado'}: "
+                    f"{anonimizar_para_envio(experiencia.descricao.strip(), contexto)}"
                     for experiencia in com_descricao
                 )
                 + "\n\n"

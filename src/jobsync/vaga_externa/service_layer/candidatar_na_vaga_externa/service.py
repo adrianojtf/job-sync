@@ -88,6 +88,7 @@ class CandidatarNaVagaExterna:
             idioma_alvo=input_dto.idioma_alvo,
             analise_vaga=analise_vaga,
             cargo_alvo=input_dto.cargo_alvo,
+            termos_pessoais=(curriculo.nome_completo, curriculo.email, curriculo.linkedin),
         )
         curriculo_atualizado = curriculo
         for secao_original in curriculo.secoes:

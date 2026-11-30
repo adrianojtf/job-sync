@@ -25,6 +25,8 @@ class ContextoVaga:
     analise_vaga: AnaliseVaga
     cargo_alvo: str = ""
     conquistas_do_historico: tuple[str, ...] = ()
+    termos_pessoais: tuple[str, ...] = ()
+    """Nome, e-mail e links do candidato: removidos do texto antes de ele ir a um provedor de IA."""
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "cargo_alvo", (self.cargo_alvo or "").strip())

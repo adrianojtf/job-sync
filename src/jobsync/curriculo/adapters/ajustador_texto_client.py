@@ -15,6 +15,7 @@ from jobsync.curriculo.adapters.prompt_contexto_vaga import (
     bloco_conquistas_do_historico,
     linha_cargo_alvo,
 )
+from jobsync.curriculo.adapters.anonimizacao_do_contexto import anonimizar_para_envio
 from jobsync.curriculo.adapters.requisitos_para_prompt import descrever_requisitos
 from jobsync.curriculo.adapters.prompt_refino import bloco_refino
 from jobsync.curriculo.domain.ajustador_texto_port import AjustadorTextoPort
@@ -196,7 +197,7 @@ class AjustadorTextoClient(AjustadorTextoPort):
 
         prompt_usuario = (
             f"Seção do currículo: {secao.titulo}\n\n"
-            f"{rotulo_texto}:\n{secao.conteudo}\n\n"
+            f"{rotulo_texto}:\n{anonimizar_para_envio(secao.conteudo, contexto)}\n\n"
             f"{instrucao_refino}"
             f"{linha_cargo_alvo(contexto)}"
             f"{bloco_conquistas}"

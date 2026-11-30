@@ -5,8 +5,8 @@ import re
 import unicodedata
 
 
-def normalizar_texto(texto: str) -> str:
-    """Minúsculas, sem acentos e sem espaços nas pontas: a forma usada para comparar termos."""
+def normalizar_para_comparacao(texto: str) -> str:
+    """Minúsculas, sem acentos e sem espaços nas pontas, mantendo a pontuação ("C#", "CI/CD" continuam distintos)."""
     sem_acentos = "".join(
         caractere
         for caractere in unicodedata.normalize("NFKD", texto or "")
@@ -34,4 +34,4 @@ def contem_palavra(texto_normalizado: str, termo_normalizado: str) -> bool:
 
 def menciona_termo(texto: str, termo: str) -> bool:
     """Palavra inteira, ignorando caixa e acentos: "orientação" casa com "orientacao"."""
-    return contem_palavra(normalizar_texto(texto), normalizar_texto(termo))
+    return contem_palavra(normalizar_para_comparacao(texto), normalizar_para_comparacao(termo))

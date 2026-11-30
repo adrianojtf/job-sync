@@ -141,6 +141,11 @@ _PAGINA_VAGAS_E_CANDIDATURAS = "Vagas & Candidaturas"
 
 # --- Composition Root -------------------------------------------------------
 
+
+def _formatar_nota(nota: int | None) -> str:
+    """Nota do ATS para exibição; a análise inconclusiva não tem número."""
+    return "inconclusiva" if nota is None else f"{nota}/100"
+
 def _montar_caso_de_uso() -> AdaptarCurriculoParaVaga:
     """Monta os adapters concretos e injeta nas portas do caso de uso de adaptação."""
     cliente_openai = ClienteOpenAI()
@@ -816,7 +821,7 @@ def _pagina_adaptar_curriculo(
             )
 
             resultado_ats = CalcularAtsScore().executar(resultado.curriculo_adaptado, resultado.analise_vaga)
-            st.metric("ATS Score", f"{resultado_ats.nota}/100")
+            st.metric("ATS Score", _formatar_nota(resultado_ats.nota))
             if resultado_ats.requisitos_faltantes:
                 st.warning("Requisitos da vaga não encontrados no currículo adaptado:")
                 for requisito in resultado_ats.requisitos_faltantes:
@@ -916,7 +921,7 @@ def _pagina_analisar_ats(
                     )
                 )
 
-            st.metric("ATS Score", f"{resultado.resultado_ats.nota}/100")
+            st.metric("ATS Score", _formatar_nota(resultado.resultado_ats.nota))
             if resultado.resultado_ats.requisitos_faltantes:
                 st.warning("Requisitos da vaga não encontrados no currículo:")
                 for requisito in resultado.resultado_ats.requisitos_faltantes:
@@ -957,7 +962,7 @@ def _renderizar_vaga_descoberta(
             if vaga.descricao_incompleta:
                 st.caption("⚠️ Descrição incompleta (apenas trecho disponível desta fonte)")
         with col_score:
-            st.metric("Match", f"{resultado_ats.nota}/100")
+            st.metric("Match", _formatar_nota(resultado_ats.nota))
 
         with st.expander("Ver requisitos"):
             if resultado_ats.requisitos_faltantes:
@@ -991,7 +996,7 @@ def _renderizar_vaga_descoberta(
         resultado_candidatura = st.session_state.get(f"candidatura_{chave}")
         if resultado_candidatura is not None:
             st.success("Currículo adaptado e carta de apresentação prontos!")
-            st.metric("ATS Score (currículo adaptado)", f"{resultado_candidatura.resultado_ats.nota}/100")
+            st.metric("ATS Score (currículo adaptado)", _formatar_nota(resultado_candidatura.resultado_ats.nota))
             st.download_button(
                 "Baixar PDF adaptado",
                 data=resultado_candidatura.pdf_bytes,

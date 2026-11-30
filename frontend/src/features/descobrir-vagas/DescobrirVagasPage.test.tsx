@@ -5,7 +5,18 @@ import { servirDadosBase } from "../../test/fixtures";
 import { API_TESTE, renderizarApp } from "../../test/renderizar-app";
 import { servidorApi } from "../../test/servidor-api";
 
-const VAGAS = [
+interface VagaDeTeste {
+  titulo: string;
+  empresa: string;
+  descricao: string;
+  url: string;
+  fonte: string;
+  data_publicacao: string | null;
+  nota: number | null;
+  requisitos_faltantes: { nome: string }[];
+}
+
+const VAGAS: VagaDeTeste[] = [
   {
     titulo: "Python Developer",
     empresa: "Acme",
@@ -93,6 +104,25 @@ describe("DescobrirVagasPage", () => {
       rota: "descobrir",
       corpo: { termo: "python backend", pdf_base64: btoa("%PDF-biblioteca"), dias_maximo: 7 },
     });
+  });
+
+  it("a vaga sem nota (análise inconclusiva) vai para o fim e não mostra número", async () => {
+    servirDescoberta([
+      { ...VAGAS[0]!, nota: null },
+      { ...VAGAS[1]!, nota: 40 },
+    ]);
+    renderizarApp({ caminho: "/descobrir-vagas", perfil: "adriano" });
+
+    await buscar();
+
+    await screen.findByRole("heading", { name: "2 vagas encontradas" });
+    const titulos = screen
+      .getAllByRole("article")
+      .map((artigo) => within(artigo).getByRole("heading").textContent);
+    expect(titulos).toEqual(["Senior Backend Engineer", "Python Developer"]);
+    const semNota = screen.getByRole("article", { name: "Python Developer" });
+    expect(within(semNota).getByText("—")).toBeInTheDocument();
+    expect(within(semNota).getByText("análise inconclusiva")).toBeInTheDocument();
   });
 
   it("exige o termo de busca", async () => {

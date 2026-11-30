@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum, auto
 
-from jobsync.shared_kernel.domain.menciona_termo import normalizar_texto
+from jobsync.shared_kernel.domain.menciona_termo import normalizar_para_comparacao
 
 
 class TipoDeCobertura(Enum):
@@ -226,7 +226,7 @@ class CatalogoDeEquivalencias:
         self._entradas = entradas
 
     def termos_que_satisfazem(self, requisito: str) -> tuple[tuple[str, TipoDeCobertura], ...]:
-        chave = normalizar_texto(requisito)
+        chave = normalizar_para_comparacao(requisito)
         termos: dict[str, TipoDeCobertura] = {chave: TipoDeCobertura.EXATA}
         for entrada in self._entradas:
             if chave not in entrada.nomes:
@@ -240,7 +240,7 @@ class CatalogoDeEquivalencias:
         return tuple(sorted(termos.items(), key=lambda par: _PRIORIDADE[par[1]]))
 
     def termos_da_mesma_familia(self, termo: str) -> tuple[str, ...]:
-        chave = normalizar_texto(termo)
+        chave = normalizar_para_comparacao(termo)
         familias = {e.familia for e in self._entradas if chave in e.nomes and e.familia}
         irmaos: list[str] = []
         for entrada in self._entradas:

@@ -61,7 +61,13 @@ class DescobrirVagasComMatch:
             resultado_score = self._calcular_score.executar(curriculo, analise_vaga)
             vagas_com_score.append(VagaComScore(vaga=vaga, resultado_score=resultado_score))
 
-        return tuple(sorted(vagas_com_score, key=lambda v: v.resultado_score.nota, reverse=True))
+        return tuple(sorted(vagas_com_score, key=self._ordem_por_nota, reverse=True))
+
+    @staticmethod
+    def _ordem_por_nota(vaga: VagaComScore) -> tuple[bool, int]:
+        """Maior nota primeiro; a análise inconclusiva (sem nota) fica por último."""
+        nota = vaga.resultado_score.nota
+        return (nota is not None, nota or 0)
 
     def _buscar_em_paralelo(self, termo: str, dias_maximo: int | None) -> tuple[VagaExterna, ...]:
         if not self._buscadores:

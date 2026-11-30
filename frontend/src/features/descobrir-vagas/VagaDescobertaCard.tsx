@@ -76,8 +76,10 @@ export function VagaDescobertaCard({ vaga, idioma, fonteCurriculo }: Props) {
           </p>
         </div>
         <div className={estilos.compatibilidade}>
-          <span className={estilos.compatibilidadeValor}>{vaga.nota}</span>
-          <span className={estilos.compatibilidadeRotulo}>compatibilidade</span>
+          <span className={estilos.compatibilidadeValor}>{vaga.nota ?? "—"}</span>
+          <span className={estilos.compatibilidadeRotulo}>
+            {vaga.nota == null ? "análise inconclusiva" : "compatibilidade"}
+          </span>
         </div>
       </div>
 
@@ -123,7 +125,10 @@ export function VagaDescobertaCard({ vaga, idioma, fonteCurriculo }: Props) {
       {resultado && (
         <div className={estilos.candidatura} aria-live="polite">
           <div className={estilos.linhaCandidatura}>
-            <strong>Nota ATS do currículo adaptado: {resultado.nota}/100</strong>
+            <strong>
+              Nota ATS do currículo adaptado:{" "}
+              {resultado.nota == null ? "inconclusiva" : `${resultado.nota}/100`}
+            </strong>
             <Button
               onClick={() =>
                 baixarArquivo(base64ParaBlob(resultado.pdf_base64), resultado.nome_arquivo)
@@ -133,7 +138,10 @@ export function VagaDescobertaCard({ vaga, idioma, fonteCurriculo }: Props) {
             </Button>
           </div>
           <AnaliseAtsResultado
-            analise={{ nota: resultado.nota, requisitos_faltantes: resultado.requisitos_faltantes }}
+            analise={{
+              nota: resultado.nota ?? null,
+              requisitos_faltantes: resultado.requisitos_faltantes,
+            }}
             mostrarSugestoes={false}
           />
           <CartaGerada texto={resultado.carta} cargo={vaga.titulo} empresa={vaga.empresa} />

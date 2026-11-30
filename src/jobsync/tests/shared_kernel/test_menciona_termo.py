@@ -3,13 +3,13 @@ import pytest
 from jobsync.shared_kernel.domain.menciona_termo import (
     menciona_termo,
     menciona_tecnologia,
-    normalizar_texto,
+    normalizar_para_comparacao,
 )
 
 
-class TestNormalizarTexto:
+class TestNormalizarParaComparacao:
     def test_ignora_caixa_acentos_e_espacos_nas_pontas(self):
-        assert normalizar_texto("  Orientação a Objetos ") == "orientacao a objetos"
+        assert normalizar_para_comparacao("  Orientação a Objetos ") == "orientacao a objetos"
 
 
 class TestMencionaTecnologia:

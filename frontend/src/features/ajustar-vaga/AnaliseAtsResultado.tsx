@@ -9,9 +9,17 @@ const CATEGORIAS: Record<string, string> = {
   OUTRA: "outra",
 };
 
-/** Nota ATS, requisitos não cobertos e sugestões (JOB-0005). */
+const AVISOS: Record<string, (requisito: string) => string> = {
+  IDIOMA_NAO_COMPROVADO: (requisito) => `Idioma não comprovado no currículo: ${requisito}.`,
+  SOFT_SKILL_SEM_EVIDENCIA: (requisito) => `Sem evidência no currículo: ${requisito}.`,
+  ANOS_NAO_CALCULAVEIS: () =>
+    "Não foi possível calcular os anos de experiência: o currículo não traz períodos com datas.",
+};
+
+/** Nota ATS, requisitos não cobertos e sugestões (JOB-0005); sem nota, a análise é inconclusiva (JOB-0048). */
 interface Props {
-  analise: Pick<AnaliseAts, "nota" | "requisitos_faltantes" | "sugestoes">;
+  analise: Pick<AnaliseAts, "nota" | "requisitos_faltantes" | "sugestoes"> &
+    Partial<Pick<AnaliseAts, "inconclusiva" | "alertas" | "anos_calculados">>;
   /** A candidatura em vaga externa não gera sugestões: a seção fica oculta. */
   mostrarSugestoes?: boolean;
 }
@@ -19,14 +27,34 @@ interface Props {
 export function AnaliseAtsResultado({ analise, mostrarSugestoes = true }: Props) {
   const requisitos = analise.requisitos_faltantes ?? [];
   const sugestoes = analise.sugestoes ?? [];
+  const alertas = analise.alertas ?? [];
+  const semNota = analise.nota == null;
   return (
     <div aria-live="polite">
       <div className={estilos.nota}>
-        <span className={estilos.notaValor}>{analise.nota}</span>
-        <span className={estilos.legenda}>
-          de 100 · estimativa baseada nos requisitos explícitos da vaga
-        </span>
+        {semNota ? (
+          <>
+            <span className={estilos.notaValor}>—</span>
+            <span className={estilos.legenda}>
+              Análise inconclusiva: a vaga não trouxe requisitos explícitos suficientes para
+              calcular a nota.
+            </span>
+          </>
+        ) : (
+          <>
+            <span className={estilos.notaValor}>{analise.nota}</span>
+            <span className={estilos.legenda}>
+              de 100 · estimativa baseada nos requisitos explícitos da vaga
+            </span>
+          </>
+        )}
       </div>
+      {analise.anos_calculados != null && (
+        <p className={estilos.texto}>
+          Experiência em desenvolvimento calculada pelas datas:{" "}
+          {analise.anos_calculados.toLocaleString("pt-BR")} anos.
+        </p>
+      )}
 
       <h3 className={estilos.subtitulo}>Requisitos não encontrados no currículo</h3>
       {requisitos.length === 0 ? (
@@ -42,6 +70,19 @@ export function AnaliseAtsResultado({ analise, mostrarSugestoes = true }: Props)
             </li>
           ))}
         </ul>
+      )}
+
+      {alertas.length > 0 && (
+        <>
+          <h3 className={estilos.subtitulo}>Avisos</h3>
+          <ul className={estilos.lista}>
+            {alertas.map((alerta) => (
+              <li key={`${alerta.tipo}-${alerta.requisito}`}>
+                {(AVISOS[alerta.tipo] ?? (() => alerta.tipo))(alerta.requisito ?? "")}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {mostrarSugestoes && (

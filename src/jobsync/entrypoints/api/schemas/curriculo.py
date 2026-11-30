@@ -714,11 +714,41 @@ class CartaApresentacaoResponse(BaseModel):
     carta: str = Field(description="Texto da carta de apresentação.")
 
 
+class AlertaAtsResponse(BaseModel):
+    """Aviso fora da nota: idioma não comprovado, soft skill sem evidência ou anos não calculáveis."""
+
+    tipo: str = Field(description="Tipo do alerta.")
+    requisito: str = Field(default="", description="Requisito a que o alerta se refere, quando houver.")
+
+
+class AvaliacaoRequisitoResponse(BaseModel):
+    """Situação de um requisito da vaga em relação ao currículo."""
+
+    nome: str = Field(description="Nome do requisito.")
+    importancia: Literal["OBRIGATORIO", "ESPERADO", "DESEJAVEL", "CONTEXTO"] = Field(
+        description="Importância do requisito para a vaga."
+    )
+    situacao: Literal[
+        "COBERTO_COM_EVIDENCIA", "APENAS_CITADO", "ADJACENTE", "PARCIAL", "INCERTO", "AUSENTE"
+    ] = Field(description="Situação do requisito no currículo.")
+    profundidade_exigida: Literal["NOCOES", "BASICO", "SOLIDO", "AVANCADO"] | None = Field(
+        default=None, description="Profundidade de conhecimento exigida pela vaga."
+    )
+    trecho_de_apoio: str | None = Field(
+        default=None, description="Trecho do currículo que sustenta a cobertura."
+    )
+    via_grupo: bool = Field(
+        default=False, description="Verdadeiro quando a cobertura veio de outra alternativa do grupo."
+    )
+
+
 class AnalisarAtsResponse(BaseModel):
-    """Resultado da análise de aderência ATS."""
+    """Resultado da análise de aderência ATS. Os campos após `requisitos_faltantes` são aditivos."""
 
     nome_completo: str = Field(description="Nome completo do candidato.")
-    nota: int = Field(description="Nota de aderência (0 a 100).")
+    nota: int | None = Field(
+        default=None, description="Nota de aderência (0 a 100); nula quando a análise é inconclusiva."
+    )
     requisitos_faltantes: list[RequisitoFaltanteResponse] = Field(
         default_factory=list,
         description="Requisitos técnicos explícitos não cobertos pelo currículo.",
@@ -727,21 +757,52 @@ class AnalisarAtsResponse(BaseModel):
         default_factory=list,
         description="Sugestões de melhoria para aumentar a aderência.",
     )
+    faixa: Literal["ALTA", "MEDIA", "BAIXA", "MUITO_BAIXA"] | None = Field(
+        default=None, description="Faixa da nota."
+    )
+    inconclusiva: bool = Field(
+        default=False, description="Verdadeiro quando não há requisitos avaliáveis e não há nota."
+    )
+    anos_calculados: float | None = Field(
+        default=None, description="Anos de experiência em desenvolvimento calculados pelas datas do currículo."
+    )
+    alertas: list[AlertaAtsResponse] = Field(default_factory=list, description="Avisos fora da nota.")
+    avaliacoes: list[AvaliacaoRequisitoResponse] = Field(
+        default_factory=list, description="Situação de cada requisito avaliado."
+    )
 
     @classmethod
     def from_dto(cls, dto: AnalisarAtsVagaOutputDto) -> AnalisarAtsResponse:
+        resultado = dto.resultado_ats
         return cls(
             nome_completo=dto.curriculo.nome_completo,
-            nota=dto.resultado_ats.nota,
+            nota=resultado.nota,
             requisitos_faltantes=[
                 RequisitoFaltanteResponse(
                     nome=req.nome,
                     categoria=req.categoria.name,
                     tipo=req.tipo.name,
                 )
-                for req in dto.resultado_ats.requisitos_faltantes
+                for req in resultado.requisitos_faltantes
             ],
             sugestoes=list(dto.sugestoes),
+            faixa=resultado.faixa.name if resultado.faixa else None,
+            inconclusiva=resultado.inconclusiva,
+            anos_calculados=resultado.anos_calculados,
+            alertas=[AlertaAtsResponse(tipo=a.tipo, requisito=a.requisito) for a in resultado.alertas],
+            avaliacoes=[
+                AvaliacaoRequisitoResponse(
+                    nome=avaliacao.requisito.nome,
+                    importancia=avaliacao.requisito.importancia.name,
+                    situacao=avaliacao.situacao.name,
+                    profundidade_exigida=(
+                        avaliacao.requisito.profundidade.name if avaliacao.requisito.profundidade else None
+                    ),
+                    trecho_de_apoio=avaliacao.trecho_de_apoio,
+                    via_grupo=avaliacao.via_grupo,
+                )
+                for avaliacao in resultado.avaliacoes
+            ],
         )
 
 

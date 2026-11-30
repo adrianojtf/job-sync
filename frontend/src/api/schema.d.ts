@@ -1132,6 +1132,23 @@ export interface components {
             alvo: string;
         };
         /**
+         * AlertaAtsResponse
+         * @description Aviso fora da nota: idioma não comprovado, soft skill sem evidência ou anos não calculáveis.
+         */
+        AlertaAtsResponse: {
+            /**
+             * Tipo
+             * @description Tipo do alerta.
+             */
+            tipo: string;
+            /**
+             * Requisito
+             * @description Requisito a que o alerta se refere, quando houver.
+             * @default
+             */
+            requisito?: string;
+        };
+        /**
          * AnalisarAtsRequest
          * @description Payload para análise de aderência ATS de um currículo a uma vaga.
          * @example {
@@ -1163,7 +1180,7 @@ export interface components {
         };
         /**
          * AnalisarAtsResponse
-         * @description Resultado da análise de aderência ATS.
+         * @description Resultado da análise de aderência ATS. Os campos após `requisitos_faltantes` são aditivos.
          */
         AnalisarAtsResponse: {
             /**
@@ -1173,9 +1190,9 @@ export interface components {
             nome_completo: string;
             /**
              * Nota
-             * @description Nota de aderência (0 a 100).
+             * @description Nota de aderência (0 a 100); nula quando a análise é inconclusiva.
              */
-            nota: number;
+            nota?: number | null;
             /**
              * Requisitos Faltantes
              * @description Requisitos técnicos explícitos não cobertos pelo currículo.
@@ -1186,6 +1203,32 @@ export interface components {
              * @description Sugestões de melhoria para aumentar a aderência.
              */
             sugestoes?: string[];
+            /**
+             * Faixa
+             * @description Faixa da nota.
+             */
+            faixa?: ("ALTA" | "MEDIA" | "BAIXA" | "MUITO_BAIXA") | null;
+            /**
+             * Inconclusiva
+             * @description Verdadeiro quando não há requisitos avaliáveis e não há nota.
+             * @default false
+             */
+            inconclusiva?: boolean;
+            /**
+             * Anos Calculados
+             * @description Anos de experiência em desenvolvimento calculados pelas datas do currículo.
+             */
+            anos_calculados?: number | null;
+            /**
+             * Alertas
+             * @description Avisos fora da nota.
+             */
+            alertas?: components["schemas"]["AlertaAtsResponse"][];
+            /**
+             * Avaliacoes
+             * @description Situação de cada requisito avaliado.
+             */
+            avaliacoes?: components["schemas"]["AvaliacaoRequisitoResponse"][];
         };
         /**
          * AnaliseDaVagaResponse
@@ -1328,6 +1371,45 @@ export interface components {
             consistencia_textual: components["schemas"]["ResultadoDimensaoAvaliacaoResponse"];
         };
         /**
+         * AvaliacaoRequisitoResponse
+         * @description Situação de um requisito da vaga em relação ao currículo.
+         */
+        AvaliacaoRequisitoResponse: {
+            /**
+             * Nome
+             * @description Nome do requisito.
+             */
+            nome: string;
+            /**
+             * Importancia
+             * @description Importância do requisito para a vaga.
+             * @enum {string}
+             */
+            importancia: "OBRIGATORIO" | "ESPERADO" | "DESEJAVEL" | "CONTEXTO";
+            /**
+             * Situacao
+             * @description Situação do requisito no currículo.
+             * @enum {string}
+             */
+            situacao: "COBERTO_COM_EVIDENCIA" | "APENAS_CITADO" | "ADJACENTE" | "PARCIAL" | "INCERTO" | "AUSENTE";
+            /**
+             * Profundidade Exigida
+             * @description Profundidade de conhecimento exigida pela vaga.
+             */
+            profundidade_exigida?: ("NOCOES" | "BASICO" | "SOLIDO" | "AVANCADO") | null;
+            /**
+             * Trecho De Apoio
+             * @description Trecho do currículo que sustenta a cobertura.
+             */
+            trecho_de_apoio?: string | null;
+            /**
+             * Via Grupo
+             * @description Verdadeiro quando a cobertura veio de outra alternativa do grupo.
+             * @default false
+             */
+            via_grupo?: boolean;
+        };
+        /**
          * AvaliarDescricaoVagaRequest
          * @description Payload para avaliar uma descrição de vaga sem persistir seu conteúdo.
          * @example {
@@ -1445,9 +1527,9 @@ export interface components {
             pdf_base64: string;
             /**
              * Nota
-             * @description Nota ATS do currículo adaptado (0 a 100).
+             * @description Nota ATS do currículo adaptado (0 a 100); nula se a análise é inconclusiva.
              */
-            nota: number;
+            nota?: number | null;
             /**
              * Requisitos Faltantes
              * @description Requisitos técnicos não cobertos pelo currículo adaptado.
@@ -3656,9 +3738,9 @@ export interface components {
             data_publicacao?: string | null;
             /**
              * Nota
-             * @description Nota de compatibilidade (0 a 100).
+             * @description Nota de compatibilidade (0 a 100); nula quando a análise da vaga é inconclusiva.
              */
-            nota: number;
+            nota?: number | null;
             /**
              * Requisitos Faltantes
              * @description Requisitos técnicos explícitos não cobertos pelo currículo.

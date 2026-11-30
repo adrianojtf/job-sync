@@ -12,7 +12,7 @@ from dataclasses import replace
 
 from jobsync.ats_score.domain.avaliacao_requisito import AvaliacaoRequisito, SituacaoRequisito
 from jobsync.shared_kernel.domain.catalogo_equivalencias import CatalogoDeEquivalencias, TipoDeCobertura
-from jobsync.shared_kernel.domain.menciona_termo import contem_palavra, normalizar_texto
+from jobsync.shared_kernel.domain.menciona_termo import contem_palavra, normalizar_para_comparacao
 from jobsync.vaga.domain.analise_vaga import CategoriaRequisitoTecnico, RequisitoTecnico, VersaoExigida
 
 _TAMANHO_DO_TRECHO = 200
@@ -66,7 +66,7 @@ class CasadorLexico:
         self, requisitos: Sequence[RequisitoTecnico], texto_do_curriculo: str
     ) -> tuple[AvaliacaoRequisito, ...]:
         linhas = texto_do_curriculo.splitlines()
-        normalizadas = [normalizar_texto(linha) for linha in linhas]
+        normalizadas = [normalizar_para_comparacao(linha) for linha in linhas]
         avaliacoes = [self._avaliar_um(requisito, linhas, normalizadas) for requisito in requisitos]
         return tuple(self._resolver_grupos(avaliacoes, linhas, normalizadas))
 
@@ -97,10 +97,10 @@ class CasadorLexico:
 
     @staticmethod
     def _nome_base(requisito: RequisitoTecnico) -> str:
-        nome = normalizar_texto(requisito.nome)
+        nome = normalizar_para_comparacao(requisito.nome)
         if requisito.versao is None:
             return nome
-        sufixo = re.escape(normalizar_texto(requisito.versao.valor))
+        sufixo = re.escape(normalizar_para_comparacao(requisito.versao.valor))
         return re.sub(rf"\s*v?{sufixo}\+?$", "", nome).strip() or nome
 
     @staticmethod
@@ -130,7 +130,7 @@ class CasadorLexico:
     def _avaliar_idioma(
         self, requisito: RequisitoTecnico, linhas: list[str], normalizadas: list[str]
     ) -> AvaliacaoRequisito:
-        nome = normalizar_texto(requisito.nome)
+        nome = normalizar_para_comparacao(requisito.nome)
         for nomes in _IDIOMAS.values():
             if any(contem_palavra(nome, variante) for variante in nomes):
                 achado = self._melhor_achado([(v, TipoDeCobertura.EXATA) for v in nomes], linhas, normalizadas)
@@ -141,7 +141,7 @@ class CasadorLexico:
     def _avaliar_formacao(
         self, requisito: RequisitoTecnico, linhas: list[str], normalizadas: list[str]
     ) -> AvaliacaoRequisito:
-        exigido = self._nivel_exigido(normalizar_texto(requisito.nome))
+        exigido = self._nivel_exigido(normalizar_para_comparacao(requisito.nome))
         presente, trecho = self._nivel_presente(linhas, normalizadas)
         if presente >= _TECNOLOGO and presente >= exigido:
             return AvaliacaoRequisito(requisito, SituacaoRequisito.APENAS_CITADO, trecho)

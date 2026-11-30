@@ -15,10 +15,10 @@ O fluxo **Elucidar e melhorar** vira dois sub-recursos novos, no padrão de `/cu
 **Back-end (`src/jobsync`), novos:**
 
 - `curriculo/domain/achado_ats.py`: value object `AchadoAts` e enums `DestinoDoConteudo`, `TipoDeEvidencia`.
-- `curriculo/domain/elucidacao.py`: `PerguntaDeElucidacao`, `ItemElucidado`.
+- `curriculo/domain/elucidacao.py`: `PerguntaDeElucidacao`, `RespostaDoCandidato`, `ItemElucidado` e as regras de limite, repetição e número inventado.
 - `curriculo/domain/gerador_de_perguntas_de_elucidacao_port.py` e `redator_de_elucidacao_port.py`: portas de IA.
 - `curriculo/service_layer/gerar_perguntas_de_elucidacao/` e `redigir_elucidacao/`: casos de uso (`service.py`, `dtos.py`, `validator.py`).
-- `curriculo/adapters/gerador_de_perguntas_de_elucidacao_openai_client.py`, `redator_de_elucidacao_openai_client.py` e `*_fake.py`.
+- `curriculo/adapters/gerador_de_perguntas_de_elucidacao_openai_client.py` e `redator_de_elucidacao_openai_client.py`. Os testes usam fakes das portas, como nas demais portas de IA do projeto.
 - `perfil_estruturado/service_layer/aplicar_elucidacao_no_perfil/`: grava os itens aprovados na experiência do perfil.
 
 **Back-end, modificados:**
@@ -107,7 +107,7 @@ Todos sob `/v1`, seguindo o padrão de `/curriculos/lacunas`.
 
 ## Pontos de Integração
 
-- **OpenAI (`ClienteOpenAI`):** dois adapters novos, com idioma de saída igual ao do currículo. Falha ou timeout devolve resposta vazia e o front mantém a edição (PRD, casos extremos).
+- **OpenAI (`ClienteOpenAI`):** dois adapters novos, com idioma de saída igual ao do currículo. Falha ou formato inesperado da IA vira `SugestaoIAIndisponivel` (502), como nas demais sugestões, e o front mantém a edição (PRD, casos extremos).
 - **ATS (JOB-0048):** o cálculo da nota não muda. Só a geração de sugestões produz `achados`. Se a IA falhar, `achados` fica vazio e `ajustes_de_redacao` e `lacunas` continuam, como hoje.
 - **Anonimização:** os adapters novos reutilizam o mesmo passo que o identificador de lacunas aplica antes do envio. Verificar o componente na implementação.
 

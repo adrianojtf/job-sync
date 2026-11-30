@@ -17,10 +17,10 @@ Gera as perguntas de um achado e redige o texto a partir da resposta, com a guar
 
 ## Subtarefas
 
-- [ ] 5.1 Testes de domínio, serviços e adapters com fakes (red).
-- [ ] 5.2 Implementar portas, serviços, adapters e fakes (green).
-- [ ] 5.3 Expor endpoints e composição em `dependencies.py`.
-- [ ] 5.4 Refatorar e rodar os testes.
+- [x] 5.1 Testes de domínio, serviços e adapters com fakes (red).
+- [x] 5.2 Implementar portas, serviços, adapters e fakes (green).
+- [x] 5.3 Expor endpoints e composição em `dependencies.py`.
+- [x] 5.4 Refatorar e rodar os testes.
 
 ## Detalhes de Implementação
 
@@ -36,8 +36,8 @@ Complexidade: high. Dependências: 1.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes dos serviços, dos adapters (cliente OpenAI falso) e dos routers.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes dos serviços, dos adapters (cliente OpenAI falso) e dos routers.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

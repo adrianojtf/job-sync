@@ -28,7 +28,11 @@ from jobsync.curriculo.adapters.avaliador_experiencia_jev_client import (
 )
 from jobsync.curriculo.adapters.gerador_pdf_client import GeradorPdfClient
 from jobsync.curriculo.adapters.identificador_lacunas_openai_client import IdentificadorLacunasOpenAIClient
+from jobsync.curriculo.adapters.gerador_de_perguntas_de_elucidacao_openai_client import (
+    GeradorDePerguntasDeElucidacaoOpenAIClient,
+)
 from jobsync.curriculo.adapters.redator_conquista_openai_client import RedatorConquistaOpenAIClient
+from jobsync.curriculo.adapters.redator_de_elucidacao_openai_client import RedatorDeElucidacaoOpenAIClient
 from jobsync.curriculo.adapters.identificador_equivalencias_openai_client import (
     IdentificadorEquivalenciasOpenAIClient,
 )
@@ -42,7 +46,9 @@ from jobsync.curriculo.service_layer.adaptar_curriculo_para_vaga import (
 from jobsync.curriculo.service_layer.analisar_ats_vaga import AnalisarAtsVaga
 from jobsync.curriculo.service_layer.avaliar_experiencia import AvaliarExperiencia
 from jobsync.curriculo.service_layer.identificar_lacunas_da_vaga import IdentificarLacunasDaVaga
+from jobsync.curriculo.service_layer.gerar_perguntas_de_elucidacao import GerarPerguntasDeElucidacao
 from jobsync.curriculo.service_layer.redigir_conquista_de_lacuna import RedigirConquistaDeLacuna
+from jobsync.curriculo.service_layer.redigir_elucidacao import RedigirElucidacao
 from jobsync.curriculo.service_layer.gerar_pdf_curriculo_revisado import (
     GerarPdfCurriculoRevisado,
 )
@@ -317,6 +323,24 @@ def obter_service_redigir_conquista_de_lacuna() -> RedigirConquistaDeLacuna:
 ServiceRedigirConquistaDeLacunaDep = Annotated[
     RedigirConquistaDeLacuna, Depends(obter_service_redigir_conquista_de_lacuna)
 ]
+
+
+def obter_service_gerar_perguntas_de_elucidacao() -> GerarPerguntasDeElucidacao:
+    """Monta o caso de uso que pergunta ao candidato o que falta para resolver um achado do ATS (JOB-0049)."""
+    return GerarPerguntasDeElucidacao(gerador=GeradorDePerguntasDeElucidacaoOpenAIClient())
+
+
+ServiceGerarPerguntasDeElucidacaoDep = Annotated[
+    GerarPerguntasDeElucidacao, Depends(obter_service_gerar_perguntas_de_elucidacao)
+]
+
+
+def obter_service_redigir_elucidacao() -> RedigirElucidacao:
+    """Monta o caso de uso que redige os itens do currículo a partir das respostas do candidato (JOB-0049)."""
+    return RedigirElucidacao(redator=RedatorDeElucidacaoOpenAIClient())
+
+
+ServiceRedigirElucidacaoDep = Annotated[RedigirElucidacao, Depends(obter_service_redigir_elucidacao)]
 
 
 def obter_service_gerar_pdf_curriculo_revisado() -> GerarPdfCurriculoRevisado:

@@ -20,6 +20,8 @@ from jobsync.curriculo.service_layer.gerar_pdf_curriculo_revisado import (
     GerarPdfCurriculoRevisadoOutputDto,
 )
 from jobsync.curriculo.domain.lacuna_da_vaga import LacunaDaVaga
+from jobsync.curriculo.service_layer.gerar_perguntas_de_elucidacao import GerarPerguntasDeElucidacaoInputDto
+from jobsync.curriculo.service_layer.redigir_elucidacao import RedigirElucidacaoInputDto
 from jobsync.curriculo.service_layer.identificar_lacunas_da_vaga import (
     IdentificarLacunasDaVagaInputDto,
 )
@@ -43,10 +45,12 @@ from jobsync.entrypoints.api.dependencies import (
     ServiceAvaliarExperienciaDep,
     ServiceBuscarPerfilEstruturadoDep,
     ServiceGerarCartaApresentacaoDep,
+    ServiceGerarPerguntasDeElucidacaoDep,
     ServiceGerarPdfCurriculoRevisadoDep,
     ServiceIdentificarLacunasDaVagaDep,
     ServiceListarCurriculosSalvosDep,
     ServiceRedigirConquistaDeLacunaDep,
+    ServiceRedigirElucidacaoDep,
     ServiceRemoverCurriculoSalvoDep,
     ServiceSalvarCurriculoDep,
     ServiceSugerirAjusteExperienciaAdaptadaDep,
@@ -75,6 +79,12 @@ from jobsync.entrypoints.api.schemas.curriculo import (
     SugerirAjusteExperienciaResponse,
     SugerirAjusteSecaoRequest,
     SugerirAjusteSecaoResponse,
+)
+from jobsync.entrypoints.api.schemas.elucidacao import (
+    ElucidacaoRequest,
+    ItensElucidadosResponse,
+    PerguntasDeElucidacaoResponse,
+    RedigirElucidacaoRequest,
 )
 from jobsync.entrypoints.api.schemas.erro import ProblemaResponse
 from jobsync.entrypoints.api.schemas.lacunas import (
@@ -410,6 +420,71 @@ def redigir_conquista_de_lacuna(
     except ValueError as erro:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro))
     return ConquistaRascunhoResponse(texto=texto)
+
+
+_RESPOSTAS_ELUCIDACAO = {
+    status.HTTP_422_UNPROCESSABLE_ENTITY: {
+        "model": ProblemaResponse,
+        "description": "Vaga, achado, experiência ou respostas inválidos.",
+    },
+    status.HTTP_502_BAD_GATEWAY: {"model": ProblemaResponse, "description": "IA indisponível."},
+}
+
+
+def _entrada_da_elucidacao(body: ElucidacaoRequest):
+    """Achado, experiência e contexto do domínio, ou 422 se algum for inválido."""
+    try:
+        experiencia = body.experiencia.to_domain() if body.experiencia is not None else None
+        return body.achado.to_domain(), experiencia, body.contexto_da_vaga()
+    except ValueError as erro:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro))
+
+
+@router.post(
+    "/curriculos/elucidacoes",
+    response_model=PerguntasDeElucidacaoResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Gerar as perguntas de um achado do ATS",
+    description=(
+        "Devolve as perguntas que o candidato responde para resolver um achado do ATS na experiência "
+        "em edição. A pergunta opcional de resultado mensurável só vem para o destino RESPONSABILIDADE. "
+        "Não persiste nada."
+    ),
+    responses=_RESPOSTAS_ELUCIDACAO,
+)
+def gerar_perguntas_de_elucidacao(
+    body: ElucidacaoRequest, service: ServiceGerarPerguntasDeElucidacaoDep
+) -> PerguntasDeElucidacaoResponse:
+    """Pergunta ao candidato só o que falta para resolver o achado."""
+    achado, experiencia, contexto = _entrada_da_elucidacao(body)
+    perguntas = service.executar(GerarPerguntasDeElucidacaoInputDto(achado, experiencia, contexto))
+    return PerguntasDeElucidacaoResponse.from_dto(perguntas)
+
+
+@router.post(
+    "/curriculos/elucidacoes/rascunhos",
+    response_model=ItensElucidadosResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Redigir os itens de uma elucidação",
+    description=(
+        "Transforma as respostas do candidato em itens (conquista, responsabilidade, contexto ou skill), "
+        "usando só o que ele informou: item com número que ele não informou é descartado. Não persiste "
+        "nada: o candidato revisa e só o que ele aprova entra no currículo."
+    ),
+    responses=_RESPOSTAS_ELUCIDACAO,
+)
+def redigir_elucidacao(body: RedigirElucidacaoRequest, service: ServiceRedigirElucidacaoDep) -> ItensElucidadosResponse:
+    """Redige o conteúdo novo a partir das respostas, para o candidato revisar."""
+    achado, experiencia, contexto = _entrada_da_elucidacao(body)
+    try:
+        itens = service.executar(
+            RedigirElucidacaoInputDto(
+                achado, experiencia, tuple(resposta.to_domain() for resposta in body.respostas), contexto
+            )
+        )
+    except ValueError as erro:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro))
+    return ItensElucidadosResponse.from_dto(itens)
 
 
 @router.post(

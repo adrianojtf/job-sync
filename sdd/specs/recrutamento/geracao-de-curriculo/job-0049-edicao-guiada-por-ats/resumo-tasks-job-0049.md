@@ -6,7 +6,7 @@
 - [x] 2.0 ATS gera e propaga os achados (GerarSugestoesAtsClient e AnalisarAtsVaga)
 - [x] 3.0 API do ATS: campo curriculo_em_edicao e achados na resposta
 - [x] 4.0 Perfil: campo gravar_elucidacoes_no_perfil, métodos com_* e persistência
-- [ ] 5.0 Elucidação no back-end: portas, serviços, adapters, guarda de números e dois endpoints
+- [x] 5.0 Elucidação no back-end: portas, serviços, adapters, guarda de números e dois endpoints
 - [ ] 6.0 Gravação da elucidação no perfil: caso de uso e endpoint
 - [ ] 7.0 Front: remover a etapa de perguntas, hook do ATS do rascunho e PainelAts
 - [ ] 8.0 Front: ElucidarEMelhorar no resumo, nas experiências e nas competências

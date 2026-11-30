@@ -16,9 +16,9 @@ Cobre o fluxo de ponta a ponta com a IA simulada.
 
 ## Subtarefas
 
-- [ ] 8.1 Escrever o dublê e os cenários Playwright.
-- [ ] 8.2 Ajustar os dados simulados.
-- [ ] 8.3 Rodar a suíte e2e completa.
+- [x] 8.1 Escrever o dublê e os cenários Playwright.
+- [x] 8.2 Ajustar os dados simulados.
+- [x] 8.3 Rodar a suíte e2e completa.
 
 ## Detalhes de Implementação
 
@@ -34,8 +34,8 @@ Complexidade: medium. Dependências: 7.0.
 
 ## Testes da Tarefa
 
-- [ ] Playwright em `frontend/e2e`.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Playwright em `frontend/e2e`.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from jobsync.curriculo.domain.competencias import CategoriaCompetencia
 from jobsync.curriculo.domain.equivalencia_tecnologia import EquivalenciaTecnologia, menciona_tecnologia
+from jobsync.shared_kernel.domain.catalogo_equivalencias import CatalogoDeEquivalencias, TipoDeCobertura
 from jobsync.vaga import CategoriaRequisitoTecnico, RequisitoTecnico
 from jobsync.vaga.domain.analise_vaga import ImportanciaRequisito
 
@@ -45,7 +46,21 @@ def _chave(texto: str) -> str:
     return texto.strip().casefold()
 
 
+_COBERTURAS_QUE_COMPROVAM = (TipoDeCobertura.EXATA, TipoDeCobertura.SINONIMO, TipoDeCobertura.HIERARQUIA)
+
+
 class SelecaoDeCompetencias:
+    def __init__(self, catalogo: CatalogoDeEquivalencias | None = None) -> None:
+        self._catalogo = catalogo or CatalogoDeEquivalencias()
+
+    def _menciona(self, texto: str, requisito: str) -> bool:
+        """O texto cita o requisito ou um termo que o comprova (sinônimo ou membro); adjacente não comprova."""
+        return any(
+            menciona_tecnologia(texto, termo)
+            for termo, cobertura in self._catalogo.termos_que_satisfazem(requisito)
+            if cobertura in _COBERTURAS_QUE_COMPROVAM
+        )
+
     def selecionar(
         self,
         itens_do_candidato: Sequence[str],
@@ -61,7 +76,7 @@ class SelecaoDeCompetencias:
 
         nomes_da_vaga = self._nomes_considerados(requisitos_da_vaga)
         for nome in nomes_da_vaga:
-            if any(menciona_tecnologia(texto, nome) for texto in textos_das_experiencias):
+            if any(self._menciona(texto, nome) for texto in textos_das_experiencias):
                 permitidos.setdefault(_chave(nome), nome)
         for equivalencia in equivalencias:
             permitidos.setdefault(_chave(equivalencia.alvo), equivalencia.alvo)
@@ -70,7 +85,7 @@ class SelecaoDeCompetencias:
             nome
             for nome in nomes_da_vaga
             if _chave(nome) not in permitidos
-            and not any(menciona_tecnologia(item, nome) for item in itens)
+            and not any(self._menciona(item, nome) for item in itens)
         )
         lista = tuple(permitidos.values())
         relevantes = tuple(

@@ -99,6 +99,8 @@ class TestAnalisarAtsVaga:
         assert resultado.resultado_ats.nota == 0
         assert [r.nome for r in resultado.resultado_ats.requisitos_faltantes] == ["Kubernetes"]
         assert resultado.sugestoes == ("Adicione Kubernetes na seção de Tecnologias.",)
+        assert resultado.ajustes_de_redacao == ("Adicione Kubernetes na seção de Tecnologias.",)
+        assert resultado.lacunas == ()
         assert gerador_sugestoes.chamada == (curriculo, analise, resultado.resultado_ats)
 
     def test_descricao_vaga_vazia_gera_erro(self):

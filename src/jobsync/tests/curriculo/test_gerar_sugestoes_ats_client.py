@@ -136,3 +136,33 @@ class TestAnonimizacaoDasSugestoes:
         assert "Fulano" not in cliente_fake.prompt_usuario
         assert "fulano@example.com" not in cliente_fake.prompt_usuario
         assert "Python" in cliente_fake.prompt_usuario
+
+
+class TestSugestoesSeparadas:
+    def _gerar(self, resposta):
+        cliente_fake = ClienteOpenAIFake(resposta)
+        analise = AnaliseVaga(requisitos=(_requisito("Kafka"),), ambiguidade=(), texto_original="vaga")
+        resultado_ats = ResultadoAtsScore(nota=50, requisitos_faltantes=(_requisito("Kafka"),))
+        gerador = GerarSugestoesAtsClient(cliente_openai=cliente_fake)
+        return gerador.gerar_separadas(_curriculo(), analise, resultado_ats), gerador, analise, resultado_ats
+
+    def test_separa_ajustes_de_redacao_e_lacunas(self):
+        sugestoes, *_ = self._gerar({"ajustes_de_redacao": ["Docker: cite na seção Tecnologias"], "lacunas": ["Kafka: sem evidência"]})
+
+        assert sugestoes.ajustes_de_redacao == ("Docker: cite na seção Tecnologias",)
+        assert sugestoes.lacunas == ("Kafka: sem evidência",)
+
+    def test_resposta_antiga_com_lista_unica_vira_ajustes_de_redacao(self):
+        sugestoes, *_ = self._gerar({"sugestoes": ["Kafka: algo"]})
+
+        assert sugestoes.ajustes_de_redacao == ("Kafka: algo",)
+        assert sugestoes.lacunas == ()
+
+    def test_gerar_devolve_as_duas_listas_juntas(self):
+        _, gerador, analise, resultado_ats = self._gerar({"ajustes_de_redacao": ["A"], "lacunas": ["B"]})
+
+        assert gerador.gerar(_curriculo(), analise, resultado_ats) == ("A", "B")
+
+    def test_sem_nenhuma_sugestao_falha(self):
+        with pytest.raises(ValueError, match="sugestões"):
+            self._gerar({"ajustes_de_redacao": [], "lacunas": []})

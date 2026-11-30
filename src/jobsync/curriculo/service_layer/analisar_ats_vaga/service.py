@@ -44,11 +44,13 @@ class AnalisarAtsVaga:
         )
         analise_vaga = self._analisador_vaga.analisar(input_dto.descricao_vaga)
         resultado_ats = self._calcular_ats_score.executar(curriculo, analise_vaga)
-        sugestoes = self._gerador_sugestoes.gerar(curriculo, analise_vaga, resultado_ats)
+        sugestoes = self._gerador_sugestoes.gerar_separadas(curriculo, analise_vaga, resultado_ats)
 
         return AnalisarAtsVagaOutputDto(
             curriculo=curriculo,
             analise_vaga=analise_vaga,
             resultado_ats=resultado_ats,
-            sugestoes=sugestoes,
+            sugestoes=sugestoes.todas,
+            ajustes_de_redacao=sugestoes.ajustes_de_redacao,
+            lacunas=sugestoes.lacunas,
         )

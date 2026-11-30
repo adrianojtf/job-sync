@@ -96,6 +96,11 @@ class AdaptarCurriculoParaVaga:
             idioma_alvo=input_dto.idioma_alvo,
             analise_vaga=self._analisador_vaga.analisar(input_dto.descricao_vaga),
             cargo_alvo=input_dto.cargo_alvo,
+            termos_pessoais=(
+                curriculo_original.nome_completo,
+                curriculo_original.email,
+                curriculo_original.linkedin,
+            ),
             conquistas_do_historico=tuple(
                 conquista
                 for experiencia in input_dto.experiencias_profissionais or ()

@@ -10,6 +10,7 @@ from __future__ import annotations
 from jobsync.ats_score import ResultadoAtsScore
 from jobsync.curriculo import Curriculo
 from jobsync.curriculo.domain.gerar_sugestoes_ats_port import GerarSugestoesAtsPort
+from jobsync.curriculo.domain.sugestoes_ats import SugestoesAts
 from jobsync.vaga import AnaliseVaga, TipoRequisitoTecnico
 from jobsync.shared_kernel.adapters.cliente_openai_client import ClienteOpenAI
 from jobsync.shared_kernel.domain.anonimizador_de_texto import AnonimizadorDeTexto
@@ -33,9 +34,10 @@ redação.
 ser feita.
 
 Responda ESTRITAMENTE em JSON no formato:
-{"sugestoes": ["um tópico por requisito faltante, cada um começando pelo nome do requisito"]}
+{"ajustes_de_redacao": ["requisito com experiência relacionada no currículo: o que tornar explícito e onde"],
+"lacunas": ["requisito sem nenhuma evidência no currículo: lacuna real de experiência"]}
 
-Cada item da lista deve ser um tópico independente e autocontido (será exibido
+Cada requisito faltante aparece em exatamente uma das listas, começando pelo nome do requisito. Cada item deve ser um tópico independente e autocontido (será exibido
 como um item de lista para o candidato), não um parágrafo corrido cobrindo
 todos os requisitos juntos.
 """
@@ -57,9 +59,19 @@ class GerarSugestoesAtsClient(GerarSugestoesAtsPort):
         analise_vaga: AnaliseVaga,
         resultado_ats: ResultadoAtsScore,
     ) -> tuple[str, ...]:
+        return self.gerar_separadas(curriculo, analise_vaga, resultado_ats).todas
+
+    def gerar_separadas(
+        self,
+        curriculo: Curriculo,
+        analise_vaga: AnaliseVaga,
+        resultado_ats: ResultadoAtsScore,
+    ) -> SugestoesAts:
         if not resultado_ats.requisitos_faltantes:
-            return (
-                "Nenhuma mudança necessária: todos os requisitos explícitos da vaga já aparecem no currículo.",
+            return SugestoesAts(
+                ajustes_de_redacao=(
+                    "Nenhuma mudança necessária: todos os requisitos explícitos da vaga já aparecem no currículo.",
+                )
             )
 
         anonimizador = AnonimizadorDeTexto.para_nome(
@@ -85,11 +97,12 @@ class GerarSugestoesAtsClient(GerarSugestoesAtsPort):
             prompt_sistema=_PROMPT_SISTEMA,
             prompt_usuario=prompt_usuario,
         )
-        sugestoes = self._normalizar_sugestoes(resposta.get("sugestoes"))
-        if not sugestoes:
+        ajustes = self._normalizar_sugestoes(resposta.get("ajustes_de_redacao") or resposta.get("sugestoes"))
+        lacunas = self._normalizar_sugestoes(resposta.get("lacunas"))
+        if not ajustes and not lacunas:
             raise ValueError("O modelo não retornou sugestões de melhoria de ATS Score.")
 
-        return sugestoes
+        return SugestoesAts(ajustes_de_redacao=ajustes, lacunas=lacunas)
 
     @staticmethod
     def _normalizar_sugestoes(sugestoes_bruta: object) -> tuple[str, ...]:

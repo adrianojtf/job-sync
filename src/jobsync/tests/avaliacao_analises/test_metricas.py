@@ -75,6 +75,20 @@ class TestCalculadorDeErrosDeCasamento:
         assert erros.falsos_negativos == ()
 
 
+class TestCoberturaPorGrupo:
+    def test_requisito_de_grupo_coberto_por_equivalente_nao_e_falso_positivo(self):
+        esperados = (
+            RequisitoEsperado("Kafka", "OBRIGATORIO", situacao_no_curriculo_base="AUSENTE", grupo="mensageria"),
+            _esperado("Git", situacao="AUSENTE"),
+        )
+        obtidas = {"Kafka": "COBERTO_COM_EVIDENCIA", "Git": "COBERTO_COM_EVIDENCIA"}
+
+        erros = CalculadorDeErrosDeCasamento().calcular(esperados, obtidas)
+
+        assert erros.falsos_positivos == ("Git",)
+        assert erros.cobertos_por_grupo == ("Kafka",)
+
+
 class TestCalculadorDeConsistencia:
     def test_execucoes_identicas_sao_totalmente_consistentes(self):
         execucoes = ({"Java": "COBERTO_COM_EVIDENCIA"}, {"Java": "COBERTO_COM_EVIDENCIA"})

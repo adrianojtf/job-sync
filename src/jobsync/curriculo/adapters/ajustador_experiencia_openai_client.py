@@ -14,6 +14,7 @@ from jobsync.curriculo.adapters.prompt_refino import bloco_refino
 from jobsync.curriculo.domain.experiencia_adaptada import ExperienciaAdaptada
 from jobsync.curriculo.domain.refino import PedidoRefino
 from jobsync.shared_kernel.adapters.cliente_openai_client import ClienteOpenAI
+from jobsync.curriculo.adapters.anonimizacao_do_contexto import anonimizar_para_envio
 from jobsync.curriculo.adapters.requisitos_para_prompt import descrever_requisitos
 
 _NOME_IDIOMA = {
@@ -173,7 +174,7 @@ class AjustadorExperienciaOpenAIClient(AjustadorExperienciaPort):
                 f"- Cargo: {cargo or 'não informado'}\n"
                 f"- Empresa: {empresa or 'não informada'}\n"
                 f"- Período: {periodo or 'não informado'}\n"
-                f"{texto_da_experiencia}\n\n"
+                f"{anonimizar_para_envio(texto_da_experiencia, contexto)}\n\n"
                 f"{linha_cargo_alvo(contexto)}"
                 f"Descrição da vaga-alvo:\n{contexto.descricao_vaga}\n\n"
                 f"{descrever_requisitos(contexto.analise_vaga)}\n\n"

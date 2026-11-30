@@ -19,7 +19,12 @@ const AVISOS: Record<string, (requisito: string) => string> = {
 /** Nota ATS, requisitos não cobertos e sugestões (JOB-0005); sem nota, a análise é inconclusiva (JOB-0048). */
 interface Props {
   analise: Pick<AnaliseAts, "nota" | "requisitos_faltantes" | "sugestoes"> &
-    Partial<Pick<AnaliseAts, "inconclusiva" | "alertas" | "anos_calculados">>;
+    Partial<
+      Pick<
+        AnaliseAts,
+        "inconclusiva" | "alertas" | "anos_calculados" | "ajustes_de_redacao" | "lacunas"
+      >
+    >;
   /** A candidatura em vaga externa não gera sugestões: a seção fica oculta. */
   mostrarSugestoes?: boolean;
 }
@@ -27,6 +32,9 @@ interface Props {
 export function AnaliseAtsResultado({ analise, mostrarSugestoes = true }: Props) {
   const requisitos = analise.requisitos_faltantes ?? [];
   const sugestoes = analise.sugestoes ?? [];
+  const ajustes = analise.ajustes_de_redacao ?? [];
+  const lacunas = analise.lacunas ?? [];
+  const separadas = ajustes.length > 0 || lacunas.length > 0;
   const alertas = analise.alertas ?? [];
   const semNota = analise.nota == null;
   return (
@@ -88,7 +96,12 @@ export function AnaliseAtsResultado({ analise, mostrarSugestoes = true }: Props)
       {mostrarSugestoes && (
         <>
           <h3 className={estilos.subtitulo}>Sugestões</h3>
-          {sugestoes.length === 0 ? (
+          {separadas ? (
+            <>
+              <ListaDeSugestoes titulo="Ajustes de redação" itens={ajustes} />
+              <ListaDeSugestoes titulo="Lacunas reais (nada a reescrever)" itens={lacunas} />
+            </>
+          ) : sugestoes.length === 0 ? (
             <p className={estilos.texto}>Nenhuma sugestão adicional.</p>
           ) : (
             <ul className={estilos.lista}>
@@ -100,5 +113,19 @@ export function AnaliseAtsResultado({ analise, mostrarSugestoes = true }: Props)
         </>
       )}
     </div>
+  );
+}
+
+function ListaDeSugestoes({ titulo, itens }: { titulo: string; itens: string[] }) {
+  if (itens.length === 0) return null;
+  return (
+    <>
+      <h4 className={estilos.texto}>{titulo}</h4>
+      <ul className={estilos.lista}>
+        {itens.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </>
   );
 }

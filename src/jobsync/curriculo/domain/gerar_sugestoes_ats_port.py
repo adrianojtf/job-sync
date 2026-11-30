@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from jobsync.ats_score import ResultadoAtsScore
     from jobsync.curriculo import Curriculo
+    from jobsync.curriculo.domain.sugestoes_ats import SugestoesAts
     from jobsync.vaga import AnaliseVaga
 
 
@@ -27,3 +28,18 @@ class GerarSugestoesAtsPort(ABC):
         sem sugerir que o candidato afirme ter experiência que não possui.
         """
         raise NotImplementedError
+
+    def gerar_separadas(
+        self,
+        curriculo: "Curriculo",
+        analise_vaga: "AnaliseVaga",
+        resultado_ats: "ResultadoAtsScore",
+    ) -> "SugestoesAts":
+        """Sugestões separadas em ajustes de redação e lacunas.
+
+        Por padrão, trata toda sugestão de `gerar` como ajuste de redação; os adaptadores que
+        distinguem os dois casos sobrescrevem este método.
+        """
+        from jobsync.curriculo.domain.sugestoes_ats import SugestoesAts
+
+        return SugestoesAts(ajustes_de_redacao=self.gerar(curriculo, analise_vaga, resultado_ats))

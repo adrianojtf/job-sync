@@ -26,7 +26,10 @@
 - Falsos negativos restantes são requisitos descritivos (observabilidade, monitoramento, domínio financeiro, FinTech, alto volume transacional, track record). Dependem da avaliação de evidência por Jev, que não rodou nesta medição.
 - Nenhum limiar, peso ou item de catálogo foi alterado com base nesta medição. Os valores iniciais seguem como definidos nas specs.
 
+## Atualização (task 11.0)
+
+A métrica passou a separar cobertura por grupo de falso positivo. Com ela, os falsos positivos caíram a zero nos oito casos. Os requisitos cobertos por equivalente do grupo aparecem em `cobertos_por_grupo`: ECS (002); FastAPI, NestJS, Oracle e Kubernetes (003); Kafka e Kubernetes (007); C# (008). Os falsos negativos não mudaram.
+
 ## Pendente
 
 - Repetir a medição com o PDF original, as oito vagas carregadas no sistema do autor e chaves do Jev e do GPT, para medir concordância de importância, consistência entre execuções e falsos negativos descritivos.
-- Ajustar a métrica de falso positivo para distinguir cobertura por grupo de cobertura indevida.

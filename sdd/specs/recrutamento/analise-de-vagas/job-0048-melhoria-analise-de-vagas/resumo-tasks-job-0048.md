@@ -16,6 +16,10 @@ Melhorar a análise de vagas: importância e profundidade dos requisitos, ATS po
 - [x] 8.0 Evidência por significado e anonimização
 - [x] 9.0 Análise do anúncio, medição final e estudo do Jev
 - [x] 10.0 Geração do currículo com a análise nova
+- [x] 11.0 Métrica de falso positivo por grupo
+- [x] 12.0 Catálogo de equivalências na seleção de competências
+- [x] 13.0 Anonimização dos adaptadores de geração
+- [x] 14.0 Sugestões de ATS separadas em redação e lacunas
 
 ## Detalhamento
 
@@ -31,6 +35,10 @@ Melhorar a análise de vagas: importância e profundidade dos requisitos, ATS po
 | 8.0 | Evidência por significado e anonimização | B | high | 2.0, 7.0 | Nenhum dado pessoal no envio; faixas do Noul; falha do Jev |
 | 9.0 | Análise do anúncio, medição final e estudo do Jev | C | high | 1.0, 5.0, 8.0 | Cinco perguntas novas; relatório antes e depois |
 | 10.0 | Geração do currículo com a análise nova | E | high | 9.0 | Prompts sem dados pessoais; regressão da geração |
+| 11.0 | Métrica de falso positivo por grupo | F | low | 1.0 | Grupo coberto fora dos falsos positivos |
+| 12.0 | Catálogo na seleção de competências | F | medium | 6.0, 10.0 | Equivalência do catálogo; regressão |
+| 13.0 | Anonimização dos adaptadores de geração | F | high | 10.0 | Prompts sem dados pessoais; saída sem marcador |
+| 14.0 | Sugestões de ATS separadas | F | medium | 10.0 | Resposta nova e antiga; contrato aditivo |
 
 ## Dependências e questões em aberto
 
@@ -43,6 +51,7 @@ Melhorar a análise de vagas: importância e profundidade dos requisitos, ATS po
 ## Arquivos de origem
 
 - PRD: `prd-job-0048.md`
+- Tech Spec F: `techspec-job-0048-f-pendencias-geracao.md`
 - Tech Spec A: `techspec-job-0048-a-modelo-extracao.md`
 - Tech Spec B: `techspec-job-0048-b-ats-ponderado.md`
 - Tech Spec C: `techspec-job-0048-c-anuncio-viabilidade-base.md`

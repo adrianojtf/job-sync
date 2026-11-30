@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from jobsync.curriculo.adapters.prompt_contexto_vaga import linha_cargo_alvo
 from jobsync.curriculo.domain.avaliacao_experiencia import ExperienciaParaAvaliacao
+from jobsync.curriculo.adapters.anonimizacao_do_contexto import anonimizar_para_envio
 from jobsync.curriculo.adapters.requisitos_para_prompt import versoes_a_confirmar
 from jobsync.curriculo.domain.contexto_vaga import ContextoVaga
 from jobsync.curriculo.domain.identificador_lacunas_port import IdentificadorLacunasPort
@@ -44,7 +45,7 @@ class IdentificadorLacunasOpenAIClient(IdentificadorLacunasPort):
                 f"{linha_cargo_alvo(contexto)}"
                 f"Descrição da vaga-alvo:\n{contexto.descricao_vaga}\n\n"
                 f"{self._requisitos(contexto)}"
-                f"{self._historico(historico)}"
+                f"{anonimizar_para_envio(self._historico(historico), contexto)}"
             ),
         )
         return self._lacunas(resposta)

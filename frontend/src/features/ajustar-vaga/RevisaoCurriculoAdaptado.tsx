@@ -27,7 +27,9 @@ import { AvaliarExperienciaModal } from "../perfil/AvaliarExperienciaModal";
 import { AjusteTecnologiaLista } from "./AjusteTecnologiaLista";
 import { LacunasTecnologiaAviso } from "./LacunasTecnologiaAviso";
 import { SkillsDaExperiencia } from "./SkillsDaExperiencia";
+import { PainelAts } from "./PainelAts";
 import { SugestaoExperienciaAdaptada } from "./SugestaoExperienciaAdaptada";
+import { useAtsDoRascunho } from "./use-ats-do-rascunho";
 import {
   experienciaAdaptadaParaAvaliacao,
   formularioParaRascunho,
@@ -48,6 +50,15 @@ interface Props {
   aoVoltar: () => void;
   /** "edicao": currículo já salvo (JOB-0041); salvar gera o PDF de novo, e voltar não perde a vaga. */
   modo?: "revisao" | "edicao";
+  /** Liga a edição guiada por ATS (JOB-0049): nota sobre o texto atual e melhorias guiadas pelos achados. */
+  guiaAts?: GuiaAts;
+}
+
+/** Dados da edição guiada por ATS que a tela de revisão não tem sozinha. */
+export interface GuiaAts {
+  /** Perfil que recebe o conteúdo aprovado, quando `gravarNoPerfil` está ligado. */
+  perfilIdentificador: string;
+  gravarNoPerfil: boolean;
 }
 
 /** Bloco de cada seção de texto, com os mesmos títulos da tela de cadastro (Meu perfil). */
@@ -77,6 +88,7 @@ export function RevisaoCurriculoAdaptado({
   aoConfirmar,
   aoVoltar,
   modo = "revisao",
+  guiaAts,
 }: Props) {
   const emEdicao = modo === "edicao";
   const valoresIniciais = useMemo(() => rascunhoParaFormulario(rascunho), [rascunho]);
@@ -95,6 +107,16 @@ export function RevisaoCurriculoAdaptado({
   const idTitulo = useId();
   const titulo = useRef<HTMLHeadingElement>(null);
   useEffect(() => titulo.current?.focus(), []);
+
+  const ats = useAtsDoRascunho({
+    habilitado: guiaAts !== undefined,
+    obterRascunho: () => formularioParaRascunho(form.getValues(), rascunho),
+    contextoVaga,
+  });
+  const experienciasAtuais = useWatch({ control: form.control, name: "experiencias" });
+  const rotulosDasExperiencias = (experienciasAtuais ?? []).map(
+    (experiencia) => `${experiencia.cargo} - ${experiencia.empresa}`,
+  );
 
   const confirmar = form.handleSubmit((valores) =>
     aoConfirmar(formularioParaRascunho(valores, rascunho)),
@@ -126,8 +148,24 @@ export function RevisaoCurriculoAdaptado({
         />
       )}
 
+      {guiaAts && (
+        <PainelAts
+          analise={ats.analise}
+          notaAnterior={ats.notaAnterior}
+          carregando={ats.carregando}
+          erro={ats.erro}
+          rotulosDasExperiencias={rotulosDasExperiencias}
+          aoReavaliar={ats.reavaliar}
+        />
+      )}
+
       <AvisoAlteracoesNaoSalvas alterado={isDirty} saidaConfirmada={saidaConfirmada} />
-      <form onSubmit={confirmar} noValidate className={estilos.secoes}>
+      <form
+        onSubmit={confirmar}
+        onBlurCapture={ats.aoSairDoCampo}
+        noValidate
+        className={estilos.secoes}
+      >
         <PainelDadosPessoais
           form={form}
           emailObrigatorio={false}

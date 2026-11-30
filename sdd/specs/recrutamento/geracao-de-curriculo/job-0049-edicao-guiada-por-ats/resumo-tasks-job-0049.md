@@ -8,7 +8,7 @@
 - [x] 4.0 Perfil: campo gravar_elucidacoes_no_perfil, métodos com_* e persistência
 - [x] 5.0 Elucidação no back-end: portas, serviços, adapters, guarda de números e dois endpoints
 - [x] 6.0 Gravação da elucidação no perfil: caso de uso e endpoint
-- [ ] 7.0 Front: remover a etapa de perguntas, hook do ATS do rascunho e PainelAts
+- [x] 7.0 Front: remover a etapa de perguntas, hook do ATS do rascunho e PainelAts
 - [ ] 8.0 Front: ElucidarEMelhorar no resumo, nas experiências e nas competências
 - [ ] 9.0 Front: configuração de gravação no perfil
 - [ ] 10.0 E2E do fluxo completo e acessibilidade

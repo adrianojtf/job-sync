@@ -20,7 +20,7 @@ export const NIVEIS_IDIOMA: { valor: NivelIdioma; rotulo: string }[] = [
   { valor: "NATIVO", rotulo: "Nativo" },
 ];
 
-export type OrigemConquista = "MANUAL" | "RESPOSTA_PERGUNTA";
+export type OrigemConquista = "MANUAL" | "RESPOSTA_PERGUNTA" | "ELUCIDACAO_ATS";
 
 /** Conquista do banco da experiência (JOB-0042); a origem é preservada ao editar o texto. */
 export interface ConquistaFormulario {

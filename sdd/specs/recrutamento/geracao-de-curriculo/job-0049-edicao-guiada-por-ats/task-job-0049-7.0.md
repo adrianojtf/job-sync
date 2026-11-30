@@ -16,9 +16,9 @@ A geração abre direto a tela de edição, e a tela mostra nota, variação e a
 
 ## Subtarefas
 
-- [ ] 7.1 Testes do hook, do painel e de `AjustarVagaPage` (red).
-- [ ] 7.2 Implementar hook, painel e novo fluxo (green).
-- [ ] 7.3 Refatorar, remover código morto de perguntas no front e rodar `npm test`.
+- [x] 7.1 Testes do hook, do painel e de `AjustarVagaPage` (red).
+- [x] 7.2 Implementar hook, painel e novo fluxo (green).
+- [x] 7.3 Refatorar, remover código morto de perguntas no front e rodar `npm test`.
 
 ## Detalhes de Implementação
 
@@ -34,8 +34,8 @@ Complexidade: high. Dependências: 3.0.
 
 ## Testes da Tarefa
 
-- [ ] Vitest de hook, painel, página e revisão.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Vitest de hook, painel, página e revisão.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

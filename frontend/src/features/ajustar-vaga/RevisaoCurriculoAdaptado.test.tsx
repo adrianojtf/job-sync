@@ -854,3 +854,72 @@ describe("RevisaoCurriculoAdaptado — aviso ao sair", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/outra"));
   });
 });
+
+describe("RevisaoCurriculoAdaptado com o ATS do rascunho", () => {
+  const analisesRecebidas: Record<string, unknown>[] = [];
+  const notas = [62, 71];
+
+  function servirAts() {
+    analisesRecebidas.length = 0;
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/curriculos/em-edicao/analises-ats`, async ({ request }) => {
+        analisesRecebidas.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({
+          nome_completo: "Ana Souza",
+          nota: notas[Math.min(analisesRecebidas.length, notas.length) - 1],
+          requisitos_faltantes: [],
+          sugestoes: [],
+          achados: [
+            {
+              requisito: "Kafka",
+              lacuna_real: false,
+              destino: "RESPONSABILIDADE",
+              tipo_evidencia: "USO",
+              indice_experiencia: 0,
+            },
+          ],
+        });
+      }),
+    );
+  }
+
+  it("sem a edição guiada não consulta o ATS nem mostra o painel", async () => {
+    servirAts();
+
+    renderizar();
+    await new Promise((resolver) => setTimeout(resolver, 50));
+
+    expect(analisesRecebidas).toHaveLength(0);
+    expect(screen.queryByRole("region", { name: /aderência ao ats/i })).not.toBeInTheDocument();
+  });
+
+  it("analisa o rascunho ao abrir e mostra a nota e os achados com a experiência alvo", async () => {
+    servirAts();
+
+    renderizar({ guiaAts: { perfilIdentificador: "ana", gravarNoPerfil: true } });
+
+    const painel = await screen.findByRole("region", { name: /aderência ao ats/i });
+    expect(await within(painel).findByText("62")).toBeInTheDocument();
+    expect(within(painel).getByText(/Dev - TechCorp/)).toBeInTheDocument();
+    expect(analisesRecebidas[0]).toMatchObject({
+      descricao_vaga: "Vaga Java com Kafka.",
+      idioma_alvo: "en",
+      curriculo_em_edicao: { nome_completo: "Ana Souza" },
+    });
+  });
+
+  it("ao sair de um campo editado reavalia e mostra a variação da nota", async () => {
+    servirAts();
+    const usuario = userEvent.setup();
+    renderizar({ guiaAts: { perfilIdentificador: "ana", gravarNoPerfil: true } });
+    await screen.findByText("62");
+
+    await usuario.type(screen.getByLabelText("Resumo profissional"), " Atuo com Kafka.");
+    await usuario.tab();
+
+    expect(await screen.findByText("71", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByText("+9")).toBeInTheDocument();
+    expect(analisesRecebidas).toHaveLength(2);
+    expect(JSON.stringify(analisesRecebidas[1])).toContain("Atuo com Kafka.");
+  });
+});

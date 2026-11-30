@@ -67,3 +67,5 @@ export type TokenCaptura = Esquemas["TokenCapturaResponse"];
 export type Problema = Esquemas["ProblemaResponse"];
 
 export type StatusCandidatura = "APLICADO" | "ENTREVISTA" | "OFERTA" | "REJEITADO";
+/** Requisito apontado pelo ATS com o destino do conteúdo que o resolve (JOB-0049). */
+export type AchadoAts = Esquemas["AchadoAtsResponse"];

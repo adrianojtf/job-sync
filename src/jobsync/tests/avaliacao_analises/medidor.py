@@ -44,6 +44,12 @@ def _nome(valor: Any) -> str | None:
     return getattr(valor, "name", str(valor))
 
 
+def _importancia_extraida(requisito: Any) -> str | None:
+    if getattr(requisito, "importancia_incerta", False):
+        return None
+    return _nome(getattr(requisito, "importancia", None))
+
+
 class Medidor:
     def __init__(self, analisador: Any, calculadora: Any, fonte: FonteDeTextos) -> None:
         self._analisador = analisador
@@ -66,7 +72,7 @@ class Medidor:
             resultado = self._calculadora.executar(curriculo, analise)
             duracao_total += time.perf_counter() - inicio
             situacoes_por_execucao.append(self._situacoes(analise, resultado))
-            importancias = {r.nome: _nome(getattr(r, "importancia", None)) for r in analise.requisitos}
+            importancias = {r.nome: _importancia_extraida(r) for r in analise.requisitos}
             nota_nova = getattr(resultado, "nota", None)
             requisitos_extraidos = len(analise.requisitos)
         return ResultadoDoCaso(

@@ -90,6 +90,24 @@ class TestSelecaoDeCompetencias:
 
         assert resultado.lacunas == ("Terraform",)
 
+    def test_banco_de_dados_sem_evidencia_tambem_vira_lacuna(self):
+        resultado = _selecionar(
+            itens=("Java",), requisitos=(_requisito("MongoDB", CategoriaRequisitoTecnico.BANCO_DE_DADOS),)
+        )
+
+        assert resultado.lacunas == ("MongoDB",)
+
+    def test_idioma_e_soft_skill_nao_viram_lacuna_de_tecnologia(self):
+        resultado = _selecionar(
+            itens=("Java",),
+            requisitos=(
+                _requisito("Inglês", CategoriaRequisitoTecnico.IDIOMA),
+                _requisito("Comunicação", CategoriaRequisitoTecnico.SOFT_SKILL),
+            ),
+        )
+
+        assert resultado.lacunas == ()
+
     def test_requisito_ja_coberto_por_um_item_do_candidato_nao_vira_lacuna(self):
         resultado = _selecionar(
             itens=("Spring Boot",), requisitos=(_requisito("Spring"), _requisito("spring boot"))

@@ -16,7 +16,11 @@ from jobsync.vaga import CategoriaRequisitoTecnico, RequisitoTecnico
 
 TETO_DE_COMPETENCIAS = 45
 
-_CATEGORIAS_CONSIDERADAS = (CategoriaRequisitoTecnico.TECNOLOGIA, CategoriaRequisitoTecnico.FERRAMENTA)
+_CATEGORIAS_CONSIDERADAS = (
+    CategoriaRequisitoTecnico.TECNOLOGIA,
+    CategoriaRequisitoTecnico.FERRAMENTA,
+    CategoriaRequisitoTecnico.BANCO_DE_DADOS,
+)
 
 
 @dataclass(frozen=True)

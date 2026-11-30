@@ -7,6 +7,7 @@ from jobsync.tests.avaliacao_analises.relatorio import gerar_relatorio
 from jobsync.vaga.domain.analise_vaga import (
     AnaliseVaga,
     CategoriaRequisitoTecnico,
+    ImportanciaRequisito,
     OrigemRequisitoTecnico,
     RequisitoTecnico,
     TipoRequisitoTecnico,
@@ -80,6 +81,39 @@ class TestMedidor:
 
         assert analisador.chamadas == 3
         assert resultado.consistencia == 100.0
+
+    def test_importancia_incerta_nao_conta_como_importancia_extraida(self):
+        medidor = Medidor(AnalisadorFake(["Java"]), CalcularAtsScore(), FonteFake())
+        gabarito = Gabarito(
+            "902", "pt", "independente", 50, (RequisitoEsperado("Java", "ESPERADO", "COBERTO_COM_EVIDENCIA"),)
+        )
+
+        resultado = medidor.medir(gabarito)
+
+        assert resultado.concordancia.comparaveis == 0
+
+    def test_importancia_certa_entra_na_concordancia(self):
+        class AnalisadorComImportancia(AnalisadorFake):
+            def analisar(self, descricao_vaga):
+                analise = super().analisar(descricao_vaga)
+                requisito = RequisitoTecnico(
+                    "Java",
+                    CategoriaRequisitoTecnico.TECNOLOGIA,
+                    TipoRequisitoTecnico.EXPLICITO,
+                    OrigemRequisitoTecnico.DESCRICAO_VAGA,
+                    importancia=ImportanciaRequisito.OBRIGATORIO,
+                    importancia_incerta=False,
+                )
+                return AnaliseVaga(requisitos=(requisito,), ambiguidade=(), texto_original=descricao_vaga)
+
+        gabarito = Gabarito(
+            "903", "pt", "independente", 50, (RequisitoEsperado("Java", "OBRIGATORIO", "COBERTO_COM_EVIDENCIA"),)
+        )
+        medidor = Medidor(AnalisadorComImportancia(["Java"]), CalcularAtsScore(), FonteFake())
+
+        resultado = medidor.medir(gabarito)
+
+        assert resultado.concordancia.percentual == 100.0
 
     def test_registra_se_o_caso_entra_na_concordancia(self):
         medidor = Medidor(AnalisadorFake(["Java"]), CalcularAtsScore(), FonteFake())

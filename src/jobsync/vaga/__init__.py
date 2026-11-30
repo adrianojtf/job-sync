@@ -3,9 +3,13 @@
 from jobsync.vaga.domain.analise_vaga import (
     AnaliseVaga,
     CategoriaRequisitoTecnico,
+    ImportanciaRequisito,
     OrigemRequisitoTecnico,
+    ProfundidadeExigida,
     RequisitoTecnico,
+    Senioridade,
     TipoRequisitoTecnico,
+    VersaoExigida,
 )
 from jobsync.vaga.domain.avaliacao_descricao_vaga import AvaliacaoDescricaoVaga
 from jobsync.vaga.domain.avaliador_descricao_vaga_port import (
@@ -37,6 +41,7 @@ __all__ = [
     "ExtratorDadosVagaDeTextoPort",
     "FonteVaga",
     "FonteVagaNaoSuportada",
+    "ImportanciaRequisito",
     "LeituraVagaIndisponivel",
     "LeitorVagaPorLinkPort",
     "LimitadorLeituraVagaPort",
@@ -45,8 +50,11 @@ __all__ = [
     "LinkVagaInvalido",
     "MotivoLeituraIndisponivel",
     "OrigemRequisitoTecnico",
+    "ProfundidadeExigida",
     "RequisitoTecnico",
+    "Senioridade",
     "TipoRequisitoTecnico",
     "Vaga",
     "VagaRepository",
+    "VersaoExigida",
 ]

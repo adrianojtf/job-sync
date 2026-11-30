@@ -15,13 +15,15 @@ Ampliar o `RequisitoTecnico` e a extração, com a decisão de importância feit
 
 ## Subtarefas
 
-- [ ] 4.1 Estender enums, VO `VersaoExigida` e `RequisitoTecnico`/`AnaliseVaga`.
-- [ ] 4.2 Implementar `LimpadorDeTextoDeVaga`.
-- [ ] 4.3 Implementar `DefinirImportanciaDoRequisito` (regras da spec A).
-- [ ] 4.4 Implementar porta e adaptador do classificador pelo Jev.
-- [ ] 4.5 Estender prompt e parser do `JobDescriptionAnalyzerClient`.
+- [x] 4.1 Estender enums, VO `VersaoExigida` e `RequisitoTecnico`/`AnaliseVaga`.
+- [x] 4.2 Implementar `LimpadorDeTextoDeVaga`.
+- [x] 4.3 Implementar `DefinirImportanciaDoRequisito` (regras da spec A).
+- [x] 4.4 Implementar porta e adaptador do classificador pelo Jev.
+- [x] 4.5 Estender prompt e parser do `JobDescriptionAnalyzerClient`.
 
 ## Detalhes de Implementação
+
+Observações da implementação: o `AnaliseVagaSchema` e o serializador de `curriculo_adaptado` ainda não carregam os campos novos; isso é a task 5.0. A categoria `BANCO_DE_DADOS` entrou em `_CATEGORIAS_CONSIDERADAS` da seleção de competências, para bancos de dados do candidato não deixarem de ser considerados. O medidor da task 1.0 passou a ignorar importâncias incertas. O Streamlit (`streamlit_app.py`) segue com o analisador sem classificador.
 
 Seguir `techspec-job-0048-a-modelo-extracao.md` (Tech Spec A). Dependências: 2.0. Complexidade: high.
 
@@ -33,7 +35,7 @@ Seguir `techspec-job-0048-a-modelo-extracao.md` (Tech Spec A). Dependências: 2.
 
 ## Testes da Tarefa
 
-- [ ] Testes unitários de cada Domain Service, do parser e do classificador.
+- [x] Testes unitários de cada Domain Service, do parser e do classificador.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

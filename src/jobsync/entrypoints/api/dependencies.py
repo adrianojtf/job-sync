@@ -31,6 +31,7 @@ from jobsync.curriculo.adapters.identificador_lacunas_openai_client import Ident
 from jobsync.curriculo.adapters.gerador_de_perguntas_de_elucidacao_openai_client import (
     GeradorDePerguntasDeElucidacaoOpenAIClient,
 )
+from jobsync.curriculo.adapters.encaixador_de_skill_openai_client import EncaixadorDeSkillOpenAIClient
 from jobsync.curriculo.adapters.redator_conquista_openai_client import RedatorConquistaOpenAIClient
 from jobsync.curriculo.adapters.redator_de_elucidacao_openai_client import RedatorDeElucidacaoOpenAIClient
 from jobsync.curriculo.adapters.identificador_equivalencias_openai_client import (
@@ -47,6 +48,7 @@ from jobsync.curriculo.service_layer.analisar_ats_vaga import AnalisarAtsVaga
 from jobsync.curriculo.service_layer.avaliar_experiencia import AvaliarExperiencia
 from jobsync.curriculo.service_layer.identificar_lacunas_da_vaga import IdentificarLacunasDaVaga
 from jobsync.curriculo.service_layer.gerar_perguntas_de_elucidacao import GerarPerguntasDeElucidacao
+from jobsync.curriculo.service_layer.propor_encaixe_de_skill import ProporEncaixeDeSkill
 from jobsync.curriculo.service_layer.redigir_conquista_de_lacuna import RedigirConquistaDeLacuna
 from jobsync.curriculo.service_layer.redigir_elucidacao import RedigirElucidacao
 from jobsync.curriculo.service_layer.gerar_pdf_curriculo_revisado import (
@@ -98,6 +100,7 @@ from jobsync.entrypoints.dependencies import (
 from jobsync.perfil.domain.perfil_repository import PerfilRepository
 from jobsync.perfil.service_layer.entrar_ou_criar_perfil import EntrarOuCriarPerfil
 from jobsync.perfil_estruturado.domain.perfil_estruturado_repository import PerfilEstruturadoRepository
+from jobsync.perfil_estruturado.service_layer.aplicar_adicao_de_skill_no_perfil import AplicarAdicaoDeSkillNoPerfil
 from jobsync.perfil_estruturado.service_layer.aplicar_elucidacao_no_perfil import AplicarElucidacaoNoPerfil
 from jobsync.perfil_estruturado.service_layer.adicionar_conquista_a_experiencia import (
     AdicionarConquistaAExperiencia,
@@ -342,6 +345,14 @@ def obter_service_redigir_elucidacao() -> RedigirElucidacao:
 
 
 ServiceRedigirElucidacaoDep = Annotated[RedigirElucidacao, Depends(obter_service_redigir_elucidacao)]
+
+
+def obter_service_propor_encaixe_de_skill() -> ProporEncaixeDeSkill:
+    """Monta o caso de uso que propõe onde uma skill do ATS cabe nas responsabilidades (JOB-0050)."""
+    return ProporEncaixeDeSkill(encaixador=EncaixadorDeSkillOpenAIClient())
+
+
+ServiceProporEncaixeDeSkillDep = Annotated[ProporEncaixeDeSkill, Depends(obter_service_propor_encaixe_de_skill)]
 
 
 def obter_service_gerar_pdf_curriculo_revisado() -> GerarPdfCurriculoRevisado:
@@ -710,6 +721,19 @@ def obter_service_aplicar_elucidacao_no_perfil(
 
 ServiceAplicarElucidacaoNoPerfilDep = Annotated[
     AplicarElucidacaoNoPerfil, Depends(obter_service_aplicar_elucidacao_no_perfil)
+]
+
+
+def obter_service_aplicar_adicao_de_skill_no_perfil(
+    repositorio: Annotated[
+        PerfilEstruturadoRepository, Depends(obter_repositorio_perfil_estruturado)
+    ],
+) -> AplicarAdicaoDeSkillNoPerfil:
+    return AplicarAdicaoDeSkillNoPerfil(repositorio=repositorio)
+
+
+ServiceAplicarAdicaoDeSkillNoPerfilDep = Annotated[
+    AplicarAdicaoDeSkillNoPerfil, Depends(obter_service_aplicar_adicao_de_skill_no_perfil)
 ]
 
 

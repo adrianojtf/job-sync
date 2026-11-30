@@ -25,11 +25,14 @@ from jobsync.curriculo.domain.avaliador_experiencia_port import AvaliadorExperie
 from jobsync.curriculo.domain.extrator_curriculo_port import ExtratorCurriculoPort
 from jobsync.curriculo.domain.identificador_equivalencias_port import IdentificadorEquivalenciasPort
 from jobsync.curriculo.domain.gerar_carta_apresentacao_port import GerarCartaApresentacaoPort
+from jobsync.curriculo.domain.adicao_de_skill import PropostaDeEncaixe
 from jobsync.curriculo.domain.elucidacao import ItemElucidado, PerguntaDeElucidacao
 from jobsync.curriculo.domain.elucidacao_ports import GeradorDePerguntasDeElucidacaoPort, RedatorDeElucidacaoPort
+from jobsync.curriculo.domain.encaixador_de_skill_port import EncaixadorDeSkillPort
 from jobsync.curriculo.domain.gerar_sugestoes_ats_port import GerarSugestoesAtsPort
 from jobsync.curriculo.domain.sugestoes_ats import SugestoesAts
 from jobsync.curriculo.service_layer.gerar_perguntas_de_elucidacao import GerarPerguntasDeElucidacao
+from jobsync.curriculo.service_layer.propor_encaixe_de_skill import ProporEncaixeDeSkill
 from jobsync.curriculo.service_layer.redigir_elucidacao import RedigirElucidacao
 from jobsync.curriculo.domain.melhorador_texto_curriculo_port import MelhoradorTextoCurriculoPort
 from jobsync.curriculo.service_layer.adaptar_curriculo_para_vaga import AdaptarCurriculoParaVaga
@@ -297,14 +300,15 @@ class GeradorSugestoesE2E(GerarSugestoesAtsPort):
         resultado_ats: ResultadoAtsScore,
         experiencias: tuple[str, ...] = (),
     ) -> SugestoesAts:
-        """Cada requisito faltante vira um ajuste de redação com destino responsabilidade na primeira experiência."""
+        """Cada requisito faltante é uma skill. AWS é lacuna real, sem experiência apontada; os demais são ajuste
+        de redação na primeira experiência."""
         achados = tuple(
             AchadoAts(
                 requisito.nome,
-                False,
-                DestinoDoConteudo.RESPONSABILIDADE,
+                requisito.nome == "AWS",
+                DestinoDoConteudo.SKILL,
                 TipoDeEvidencia.USO,
-                0 if experiencias else None,
+                None if requisito.nome == "AWS" or not experiencias else 0,
             )
             for requisito in resultado_ats.requisitos_faltantes
         )
@@ -316,6 +320,22 @@ class GeradorDePerguntasE2E(GeradorDePerguntasDeElucidacaoPort):
         return (
             PerguntaDeElucidacao(f"Como você usou {achado.requisito}?"),
             PerguntaDeElucidacao("Houve um resultado mensurável?", obrigatoria=False),
+        )
+
+
+class EncaixadorDeSkillE2E(EncaixadorDeSkillPort):
+    """Propõe, para cada experiência com responsabilidades, incluir a skill na primeira delas."""
+
+    def propor(self, skill: str, experiencias, contexto: ContextoVaga) -> tuple[PropostaDeEncaixe, ...]:
+        return tuple(
+            PropostaDeEncaixe(
+                experiencia.indice,
+                0,
+                experiencia.responsabilidades[0],
+                f"{experiencia.responsabilidades[0].rstrip('.')} usando {skill}.",
+            )
+            for experiencia in experiencias
+            if experiencia.responsabilidades
         )
 
 
@@ -383,6 +403,9 @@ app.dependency_overrides.update(
         ),
         dependencies.obter_service_gerar_perguntas_de_elucidacao: lambda: GerarPerguntasDeElucidacao(
             gerador=GeradorDePerguntasE2E()
+        ),
+        dependencies.obter_service_propor_encaixe_de_skill: lambda: ProporEncaixeDeSkill(
+            encaixador=EncaixadorDeSkillE2E()
         ),
         dependencies.obter_service_redigir_elucidacao: lambda: RedigirElucidacao(redator=RedatorDeElucidacaoE2E()),
         dependencies.obter_service_gerar_carta_apresentacao: lambda: GerarCartaApresentacao(gerador_carta=GeradorCartaE2E()),

@@ -13,6 +13,7 @@ import { aplicarItens, type AlvoDaElucidacao } from "./aplicar-elucidacao";
 import { ROTULO_DESTINO, type Destino } from "./destinos";
 import { formularioParaExperienciaAdaptada, type FormularioRevisao } from "./formulario-revisao";
 import type { GuiaAts } from "./guia-ats";
+import { indiceNoPerfil } from "./indice-no-perfil";
 
 const OPCOES_DESTINO = (Object.keys(ROTULO_DESTINO) as Destino[]).map((valor) => ({
   valor,
@@ -185,12 +186,7 @@ function Dialogo({
     aoAplicado();
 
     if (guiaAts.gravarNoPerfil && typeof alvo === "number" && aprovados.length > 0) {
-      const experiencia = experiencias[alvo];
-      const indice = guiaAts.experienciasDoPerfil.findIndex(
-        (candidata) =>
-          candidata.cargo.trim().toLowerCase() === experiencia?.cargo.trim().toLowerCase() &&
-          candidata.empresa.trim().toLowerCase() === experiencia?.empresa.trim().toLowerCase(),
-      );
+      const indice = indiceNoPerfil(guiaAts.experienciasDoPerfil, experiencias[alvo]);
       if (indice < 0) {
         setAvisoDoPerfil(
           "Esta experiência não foi encontrada no seu perfil, então nada foi gravado nele.",

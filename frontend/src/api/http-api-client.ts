@@ -3,7 +3,11 @@ import { ApiError } from "./api-error";
 import type {
   AdaptarCurriculoEntrada,
   AnalisarAtsEntrada,
+  AdicaoDeSkillEntrada,
+  AdicaoDeSkillNoPerfil,
   AnaliseAts,
+  EncaixeDeSkillEntrada,
+  PropostaDeEncaixe,
   ElucidacaoEntrada,
   ItemElucidado,
   ItemElucidadoAprovado,
@@ -240,6 +244,27 @@ export class HttpApiClient implements ApiClient {
       "POST",
       caminho`/v1/perfil-estruturado/${perfil}/experiencias/${String(experienciaIndice)}/elucidacoes`,
       { corpo: { itens } },
+    );
+  }
+
+  async proporEncaixesDeSkill(dados: EncaixeDeSkillEntrada): Promise<PropostaDeEncaixe[]> {
+    const resposta = await this.requisitar<{ propostas: PropostaDeEncaixe[] }>(
+      "POST",
+      "/v1/curriculos/encaixes-de-skill",
+      { corpo: dados, ia: true },
+    );
+    return resposta.propostas;
+  }
+
+  aplicarAdicaoDeSkillNoPerfil(
+    perfil: string,
+    experienciaIndice: number,
+    dados: AdicaoDeSkillEntrada,
+  ): Promise<AdicaoDeSkillNoPerfil> {
+    return this.requisitar(
+      "POST",
+      caminho`/v1/perfil-estruturado/${perfil}/experiencias/${String(experienciaIndice)}/adicoes-de-skill`,
+      { corpo: dados },
     );
   }
 

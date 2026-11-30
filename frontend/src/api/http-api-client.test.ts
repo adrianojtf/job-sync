@@ -804,3 +804,72 @@ describe("HttpApiClient — elucidação guiada por ATS", () => {
     expect(corpo).toEqual({ itens: [{ destino: "SKILL", texto: "Kafka" }] });
   });
 });
+
+describe("HttpApiClient — adição rápida de skill do ATS", () => {
+  it("pede as propostas de encaixe e devolve a lista", async () => {
+    let corpo: unknown;
+    servidorApi.use(
+      http.post(`${BASE}/v1/curriculos/encaixes-de-skill`, async ({ request }) => {
+        corpo = await request.json();
+        return HttpResponse.json({
+          propostas: [
+            {
+              indice_experiencia: 0,
+              indice_responsabilidade: 0,
+              original: "Manter APIs.",
+              reescrita: "Manter APIs com Redis.",
+            },
+          ],
+        });
+      }),
+    );
+
+    const propostas = await criarCliente().proporEncaixesDeSkill({
+      descricao_vaga: "Vaga com Redis.",
+      skill: "Redis",
+      experiencias: [
+        { indice: 0, cargo: "Dev", empresa: "Acme", responsabilidades: ["Manter APIs."] },
+      ],
+    });
+
+    expect(propostas).toEqual([
+      {
+        indice_experiencia: 0,
+        indice_responsabilidade: 0,
+        original: "Manter APIs.",
+        reescrita: "Manter APIs com Redis.",
+      },
+    ]);
+    expect(corpo).toMatchObject({ skill: "Redis", experiencias: [{ indice: 0 }] });
+  });
+
+  it("grava a skill e as reescritas aceitas na experiência do perfil", async () => {
+    let caminhoPedido = "";
+    let corpo: unknown;
+    servidorApi.use(
+      http.post(
+        `${BASE}/v1/perfil-estruturado/ana/experiencias/1/adicoes-de-skill`,
+        async ({ request }) => {
+          caminhoPedido = new URL(request.url).pathname;
+          corpo = await request.json();
+          return HttpResponse.json({
+            perfil: { perfil_identificador: "ana" },
+            substituicoes_nao_encontradas: ["Texto que mudou."],
+          });
+        },
+      ),
+    );
+
+    const resultado = await criarCliente().aplicarAdicaoDeSkillNoPerfil("ana", 1, {
+      skill: "Redis",
+      substituicoes: [{ original: "Manter APIs.", nova: "Manter APIs com Redis." }],
+    });
+
+    expect(caminhoPedido).toBe("/v1/perfil-estruturado/ana/experiencias/1/adicoes-de-skill");
+    expect(corpo).toEqual({
+      skill: "Redis",
+      substituicoes: [{ original: "Manter APIs.", nova: "Manter APIs com Redis." }],
+    });
+    expect(resultado.substituicoes_nao_encontradas).toEqual(["Texto que mudou."]);
+  });
+});

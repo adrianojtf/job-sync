@@ -74,3 +74,7 @@ export type RedigirElucidacaoEntrada = Esquemas["RedigirElucidacaoRequest"];
 export type PerguntaDeElucidacao = Esquemas["PerguntaDeElucidacaoResponse"];
 export type ItemElucidado = Esquemas["ItemElucidadoResponse"];
 export type ItemElucidadoAprovado = Esquemas["ItemElucidadoAprovadoRequest"];
+export type EncaixeDeSkillEntrada = Esquemas["EncaixeDeSkillRequest"];
+export type PropostaDeEncaixe = Esquemas["PropostaDeEncaixeResponse"];
+export type AdicaoDeSkillEntrada = Esquemas["AdicaoDeSkillRequest"];
+export type AdicaoDeSkillNoPerfil = Esquemas["AdicaoDeSkillNoPerfilResponse"];

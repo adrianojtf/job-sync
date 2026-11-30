@@ -407,3 +407,55 @@ class TestElucidacoesNaExperiencia:
 
         assert desligado.gravar_elucidacoes_no_perfil is False
         assert perfil.gravar_elucidacoes_no_perfil is True
+
+
+class TestSubstituicaoDeResponsabilidade:
+    def _perfil(self) -> PerfilEstruturado:
+        return _perfil_estruturado(
+            experiencias=(
+                _experiencia_com_blocos(responsabilidades=("Manter APIs de pagamento.", "Revisar código.")),
+                _experiencia_com_blocos(empresa="Outra", cargo="QA", responsabilidades=("Automatizar testes.",)),
+            )
+        )
+
+    def test_tem_responsabilidade_ignora_caixa_acento_e_pontuacao(self):
+        experiencia = self._perfil().experiencias[0]
+
+        assert experiencia.tem_responsabilidade("manter apis de pagamento") is True
+        assert experiencia.tem_responsabilidade("Outra coisa.") is False
+
+    def test_substitui_a_responsabilidade_mantendo_a_posicao_e_as_outras(self):
+        perfil = self._perfil()
+
+        atualizado = perfil.com_responsabilidade_substituida(
+            0, "Manter APIs de pagamento.", "Manter APIs de pagamento usando Redis."
+        )
+
+        assert atualizado.experiencias[0].responsabilidades == (
+            "Manter APIs de pagamento usando Redis.",
+            "Revisar código.",
+        )
+        assert atualizado.experiencias[1] == perfil.experiencias[1]
+
+    def test_localiza_o_original_pelo_texto_normalizado(self):
+        atualizado = self._perfil().com_responsabilidade_substituida(
+            0, "revisar codigo", "Revisar código com Redis."
+        )
+
+        assert atualizado.experiencias[0].responsabilidades[1] == "Revisar código com Redis."
+
+    def test_original_inexistente_levanta_erro(self):
+        with pytest.raises(ValueError, match="Responsabilidade"):
+            self._perfil().com_responsabilidade_substituida(0, "Texto que não existe.", "Novo.")
+
+    def test_nao_altera_o_perfil_original(self):
+        perfil = self._perfil()
+
+        perfil.com_responsabilidade_substituida(0, "Revisar código.", "Revisar código com Redis.")
+
+        assert perfil.experiencias[0].responsabilidades[1] == "Revisar código."
+
+    @pytest.mark.parametrize("indice", [-1, 2])
+    def test_indice_fora_das_experiencias_levanta_erro(self, indice):
+        with pytest.raises(ExperienciaNaoEncontrada):
+            self._perfil().com_responsabilidade_substituida(indice, "a", "b")

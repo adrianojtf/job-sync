@@ -80,7 +80,8 @@ def perguntas_do_achado(
     return tuple(resultado)
 
 
-def _numeros(texto: str) -> set[str]:
+def numeros_do_texto(texto: str) -> set[str]:
+    """Os números em algarismos do texto, sem separador de milhar ou decimal ("1.000" e "1000" valem o mesmo)."""
     return {re.sub(r"[.,]", "", numero) for numero in _NUMERO.findall(texto)}
 
 
@@ -93,11 +94,11 @@ def separar_itens_com_numero_inventado(
     """
     permitidos: set[str] = set()
     for fonte in fontes:
-        permitidos |= _numeros(fonte)
+        permitidos |= numeros_do_texto(fonte)
     aceitos: list[ItemElucidado] = []
     descartados: list[ItemElucidado] = []
     for item in itens:
-        (aceitos if _numeros(item.texto) <= permitidos else descartados).append(item)
+        (aceitos if numeros_do_texto(item.texto) <= permitidos else descartados).append(item)
     return tuple(aceitos), tuple(descartados)
 
 

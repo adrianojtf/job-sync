@@ -466,6 +466,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/curriculos/encaixes-de-skill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propor onde uma skill do ATS cabe nas responsabilidades
+         * @description Para cada experiência marcada, propõe reescrever uma responsabilidade existente para incluir a tecnologia, sem acrescentar número nem outro fato. A proposta que não só acrescenta a skill ao texto original é descartada. Não persiste nada: o candidato vê o antes e o depois e aprova.
+         */
+        post: operations["propor_encaixe_de_skill_v1_curriculos_encaixes_de_skill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/curriculos/{id}/rascunhos-adaptados": {
         parameters: {
             query?: never;
@@ -1030,6 +1050,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/perfil-estruturado/{perfil_identificador}/experiencias/{experiencia_indice}/adicoes-de-skill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gravar na experiência a skill adicionada pelo ATS e as reescritas aceitas
+         * @description Grava a skill na experiência e nas tecnologias gerais e troca as responsabilidades que o candidato aceitou reescrever. A reescrita só pode acrescentar a skill ao texto original. Só grava se o perfil tiver `gravar_elucidacoes_no_perfil` ligado; desligado, devolve o perfil sem mudança. O original que não for achado na experiência vai em `substituicoes_nao_encontradas`, e a skill é gravada.
+         */
+        post: operations["aplicar_adicao_de_skill_no_perfil_v1_perfil_estruturado__perfil_identificador__experiencias__experiencia_indice__adicoes_de_skill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/perfil-estruturado/{perfil_identificador}/migracoes-de-experiencias": {
         parameters: {
             query?: never;
@@ -1226,6 +1266,35 @@ export interface components {
              * @description Nome completo do candidato extraído do currículo.
              */
             nome_completo: string;
+        };
+        /**
+         * AdicaoDeSkillNoPerfilResponse
+         * @description O perfil depois da adição e as reescritas cujo texto original não foi achado na experiência.
+         */
+        AdicaoDeSkillNoPerfilResponse: {
+            /** @description Perfil atualizado (ou sem mudança, com a gravação desligada). */
+            perfil: components["schemas"]["PerfilEstruturadoResponse"];
+            /**
+             * Substituicoes Nao Encontradas
+             * @description Textos originais que não estavam na experiência: a skill foi gravada, a reescrita não.
+             */
+            substituicoes_nao_encontradas?: string[];
+        };
+        /**
+         * AdicaoDeSkillRequest
+         * @description A skill adicionada pelo candidato e as reescritas de responsabilidade que ele aceitou (JOB-0050).
+         */
+        AdicaoDeSkillRequest: {
+            /**
+             * Skill
+             * @description Tecnologia a gravar na experiência e nas tecnologias gerais.
+             */
+            skill: string;
+            /**
+             * Substituicoes
+             * @description Reescritas aceitas, uma por responsabilidade.
+             */
+            substituicoes?: components["schemas"]["SubstituicaoDeResponsabilidadeRequest"][];
         };
         /**
          * AjusteTecnologiaSchema
@@ -2597,6 +2666,72 @@ export interface components {
             experiencia?: components["schemas"]["ExperienciaAdaptadaSchema"] | null;
         };
         /**
+         * EncaixeDeSkillRequest
+         * @description A skill do ATS a adicionar e as experiências em que o candidato a usou.
+         * @example {
+         *       "descricao_vaga": "Backend com Redis e Java.",
+         *       "experiencias": [
+         *         {
+         *           "cargo": "Dev",
+         *           "empresa": "Acme",
+         *           "indice": 0,
+         *           "responsabilidades": [
+         *             "Mantive APIs de pagamento."
+         *           ]
+         *         }
+         *       ],
+         *       "idioma_alvo": "pt",
+         *       "skill": "Redis"
+         *     }
+         */
+        EncaixeDeSkillRequest: {
+            /**
+             * Descricao Vaga
+             * @description Texto completo da descrição da vaga.
+             */
+            descricao_vaga: string;
+            /**
+             * Cargo Alvo
+             * @description Título da vaga (cargo-alvo).
+             * @default
+             */
+            cargo_alvo?: string;
+            /**
+             * Idioma Alvo
+             * @description Idioma de destino do currículo.
+             * @default pt
+             */
+            idioma_alvo?: string;
+            /**
+             * Nome Completo
+             * @description Nome do candidato, removido do texto antes de ir à IA.
+             * @default
+             */
+            nome_completo?: string;
+            /**
+             * Email
+             * @description E-mail do candidato, removido do texto antes de ir à IA.
+             * @default
+             */
+            email?: string;
+            /**
+             * Linkedin
+             * @description LinkedIn do candidato, removido do texto antes de ir à IA.
+             * @default
+             */
+            linkedin?: string;
+            /**
+             * Skill
+             * @description Tecnologia apontada pelo ATS que o candidato quer adicionar.
+             */
+            skill: string;
+            /**
+             * Experiencias
+             * @description Experiências marcadas pelo candidato.
+             */
+            experiencias: components["schemas"]["ExperienciaParaEncaixeRequest"][];
+        };
+        /**
          * ExperienciaAdaptadaSchema
          * @description Experiência adaptada, com conquistas e contexto, no rascunho e nas sugestões de IA.
          *
@@ -2720,6 +2855,34 @@ export interface components {
              * @description Descrição da experiência após adaptação.
              */
             descricao: string;
+        };
+        /**
+         * ExperienciaParaEncaixeRequest
+         * @description Uma experiência marcada pelo candidato, com as responsabilidades atuais do formulário.
+         */
+        ExperienciaParaEncaixeRequest: {
+            /**
+             * Indice
+             * @description Posição da experiência no currículo em edição.
+             */
+            indice: number;
+            /**
+             * Cargo
+             * @description Cargo da experiência.
+             * @default
+             */
+            cargo?: string;
+            /**
+             * Empresa
+             * @description Empresa da experiência.
+             * @default
+             */
+            empresa?: string;
+            /**
+             * Responsabilidades
+             * @description Responsabilidades atuais, uma por item.
+             */
+            responsabilidades?: string[];
         };
         /**
          * ExperienciaProfissionalRequest
@@ -3483,6 +3646,37 @@ export interface components {
              */
             instance: string;
         };
+        /** PropostaDeEncaixeResponse */
+        PropostaDeEncaixeResponse: {
+            /**
+             * Indice Experiencia
+             * @description Experiência da proposta.
+             */
+            indice_experiencia: number;
+            /**
+             * Indice Responsabilidade
+             * @description Responsabilidade da experiência que seria reescrita.
+             */
+            indice_responsabilidade: number;
+            /**
+             * Original
+             * @description Texto atual da responsabilidade.
+             */
+            original: string;
+            /**
+             * Reescrita
+             * @description Texto proposto, com a tecnologia; nada foi alterado.
+             */
+            reescrita: string;
+        };
+        /** PropostasDeEncaixeResponse */
+        PropostasDeEncaixeResponse: {
+            /**
+             * Propostas
+             * @description No máximo uma por experiência; vazio quando nenhuma responsabilidade comporta a skill.
+             */
+            propostas: components["schemas"]["PropostaDeEncaixeResponse"][];
+        };
         /** ProvedoresResponse */
         ProvedoresResponse: {
             /**
@@ -3863,6 +4057,22 @@ export interface components {
         SolicitacaoRedefinicaoRequest: {
             /** Email */
             email: string;
+        };
+        /**
+         * SubstituicaoDeResponsabilidadeRequest
+         * @description Uma responsabilidade da experiência e a reescrita que o candidato aceitou.
+         */
+        SubstituicaoDeResponsabilidadeRequest: {
+            /**
+             * Original
+             * @description Texto atual da responsabilidade na experiência.
+             */
+            original: string;
+            /**
+             * Nova
+             * @description Texto reescrito, que só acrescenta a skill ao original.
+             */
+            nova: string;
         };
         /**
          * SugerirAjusteExperienciaAdaptadaRequest
@@ -5165,6 +5375,48 @@ export interface operations {
             };
         };
     };
+    propor_encaixe_de_skill_v1_curriculos_encaixes_de_skill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EncaixeDeSkillRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropostasDeEncaixeResponse"];
+                };
+            };
+            /** @description Vaga, achado, experiência ou respostas inválidos. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description IA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
     gerar_rascunho_adaptado_v1_curriculos__id__rascunhos_adaptados_post: {
         parameters: {
             query?: never;
@@ -6353,6 +6605,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PerfilEstruturadoResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aplicar_adicao_de_skill_no_perfil_v1_perfil_estruturado__perfil_identificador__experiencias__experiencia_indice__adicoes_de_skill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                perfil_identificador: string;
+                /** @description Posição da experiência no perfil. */
+                experiencia_indice: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdicaoDeSkillRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdicaoDeSkillNoPerfilResponse"];
                 };
             };
             /** @description Validation Error */

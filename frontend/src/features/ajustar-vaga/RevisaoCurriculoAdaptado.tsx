@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import type { ContextoVaga, RascunhoCurriculoAdaptado } from "../../api/tipos";
+import type { AchadoAts, ContextoVaga, RascunhoCurriculoAdaptado } from "../../api/tipos";
 import {
   CAMPOS_EXPERIENCIA_ADAPTADA,
   EXPERIENCIA_ADAPTADA_VAZIA,
@@ -27,6 +27,7 @@ import { AvaliarExperienciaModal } from "../perfil/AvaliarExperienciaModal";
 import { AjusteTecnologiaLista } from "./AjusteTecnologiaLista";
 import { LacunasTecnologiaAviso } from "./LacunasTecnologiaAviso";
 import { SkillsDaExperiencia } from "./SkillsDaExperiencia";
+import { AdicionarSkillModal } from "./AdicionarSkillModal";
 import { achadosDaExperiencia, achadosDasTecnologias, achadosDoResumo } from "./achados-por-secao";
 import { ElucidarEMelhorar } from "./ElucidarEMelhorar";
 import type { GuiaAts } from "./guia-ats";
@@ -94,6 +95,7 @@ export function RevisaoCurriculoAdaptado({
   const [confirmandoSaida, setConfirmandoSaida] = useState(false);
   // O "Voltar" já confirmado libera a saída, para o aviso de navegação não perguntar de novo.
   const saidaConfirmada = useRef(false);
+  const [skillEmAdicao, setSkillEmAdicao] = useState<AchadoAts | null>(null);
   const [experienciaAvaliada, setExperienciaAvaliada] = useState<ExperienciaFormulario | null>(
     null,
   );
@@ -169,6 +171,7 @@ export function RevisaoCurriculoAdaptado({
           erro={ats.erro}
           rotulosDasExperiencias={rotulosDasExperiencias}
           aoReavaliar={ats.reavaliar}
+          aoAdicionarSkill={setSkillEmAdicao}
         />
       )}
 
@@ -302,6 +305,16 @@ export function RevisaoCurriculoAdaptado({
         }}
         aoCancelar={() => setConfirmandoSaida(false)}
       />
+      {guiaAts && skillEmAdicao && (
+        <AdicionarSkillModal
+          achado={skillEmAdicao}
+          form={form}
+          contextoVaga={contextoVaga}
+          guiaAts={guiaAts}
+          aoAplicado={ats.reavaliar}
+          aoFechar={() => setSkillEmAdicao(null)}
+        />
+      )}
       <AvaliarExperienciaModal
         experiencia={experienciaAvaliada}
         aoFechar={() => setExperienciaAvaliada(null)}

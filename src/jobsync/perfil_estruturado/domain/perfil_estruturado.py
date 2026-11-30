@@ -127,6 +127,11 @@ class ExperienciaProfissional:
             linhas.append(f"{rotulo_do_bloco(BlocoExperiencia.SKILLS, idioma)}: {' | '.join(self.skills)}")
         return "\n".join(linhas)
 
+    def tem_responsabilidade(self, texto: str) -> bool:
+        """Se a experiência já tem uma responsabilidade com este texto, sem diferenciar caixa nem pontuação."""
+        alvo = normalizar_texto(texto)
+        return any(normalizar_texto(item) == alvo for item in self.responsabilidades)
+
     def conquistas_parecidas_com(self, texto: str) -> tuple[Conquista, ...]:
         """Conquistas já guardadas que dizem praticamente o mesmo que o texto informado."""
         return tuple(conquista for conquista in self.conquistas if sao_parecidas(conquista.texto, texto))
@@ -253,6 +258,20 @@ class PerfilEstruturado:
             return replace(experiencia, skills=(*experiencia.skills, skill))
 
         return self._com_experiencia_atualizada(indice, adicionar)
+
+    def com_responsabilidade_substituida(self, indice: int, original: str, nova: str) -> PerfilEstruturado:
+        """Perfil novo com a responsabilidade trocada na mesma posição; levanta ValueError se não existir."""
+
+        def substituir(experiencia: ExperienciaProfissional) -> ExperienciaProfissional:
+            alvo = normalizar_texto(original)
+            posicoes = [i for i, item in enumerate(experiencia.responsabilidades) if normalizar_texto(item) == alvo]
+            if not posicoes:
+                raise ValueError("Responsabilidade não encontrada na experiência.")
+            itens = list(experiencia.responsabilidades)
+            itens[posicoes[0]] = nova
+            return replace(experiencia, responsabilidades=tuple(itens))
+
+        return self._com_experiencia_atualizada(indice, substituir)
 
     def com_contexto_na_experiencia(self, indice: int, texto: str) -> PerfilEstruturado:
         """Perfil novo com o contexto da experiência substituído: o contexto é um único parágrafo."""

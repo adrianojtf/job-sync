@@ -14,6 +14,8 @@ interface Props {
   /** "Cargo - Empresa" de cada experiência do currículo, na ordem, para nomear a experiência alvo. */
   rotulosDasExperiencias: string[];
   aoReavaliar: () => void;
+  /** Quando informada, cada ponto de skill ganha o botão + de adição rápida (JOB-0050). */
+  aoAdicionarSkill?: (achado: AchadoAts) => void;
 }
 
 /** Nota do ATS sobre o currículo em edição e os achados que guiam as melhorias (JOB-0049). */
@@ -24,6 +26,7 @@ export function PainelAts({
   erro,
   rotulosDasExperiencias,
   aoReavaliar,
+  aoAdicionarSkill,
 }: Props) {
   const nota = analise?.nota ?? null;
   const achados = analise?.achados ?? [];
@@ -50,7 +53,13 @@ export function PainelAts({
           depois.
         </Aviso>
       )}
-      {analise && <Achados achados={achados} rotulosDasExperiencias={rotulosDasExperiencias} />}
+      {analise && (
+        <Achados
+          achados={achados}
+          rotulosDasExperiencias={rotulosDasExperiencias}
+          aoAdicionarSkill={aoAdicionarSkill}
+        />
+      )}
     </Panel>
   );
 }
@@ -92,9 +101,11 @@ function Variacao({ nota, notaAnterior }: { nota: number; notaAnterior: number }
 function Achados({
   achados,
   rotulosDasExperiencias,
+  aoAdicionarSkill,
 }: {
   achados: AchadoAts[];
   rotulosDasExperiencias: string[];
+  aoAdicionarSkill?: (achado: AchadoAts) => void;
 }) {
   if (achados.length === 0) {
     return <p className={estilos.texto}>Nenhum ponto a elucidar para esta vaga.</p>;
@@ -116,6 +127,15 @@ function Achados({
               {" · "}
               {ROTULO_DESTINO[achado.destino]}
               {experiencia && <> · {experiencia}</>}
+              {aoAdicionarSkill && achado.destino === "SKILL" && (
+                <Button
+                  variante="text"
+                  aria-label={`Adicionar ${achado.requisito} ao currículo`}
+                  onClick={() => aoAdicionarSkill(achado)}
+                >
+                  +
+                </Button>
+              )}
             </li>
           );
         })}

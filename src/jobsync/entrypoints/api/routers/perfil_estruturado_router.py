@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, status
 from jobsync.entrypoints.api.autorizacao import exigir_perfil_da_requisicao
 from jobsync.entrypoints.api.dependencies import (
     ServiceAdicionarConquistaAExperienciaDep,
+    ServiceAplicarAdicaoDeSkillNoPerfilDep,
     ServiceAplicarElucidacaoNoPerfilDep,
     ServiceBuscarPerfilEstruturadoDep,
     ServiceImportarPerfilDePdfDep,
@@ -18,6 +19,8 @@ from jobsync.entrypoints.api.dependencies import (
     ServiceVerificarConquistasParecidasDep,
 )
 from jobsync.entrypoints.api.schemas.perfil_estruturado import (
+    AdicaoDeSkillNoPerfilResponse,
+    AdicaoDeSkillRequest,
     AplicarElucidacaoRequest,
     ConquistaAprovadaRequest,
     ConquistasParecidasRequest,
@@ -209,6 +212,34 @@ def aplicar_elucidacao_no_perfil(
     except ValueError as erro:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro))
     return PerfilEstruturadoResponse.from_dto(perfil)
+
+
+@router.post(
+    "/perfil-estruturado/{perfil_identificador}/experiencias/{experiencia_indice}/adicoes-de-skill",
+    response_model=AdicaoDeSkillNoPerfilResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Gravar na experiência a skill adicionada pelo ATS e as reescritas aceitas",
+    description=(
+        "Grava a skill na experiência e nas tecnologias gerais e troca as responsabilidades que o candidato "
+        "aceitou reescrever. A reescrita só pode acrescentar a skill ao texto original. Só grava se o perfil "
+        "tiver `gravar_elucidacoes_no_perfil` ligado; desligado, devolve o perfil sem mudança. O original "
+        "que não for achado na experiência vai em `substituicoes_nao_encontradas`, e a skill é gravada."
+    ),
+)
+def aplicar_adicao_de_skill_no_perfil(
+    perfil_identificador: str,
+    experiencia_indice: Annotated[int, Path(ge=0, description="Posição da experiência no perfil.")],
+    body: AdicaoDeSkillRequest,
+    service: ServiceAplicarAdicaoDeSkillNoPerfilDep,
+) -> AdicaoDeSkillNoPerfilResponse:
+    """Aplica a skill e as reescritas aceitas à experiência e devolve o perfil atualizado."""
+    try:
+        resultado = service.executar(body.to_dto(perfil_identificador, experiencia_indice))
+    except (PerfilEstruturadoNaoEncontrado, ExperienciaNaoEncontrada) as erro:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(erro))
+    except ValueError as erro:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro))
+    return AdicaoDeSkillNoPerfilResponse.from_dto(resultado)
 
 
 @router.post(

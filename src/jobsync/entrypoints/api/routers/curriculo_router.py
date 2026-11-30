@@ -48,6 +48,7 @@ from jobsync.entrypoints.api.dependencies import (
     ServiceGerarPerguntasDeElucidacaoDep,
     ServiceGerarPdfCurriculoRevisadoDep,
     ServiceIdentificarLacunasDaVagaDep,
+    ServiceProporEncaixeDeSkillDep,
     ServiceListarCurriculosSalvosDep,
     ServiceRedigirConquistaDeLacunaDep,
     ServiceRedigirElucidacaoDep,
@@ -86,6 +87,7 @@ from jobsync.entrypoints.api.schemas.elucidacao import (
     PerguntasDeElucidacaoResponse,
     RedigirElucidacaoRequest,
 )
+from jobsync.entrypoints.api.schemas.encaixe_de_skill import EncaixeDeSkillRequest, PropostasDeEncaixeResponse
 from jobsync.entrypoints.api.schemas.erro import ProblemaResponse
 from jobsync.entrypoints.api.schemas.lacunas import (
     ConquistaRascunhoRequest,
@@ -485,6 +487,30 @@ def redigir_elucidacao(body: RedigirElucidacaoRequest, service: ServiceRedigirEl
     except ValueError as erro:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro))
     return ItensElucidadosResponse.from_dto(itens)
+
+
+@router.post(
+    "/curriculos/encaixes-de-skill",
+    response_model=PropostasDeEncaixeResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Propor onde uma skill do ATS cabe nas responsabilidades",
+    description=(
+        "Para cada experiência marcada, propõe reescrever uma responsabilidade existente para incluir a "
+        "tecnologia, sem acrescentar número nem outro fato. A proposta que não só acrescenta a skill ao "
+        "texto original é descartada. Não persiste nada: o candidato vê o antes e o depois e aprova."
+    ),
+    responses=_RESPOSTAS_ELUCIDACAO,
+)
+def propor_encaixe_de_skill(
+    body: EncaixeDeSkillRequest, service: ServiceProporEncaixeDeSkillDep
+) -> PropostasDeEncaixeResponse:
+    """Devolve as reescritas propostas, no máximo uma por experiência."""
+    try:
+        entrada = body.to_dto()
+        propostas = service.executar(entrada)
+    except ValueError as erro:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro))
+    return PropostasDeEncaixeResponse.from_dto(propostas)
 
 
 @router.post(

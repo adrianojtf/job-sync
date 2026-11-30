@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from jobsync.ats_score import ResultadoAtsScore
 from jobsync.curriculo import Curriculo
+from jobsync.curriculo.domain.achado_ats import AchadoAts
 from jobsync.vaga import AnaliseVaga
 
 
@@ -19,6 +20,8 @@ class AnalisarAtsVagaInputDto:
     descricao_vaga: str
     pdf_curriculo: bytes | None = None
     curriculo_pre_montado: Curriculo | None = None
+    experiencias: tuple[str, ...] = ()
+    """Rótulos das experiências do currículo, na ordem, para os achados apontarem a experiência alvo."""
 
 
 @dataclass(frozen=True)
@@ -31,3 +34,4 @@ class AnalisarAtsVagaOutputDto:
     sugestoes: tuple[str, ...]
     ajustes_de_redacao: tuple[str, ...] = ()
     lacunas: tuple[str, ...] = ()
+    achados: tuple[AchadoAts, ...] = ()

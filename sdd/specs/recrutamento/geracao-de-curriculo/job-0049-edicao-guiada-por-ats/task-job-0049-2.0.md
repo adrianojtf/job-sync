@@ -16,9 +16,9 @@ O gerador de sugestões do ATS passa a devolver `achados` na mesma chamada de IA
 
 ## Subtarefas
 
-- [ ] 2.1 Testes do cliente (resposta com e sem achados, índice inválido) e do serviço (red).
-- [ ] 2.2 Implementar porta, cliente e serviço (green).
-- [ ] 2.3 Refatorar e rodar os testes.
+- [x] 2.1 Testes do cliente (resposta com e sem achados, índice inválido) e do serviço (red).
+- [x] 2.2 Implementar porta, cliente e serviço (green).
+- [x] 2.3 Refatorar e rodar os testes.
 
 ## Detalhes de Implementação
 
@@ -34,8 +34,8 @@ Complexidade: medium. Dependências: 1.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes do `GerarSugestoesAtsClient`, da porta e de `AnalisarAtsVaga`.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes do `GerarSugestoesAtsClient`, da porta e de `AnalisarAtsVaga`.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

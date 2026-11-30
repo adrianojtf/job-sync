@@ -3,7 +3,7 @@
 ## Tarefas
 
 - [x] 1.0 Domínio: AchadoAts, enums de destino e evidência e SugestoesAts.achados
-- [ ] 2.0 ATS gera e propaga os achados (GerarSugestoesAtsClient e AnalisarAtsVaga)
+- [x] 2.0 ATS gera e propaga os achados (GerarSugestoesAtsClient e AnalisarAtsVaga)
 - [ ] 3.0 API do ATS: campo curriculo_em_edicao e achados na resposta
 - [ ] 4.0 Perfil: campo gravar_elucidacoes_no_perfil, métodos com_* e persistência
 - [ ] 5.0 Elucidação no back-end: portas, serviços, adapters, guarda de números e dois endpoints

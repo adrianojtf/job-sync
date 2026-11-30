@@ -7,7 +7,9 @@ from jobsync.ats_score import ResultadoAtsScore
 from jobsync.ats_score.domain.calcular_ats_score_service import CalcularAtsScore
 from jobsync.curriculo import Curriculo, SecaoCurriculo, TipoSecao
 from jobsync.curriculo.domain.extrator_curriculo_port import ExtratorCurriculoPort
+from jobsync.curriculo.domain.achado_ats import AchadoAts, DestinoDoConteudo, TipoDeEvidencia
 from jobsync.curriculo.domain.gerar_sugestoes_ats_port import GerarSugestoesAtsPort
+from jobsync.curriculo.domain.sugestoes_ats import SugestoesAts
 from jobsync.vaga import (
     AnaliseVaga,
     CategoriaRequisitoTecnico,
@@ -141,3 +143,42 @@ class TestAnalisarAtsVaga:
 
         assert extrator.recebeu_pdf is None
         assert resultado.curriculo == curriculo
+
+
+class GerarSugestoesAtsComAchadosFake(GerarSugestoesAtsPort):
+    def __init__(self, achados):
+        self._achados = achados
+        self.experiencias_recebidas = None
+
+    def gerar(self, curriculo, analise_vaga, resultado_ats):
+        return ()
+
+    def gerar_separadas(self, curriculo, analise_vaga, resultado_ats, experiencias=()):
+        self.experiencias_recebidas = experiencias
+        return SugestoesAts(lacunas=("Kubernetes: sem evidência",), achados=self._achados)
+
+
+class TestAnalisarAtsVagaAchados:
+    def test_propaga_experiencias_ao_gerador_e_devolve_os_achados(self):
+        achado = AchadoAts("Kubernetes", True, DestinoDoConteudo.SKILL, TipoDeEvidencia.USO, 0)
+        gerador = GerarSugestoesAtsComAchadosFake((achado,))
+        use_case = AnalisarAtsVaga(
+            extrator=ExtratorFake(_curriculo()),
+            analisador_vaga=JobDescriptionAnalyzerFake(_analise_com_requisito_faltante()),
+            calcular_ats_score=CalcularAtsScore(),
+            gerador_sugestoes=gerador,
+        )
+
+        resultado = use_case.executar(
+            AnalisarAtsVagaInputDto(
+                descricao_vaga="Vaga que exige Kubernetes",
+                curriculo_pre_montado=_curriculo(),
+                experiencias=("Dev - Acme",),
+            )
+        )
+
+        assert gerador.experiencias_recebidas == ("Dev - Acme",)
+        assert resultado.achados == (achado,)
+
+    def test_sem_experiencias_informadas_o_padrao_e_vazio(self):
+        assert AnalisarAtsVagaInputDto(descricao_vaga="vaga").experiencias == ()

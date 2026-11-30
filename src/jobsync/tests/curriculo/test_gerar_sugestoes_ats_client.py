@@ -4,6 +4,7 @@ import pytest
 
 from jobsync.ats_score import ResultadoAtsScore
 from jobsync.curriculo import Curriculo, SecaoCurriculo, TipoSecao
+from jobsync.curriculo.domain.achado_ats import AchadoAts, DestinoDoConteudo, TipoDeEvidencia
 from jobsync.vaga import (
     AnaliseVaga,
     CategoriaRequisitoTecnico,
@@ -166,3 +167,79 @@ class TestSugestoesSeparadas:
     def test_sem_nenhuma_sugestao_falha(self):
         with pytest.raises(ValueError, match="sugestões"):
             self._gerar({"ajustes_de_redacao": [], "lacunas": []})
+
+
+class TestAchadosDoAts:
+    def _gerar(self, resposta, experiencias=("Dev Backend - Acme", "QA - Beta")):
+        cliente_fake = ClienteOpenAIFake(resposta)
+        analise = AnaliseVaga(requisitos=(_requisito("Kafka"),), ambiguidade=(), texto_original="vaga")
+        resultado_ats = ResultadoAtsScore(nota=50, requisitos_faltantes=(_requisito("Kafka"),))
+        gerador = GerarSugestoesAtsClient(cliente_openai=cliente_fake)
+        sugestoes = gerador.gerar_separadas(_curriculo(), analise, resultado_ats, experiencias)
+        return sugestoes, cliente_fake
+
+    def test_interpreta_os_achados_com_destino_evidencia_e_experiencia(self):
+        resposta = {
+            "ajustes_de_redacao": ["Kafka: cite"],
+            "achados": [
+                {
+                    "requisito": "Kafka",
+                    "lacuna_real": False,
+                    "destino": "responsabilidade",
+                    "tipo_evidencia": "uso",
+                    "experiencia": 1,
+                }
+            ],
+        }
+
+        sugestoes, _ = self._gerar(resposta)
+
+        assert sugestoes.achados == (
+            AchadoAts("Kafka", False, DestinoDoConteudo.RESPONSABILIDADE, TipoDeEvidencia.USO, 1),
+        )
+
+    def test_numera_as_experiencias_no_prompt(self):
+        _, cliente_fake = self._gerar({"lacunas": ["Kafka: sem evidência"]})
+
+        assert "0: Dev Backend - Acme" in cliente_fake.prompt_usuario
+        assert "1: QA - Beta" in cliente_fake.prompt_usuario
+
+    def test_sem_experiencias_nao_numera_nada_e_o_indice_vira_nulo(self):
+        resposta = {
+            "lacunas": ["Kafka: sem evidência"],
+            "achados": [{"requisito": "Kafka", "lacuna_real": True, "destino": "skill", "experiencia": 0}],
+        }
+
+        sugestoes, cliente_fake = self._gerar(resposta, experiencias=())
+
+        assert "Experiências numeradas" not in cliente_fake.prompt_usuario
+        assert sugestoes.achados[0].indice_experiencia is None
+
+    def test_descarta_achados_invalidos_sem_perder_as_sugestoes(self):
+        resposta = {
+            "lacunas": ["Kafka: sem evidência"],
+            "achados": [{"requisito": "  "}, "texto solto", {"requisito": "Kafka", "lacuna_real": True}],
+        }
+
+        sugestoes, _ = self._gerar(resposta)
+
+        assert sugestoes.lacunas == ("Kafka: sem evidência",)
+        assert [a.requisito for a in sugestoes.achados] == ["Kafka"]
+        assert sugestoes.achados[0].destino is DestinoDoConteudo.RESPONSABILIDADE
+
+    def test_achados_ausentes_ou_em_formato_inesperado_viram_vazio(self):
+        sem_campo, _ = self._gerar({"lacunas": ["Kafka: sem evidência"]})
+        formato_errado, _ = self._gerar({"lacunas": ["Kafka: sem evidência"], "achados": "tudo"})
+
+        assert sem_campo.achados == ()
+        assert formato_errado.achados == ()
+
+    def test_sem_requisitos_faltantes_nao_ha_achados(self):
+        gerador = GerarSugestoesAtsClient(cliente_openai=ClienteOpenAIFake({}))
+        analise = AnaliseVaga(requisitos=(), ambiguidade=(), texto_original="vaga")
+
+        sugestoes = gerador.gerar_separadas(
+            _curriculo(), analise, ResultadoAtsScore(nota=100, requisitos_faltantes=()), ("Dev - Acme",)
+        )
+
+        assert sugestoes.achados == ()

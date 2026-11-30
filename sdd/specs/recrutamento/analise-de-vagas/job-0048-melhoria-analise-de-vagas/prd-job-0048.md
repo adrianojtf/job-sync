@@ -46,8 +46,8 @@ Metas a confirmar na Tech Spec:
 ## Histórias de Usuário
 
 1. Como candidato, quero saber o que é obrigatório e o que é desejável na vaga, para priorizar o que ajustar.
-2. Como candidato, quero que a nota pese mais os obrigatórios, para refletir minha chance real.
-3. Como candidato, quero que "PostgreSQL" cubra "Postgres", para não receber alertas falsos.
+2. Como candidato, quero que a nota pese mais os obrigatórios.
+3. Como candidato, quero que "PostgreSQL" cubra "Postgres".
 4. Como candidato, quero ver se falta o requisito ou só a evidência, para saber se ajusto a redação ou admito a lacuna.
 5. Como candidato, quero que o currículo saia no idioma da vaga sem trocar o seletor.
 6. Como candidato, quero que requisitos mal extraídos sejam sinalizados, para não confiar numa nota 100.
@@ -78,7 +78,7 @@ Requisitos funcionais:
 11. Requisitos implícitos e ambíguos são tratados à parte.
 12. A comparação deve casar a tecnologia como palavra inteira, nunca como parte de outra palavra.
 13. O sistema deve reconhecer sinônimos e variações de nome de uma mesma tecnologia. Quando a vaga pede uma versão ("Java 11 ou superior", "Spring Framework 5"), a tecnologia sem versão no currículo conta como cobertura parcial, não como ausente; versão igual ou maior satisfaz "ou superior"; versão exata diferente (Java 25 pedido, Java 21 no currículo) também é parcial.
-14. O sistema deve classificar cada requisito como: coberto com evidência de uso, apenas citado, adjacente (por exemplo, Clean Architecture para DDD, ou MySQL e PostgreSQL para "banco relacional") ou ausente. A evidência é comparada com a profundidade exigida: "noções" é coberta por tecnologia apenas citada. "Ensino superior" é coberto por tecnólogo; "bacharelado" fica parcial.
+14. O sistema deve classificar cada requisito como: coberto com evidência de uso, apenas citado, adjacente (por exemplo, Clean Architecture para DDD, ou MySQL e PostgreSQL para "banco relacional") ou ausente. A evidência é comparada com a profundidade exigida: "noções" é coberta por tecnologia apenas citada. Requisitos com nome usam regras determinísticas; requisitos descritivos usam busca por significado, com resultado coberto, incerto ("confirmar") ou ausente, sempre citando o trecho do currículo; sem trecho, não há cobertura. Mais evidência nunca reduz a nota. "Ensino superior" é coberto por tecnólogo; "bacharelado" fica parcial.
 15. O sistema deve comparar anos e nível exigidos com o currículo, sinalizando a diferença; anos abaixo do exigido dão cobertura parcial, e os anos contam cargos de desenvolvimento, em qualquer linguagem do grupo pedido. Quando a vaga pede só um nível ("pleno", "sênior"), o sistema calcula os anos na tecnologia pelas datas do currículo e os exibe junto do nível; a equivalência entre nível e anos será calibrada com a base.
 16. Sem requisitos extraídos, o sistema deve sinalizar "análise inconclusiva" em vez de nota 100.
 17. O resultado deve listar os ausentes separados por importância.
@@ -110,8 +110,8 @@ Requisitos funcionais:
 
 27. O estudo deve avaliar o Jev para classificar a importância de um requisito, estimar a senioridade, estimar a evidência no currículo e pontuar sinais de alerta. Anos de experiência ficam fora do Jev.
 28. O estudo deve comparar o Jev com o GPT na base: concordância, consistência, latência e custo.
-29. O estudo registra o resultado (viável, com ressalvas ou inviável) por caso de uso.
-30. O Jev só entra onde o estudo mostrar ganho mensurável.
+29. O estudo registra o resultado por caso de uso.
+30. O Jev só entra onde houver ganho mensurável.
 
 ### 6. Uso na geração do currículo adaptado
 
@@ -124,7 +124,7 @@ Requisitos funcionais:
 Requisitos funcionais:
 
 32. Deve existir uma base de vagas reais anotadas à mão (requisitos, importância, senioridade) para medir o acerto antes e depois. A meta inicial é de 10 vagas, enviadas pelo autor em sequência, cada uma anotada de forma independente pelo autor e pelo assistente, com divergências decididas pelo autor.
-33. A base deve ter vagas variadas: senioridades, com e sem indicação de importância, em português e em inglês.
+33. A base deve ter vagas variadas: senioridades, com e sem indicação de importância, português e inglês.
 34. A base deve ser versionada no repositório, com dados pessoais removidos.
 
 ## Experiência do Usuário
@@ -132,7 +132,6 @@ Requisitos funcionais:
 - O resultado do ATS/match agrupa os requisitos por importância e por situação (coberto com evidência, citado, adjacente, ausente).
 - A nota vem com a explicação; cada ausência mostra se é eliminatória.
 - Análise inconclusiva aparece sem nota.
-- O score é informativo, não garantia.
 - A primeira entrega cobre API e backend, mais o idioma padrão do seletor.
 
 ## Restrições Técnicas de Alto Nível
@@ -140,13 +139,13 @@ Requisitos funcionais:
 - Manter a separação entre domínio, aplicação e adapters.
 - Preservar os contratos da API ou versioná-los.
 - Vagas e currículos contêm dados pessoais enviados a provedores externos de IA. Nome, e-mail, telefone e links pessoais devem ser removidos do currículo antes do envio. A base de referência não pode conter dados pessoais.
-- Jev (`jev-1.14.0`): 64 mil tokens por requisição, 32 mil por pergunta; contagem, aritmética e datas ficam no código; enviar só o trecho relevante do currículo.
+- Jev (`jev-1.14.0`): 64 mil tokens por requisição, 32 mil por pergunta; contagem, aritmética e datas ficam no código.
 - O Jev só entra onde o estudo de viabilidade aprovar. O fluxo atual não pode depender dele para funcionar.
 
 ## Fora de Escopo
 
 - Alteração da interface (frontend e Streamlit), exceto o idioma padrão do seletor.
-- Idiomas além de português e inglês.
+- Outros idiomas.
 - Aviso de candidato acima do nível da vaga.
 - Localização, salário e benefícios.
 - Bloquear candidatura pela nota.

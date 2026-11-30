@@ -4,6 +4,8 @@ Anexo ao `prd-job-0048.md`. Vaga em português. Currículo-base em inglês. O te
 
 **Status da anotação:** feita pelo assistente e aceita pelo autor, que delegou as decisões. Não houve anotação independente do autor, então este caso não entra no cálculo de concordância.
 
+**Revisão (após o caso 004):** pela regra "a seção declarada prevalece sobre o tipo do requisito", os itens da seção "O que desejamos?" que estavam como esperado passaram para obrigatório, com aprovação do autor. Os itens de "Diferenciais" não mudam.
+
 ## 1. Dados objetivos do anúncio
 
 | Item | Valor |
@@ -22,14 +24,14 @@ Anexo ao `prd-job-0048.md`. Vaga em português. Currículo-base em inglês. O te
 | Banco relacional (PostgreSQL, Oracle ou MySQL) e ORM (JPA/Hibernate) | Obrigatório | Grupo "ou"; a linha mistura dois requisitos |
 | Testes unitários | Obrigatório | |
 | Git | Obrigatório | |
-| Clean Code e Design Patterns | Esperado | Práticas de engenharia, como na vaga 002 |
-| Ferramentas de IA no desenvolvimento (Claude Code, Codex ou similares) | Esperado | Grupo "ou" aberto ("ou similares") |
+| Clean Code e Design Patterns | Obrigatório | Revisado: estava como esperado; a seção "O que desejamos?" prevalece sobre o tipo do item |
+| Ferramentas de IA no desenvolvimento (Claude Code, Codex ou similares) | Obrigatório | Revisado: estava como esperado. Grupo "ou" aberto ("ou similares") |
 | Contato prático com LLMs (chamada de API, tool calling) | Obrigatório, barra baixa | "Mesmo em projetos pessoais" muda o nível exigido, não a importância |
 | Framework de agentes (Spring AI, LangChain, OpenAI Agents SDK ou similares) | Obrigatório, barra baixa | Pede "conhecimento"; grupo "ou" aberto |
 | MCP e avaliação da qualidade das respostas | Esperado | Aparecem em Responsabilidades e em Diferenciais; a repetição pesa mais que o rótulo |
 | Produção com agentes, engenharia de contexto e RAG, observabilidade de agentes | Desejável | Diferenciais explícitos |
 | NoSQL (Redis, MongoDB) e containers (Docker, Compose, Kubernetes) | Desejável | Diferenciais explícitos |
-| Comunicação e times multidisciplinares | Baixo peso | Soft skill |
+| Comunicação e times multidisciplinares | Obrigatório | Revisado: estava como baixo peso. Soft skill dentro da seção de requisitos; fora da nota, como alerta |
 | Parágrafo da empresa | Contexto | |
 
 Sinais de alerta (leves): texto promocional com emojis, "ambiente dinâmico e entregas rápidas", escopo amplo de responsabilidades.

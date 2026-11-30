@@ -143,7 +143,7 @@ Requisitos funcionais:
 - Idiomas além de português e inglês.
 - Dados externos de mercado, como salário médio.
 - Bloquear candidatura ou adaptação pela nota.
-- Verificar o currículo em fontes externas ou reescrevê-lo automaticamente.
+- Verificar ou reescrever o currículo automaticamente.
 - Redesenhar a extração por link (JOB-0047) ou a descoberta de vagas (JOB-0007).
 
 ## Premissas adotadas
@@ -154,7 +154,7 @@ Requisitos funcionais:
 
 ## Questões em Aberto
 
-1. Quais são os requisitos de retenção e exclusão de dados enviados à OpenAI e à TypeSafe? A documentação técnica do Jev não informa; consultar as políticas de privacidade.
+1. Qual é a retenção e a exclusão de dados enviados à OpenAI e à TypeSafe? A documentação do Jev não informa; consultar as políticas de privacidade.
 2. Qual é a lista final de sinais de alerta? Será definida ao anotar as primeiras vagas da base.
 
 ## Referências

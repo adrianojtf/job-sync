@@ -125,3 +125,23 @@ class TestAplicarElucidacaoNoPerfil:
             )
 
         assert repositorio.buscar_por_perfil("adriano").experiencias[1].skills == ("Java",)
+
+
+class TestTecnologiasGerais:
+    def test_skill_nova_tambem_entra_nas_tecnologias_gerais_do_perfil(self, repositorio):
+        perfil = _executar(repositorio, ItemParaOPerfil(DestinoDoConteudo.SKILL, "Kafka"))
+
+        assert perfil.tecnologias == ("Java", "Kafka")
+        assert repositorio.buscar_por_perfil("adriano").tecnologias == ("Java", "Kafka")
+
+    def test_sem_skill_nova_as_tecnologias_nao_mudam(self, repositorio):
+        perfil = _executar(repositorio, ItemParaOPerfil(DestinoDoConteudo.RESPONSABILIDADE, "Usei Kafka."))
+
+        assert perfil.tecnologias == ("Java",)
+
+    def test_com_a_gravacao_desligada_as_tecnologias_nao_mudam(self, repositorio):
+        repositorio.salvar(_perfil(gravar_elucidacoes_no_perfil=False))
+
+        _executar(repositorio, ItemParaOPerfil(DestinoDoConteudo.SKILL, "Kafka"))
+
+        assert repositorio.buscar_por_perfil("adriano").tecnologias == ("Java",)

@@ -10,7 +10,7 @@
 - [ ] 6.0 Front: cliente de API, tipos, regra pura de aplicação e indice-no-perfil
 - [ ] 7.0 Front: botão "+" no PainelAts e AdicionarSkillModal
 - [ ] 8.0 E2E: dublê da nova porta, fluxo completo, lacuna real e acessibilidade
-- [ ] 9.0 Corrigir a gravação das tecnologias gerais em AplicarElucidacaoNoPerfil (JOB-0049)
+- [x] 9.0 Corrigir a gravação das tecnologias gerais em AplicarElucidacaoNoPerfil (JOB-0049)
 
 ## Dependências
 

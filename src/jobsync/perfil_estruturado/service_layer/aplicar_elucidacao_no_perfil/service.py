@@ -2,7 +2,7 @@
 
 Só grava quando o perfil tem `gravar_elucidacoes_no_perfil` ligado; desligado, devolve o perfil sem
 mudança. Os itens são aplicados em memória e o perfil é salvo uma única vez, então um item inválido
-não deixa gravação parcial.
+não deixa gravação parcial. As skills novas das experiências também entram nas tecnologias gerais.
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ class AplicarElucidacaoNoPerfil:
         atualizado = perfil
         for item in input_dto.itens:
             atualizado = self._aplicar(atualizado, input_dto.experiencia_indice, item)
-        return self._repositorio.salvar(atualizado)
+        return self._repositorio.salvar(atualizado.com_tecnologias_das_experiencias())
 
     @staticmethod
     def _aplicar(perfil: PerfilEstruturado, indice: int, item: ItemParaOPerfil) -> PerfilEstruturado:

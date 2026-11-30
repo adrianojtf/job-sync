@@ -15,9 +15,9 @@ O caso de uso da JOB-0049 adiciona a skill à experiência do perfil, mas não a
 
 ## Subtarefas
 
-- [ ] 9.1 Escrever o teste que falha: skill gravada e ausente das tecnologias gerais (red).
-- [ ] 9.2 Corrigir o caso de uso (green).
-- [ ] 9.3 Rodar os testes de `perfil_estruturado` e de API.
+- [x] 9.1 Escrever o teste que falha: skill gravada e ausente das tecnologias gerais (red).
+- [x] 9.2 Corrigir o caso de uso (green).
+- [x] 9.3 Rodar os testes de `perfil_estruturado` e de API.
 
 ## Detalhes de Implementação
 
@@ -33,8 +33,8 @@ Complexidade: low. Dependências: nenhuma.
 
 ## Testes da Tarefa
 
-- [ ] Teste de `AplicarElucidacaoNoPerfil` com as tecnologias gerais.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Teste de `AplicarElucidacaoNoPerfil` com as tecnologias gerais.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

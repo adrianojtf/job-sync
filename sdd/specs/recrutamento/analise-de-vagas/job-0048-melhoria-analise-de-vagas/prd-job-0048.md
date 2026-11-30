@@ -10,7 +10,7 @@
 
 O candidato usa a análise de vaga para decidir se vale a pena se candidatar e o que mudar no currículo. Hoje essa análise não reflete como o mercado avalia: todo requisito pesa igual, a comparação é por texto literal e a nota não distingue o eliminatório do diferencial.
 
-Este PRD reestrutura as três análises (extração de requisitos, avaliação do anúncio e ATS/match) em torno de requisitos com importância, nível exigido e evidência no currículo. O foco principal é a análise 3 (ATS/match). O PRD também avalia o uso do Jev (TypeSafe AI).
+Este PRD reestrutura as três análises (extração de requisitos, anúncio e ATS/match) em torno de requisitos com importância, nível exigido e evidência no currículo, com foco no ATS/match. Também avalia o uso do Jev (TypeSafe AI).
 
 ## Diagnóstico: pontos de falha identificados no código
 
@@ -32,10 +32,10 @@ Os itens vêm da leitura do código. F1 a F5 e F7 foram confirmados no caso 001 
 ## Objetivos
 
 - Representar a importância de cada requisito em quatro níveis: obrigatório, esperado, desejável e contexto. A importância é inferida do texto (seção, repetição, tom) e nunca depende só de palavras como "obrigatório".
-- Calcular o ATS/match ponderando por peso, por nível exigido e por evidência no currículo.
+- Calcular o ATS/match por importância, nível exigido e evidência no currículo.
 - Eliminar os falsos positivos e negativos de F3, F4 e F10.
 - Decidir com dados se o Jev entra nas análises, e em quais.
-- Criar uma base de vagas de referência anotadas à mão para medir a qualidade das análises.
+- Criar uma base de vagas anotadas à mão para medir a qualidade das análises.
 
 Metas a confirmar na Tech Spec:
 
@@ -46,11 +46,11 @@ Metas a confirmar na Tech Spec:
 ## Histórias de Usuário
 
 1. Como candidato, quero saber o que é obrigatório e o que é desejável na vaga, para priorizar o que ajustar.
-2. Como candidato, quero que a nota pese mais os requisitos obrigatórios, para refletir minha chance real de passar na triagem.
+2. Como candidato, quero que a nota pese mais os obrigatórios, para refletir minha chance real na triagem.
 3. Como candidato, quero que "PostgreSQL" no meu currículo cubra "Postgres" na vaga, para não receber alertas falsos.
 4. Como candidato, quero ver se faltou o requisito ou se ele aparece sem evidência de uso, para saber se preciso ajustar a redação ou admitir uma lacuna.
 5. Como candidato, quero que o currículo saia no idioma da vaga sem eu precisar trocar o seletor, para não gerar um currículo em português para uma vaga em inglês.
-6. Como candidato, quero que uma vaga com requisitos mal extraídos seja sinalizada, para não confiar em uma nota 100 sem base.
+6. Como candidato, quero que requisitos mal extraídos sejam sinalizados, para não confiar em uma nota 100 sem base.
 
 ## Funcionalidades Principais
 
@@ -64,7 +64,7 @@ Requisitos funcionais:
 2. O sistema deve extrair anos e nível pedidos, quando citados.
 3. Cada requisito deve apontar o trecho do anúncio que o originou.
 4. A importância deve considerar seção, repetição e tom, e não só rótulos explícitos (um item em Responsabilidades e em Diferenciais pesa mais que o rótulo). Quando houver baixa confiança, o sistema deve marcar "importância incerta" e aplicar um peso padrão documentado.
-5. O sistema deve extrair a senioridade (júnior, pleno, sênior) quando houver sinal.
+5. O sistema deve extrair a senioridade quando houver sinal.
 6. O sistema deve ampliar as categorias: banco de dados, idioma, formação, certificação e soft skill.
 7. O sistema não deve inventar requisitos que não estejam no texto.
 8. O sistema deve sinalizar exigência desproporcional (por exemplo, "track record em hypergrowth com milhões de usuários" como requisito obrigatório).
@@ -77,14 +77,14 @@ Requisitos funcionais:
 10. A nota deve seguir barreira mais ranking: requisito obrigatório ausente ou parcial rebaixa a faixa da nota; esperados e desejáveis somam dentro da faixa. Os pesos serão calibrados com a base de referência.
 11. Requisitos implícitos e ambíguos devem ser tratados à parte dos explícitos, com regra documentada.
 12. A comparação deve casar a tecnologia como palavra inteira, nunca como parte de outra palavra.
-13. O sistema deve reconhecer sinônimos e variações de nome de uma mesma tecnologia.
+13. O sistema deve reconhecer sinônimos e variações de nome de uma mesma tecnologia. Quando a vaga pede uma versão ("Java 11 ou superior", "Spring Framework 5"), a tecnologia sem versão no currículo conta como cobertura parcial, não como ausente; versão igual ou maior satisfaz "ou superior".
 14. O sistema deve classificar cada requisito como: coberto com evidência de uso, apenas citado, adjacente (por exemplo, Clean Architecture para DDD) ou ausente.
 15. O sistema deve comparar anos e nível exigidos com o currículo, sinalizando a diferença.
-16. Quando a extração não encontrar requisitos, o sistema deve sinalizar "análise inconclusiva" em vez de nota 100.
-17. O resultado deve listar separadamente os obrigatórios ausentes, os desejáveis ausentes e os diferenciais ausentes.
+16. Sem requisitos extraídos, o sistema deve sinalizar "análise inconclusiva" em vez de nota 100.
+17. O resultado deve listar os ausentes separados por importância.
 18. A nota deve vir com a explicação dos fatores que a compõem.
 19. A nota deve considerar skills, cargo, formação, certificações e anos de experiência (os filtros mais usados por recrutadores, segundo a Jobscan). Idioma e soft skills devem aparecer como alertas separados, fora da nota.
-20. O resultado deve indicar, por requisito, se o ajuste é de redação (citado ou adjacente) ou lacuna real, sem sugerir experiência que o candidato não tem. O uso principal é orientar a adaptação do currículo.
+20. O resultado deve indicar, por requisito, se o ajuste é de redação (citado ou adjacente) ou lacuna real, sem sugerir experiência que o candidato não tem. Na adaptação, a versão pedida só entra no currículo se o candidato confirmar que a usou.
 
 ### 3. Idioma e alternativas
 
@@ -124,7 +124,7 @@ Requisitos funcionais:
 ## Experiência do Usuário
 
 - O resultado do ATS/match agrupa os requisitos por importância e por situação (coberto com evidência, citado, adjacente, ausente).
-- A nota geral vem acompanhada da explicação. Cada ausência mostra se é eliminatória.
+- A nota vem com a explicação; cada ausência mostra se é eliminatória.
 - Análise inconclusiva aparece com mensagem clara, sem nota.
 - O score é informativo, não garantia de aprovação.
 - A primeira entrega cobre API e backend, mais o idioma padrão do seletor.
@@ -132,7 +132,7 @@ Requisitos funcionais:
 ## Restrições Técnicas de Alto Nível
 
 - Manter a separação entre domínio, aplicação e adapters.
-- Preservar os contratos atuais da API, ou versionar a mudança.
+- Preservar os contratos da API, ou versionar a mudança.
 - Vagas e currículos contêm dados pessoais enviados a provedores externos de IA. Nome, e-mail, telefone e links pessoais devem ser removidos do currículo antes do envio. A base de referência não pode conter dados pessoais.
 - Limites do Jev (documentação oficial, `jev-1.14.0`): 64 mil tokens por requisição e 32 mil por pergunta; contagem, aritmética e comparação de datas ficam no código; enviar só o trecho relevante do currículo por pergunta.
 - O Jev só entra onde o estudo de viabilidade aprovar. O fluxo atual não pode depender dele para funcionar.

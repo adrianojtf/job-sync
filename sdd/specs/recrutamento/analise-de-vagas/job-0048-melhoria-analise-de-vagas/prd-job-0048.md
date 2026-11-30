@@ -39,7 +39,7 @@ Os itens vêm da leitura do código. F1 a F5 e F7 foram confirmados no caso 001 
 
 Metas a confirmar na Tech Spec:
 
-- Concordância de, no mínimo, 85% com a anotação manual de importância na base.
+- Concordância de, no mínimo, 85% com a anotação manual na base.
 - Zero falsos positivos por palavra contida em outra e zero falsos negativos por sinônimo ou versão no caso 001 ("JavaScript", "RESTful APIs", "Java 25").
 - No caso 001, a análise deve apontar a formação (tecnólogo contra bacharelado) como obrigatório parcial e TDD como ausente.
 
@@ -50,7 +50,7 @@ Metas a confirmar na Tech Spec:
 3. Como candidato, quero que "PostgreSQL" no meu currículo cubra "Postgres" na vaga, para não receber alertas falsos.
 4. Como candidato, quero ver se falta o requisito ou só a evidência de uso, para saber se ajusto a redação ou admito a lacuna.
 5. Como candidato, quero que o currículo saia no idioma da vaga sem trocar o seletor.
-6. Como candidato, quero que requisitos mal extraídos sejam sinalizados, para não confiar em uma nota 100 sem base.
+6. Como candidato, quero que requisitos mal extraídos sejam sinalizados, para não confiar numa nota 100.
 
 ## Funcionalidades Principais
 
@@ -60,10 +60,10 @@ Cada requisito extraído passa a informar importância, anos ou nível pedidos (
 
 Requisitos funcionais:
 
-1. O sistema deve classificar cada requisito em um destes níveis: obrigatório (eliminatório), esperado (parte da stack ou da prática da equipe, sem ser exigido), desejável ou contexto.
+1. O sistema deve classificar cada requisito em: obrigatório (eliminatório), esperado (stack ou prática da equipe, sem ser exigido), desejável ou contexto.
 2. O sistema deve extrair anos e nível pedidos, quando citados.
 3. Cada requisito deve apontar o trecho do anúncio que o originou.
-4. A importância deve considerar seção, repetição e tom, e não só rótulos explícitos (um item em Responsabilidades e em Diferenciais pesa mais que o rótulo). Quando houver baixa confiança, o sistema deve marcar "importância incerta" e aplicar um peso padrão documentado.
+4. Quando o anúncio separa seções (por exemplo Requirements e Preferred), a seção prevalece sobre o tipo do requisito; sem separação, valem o tipo do item, a repetição e o tom (um item em Responsabilidades e em Diferenciais pesa mais que o rótulo). Quando houver baixa confiança, o sistema deve marcar "importância incerta" e aplicar um peso padrão documentado.
 5. O sistema deve extrair a senioridade quando houver sinal.
 6. O sistema deve ampliar as categorias: banco de dados, idioma, formação, certificação e soft skill.
 7. O sistema não deve inventar requisitos que não estejam no texto.
@@ -83,7 +83,7 @@ Requisitos funcionais:
 16. Sem requisitos extraídos, o sistema deve sinalizar "análise inconclusiva" em vez de nota 100.
 17. O resultado deve listar os ausentes separados por importância.
 18. A nota deve vir com a explicação dos fatores que a compõem.
-19. A nota deve considerar skills, cargo, formação, certificações e anos de experiência (os filtros mais usados por recrutadores, segundo a Jobscan). Idioma e soft skills devem aparecer como alertas separados, fora da nota.
+19. A nota deve considerar skills, cargo, formação, certificações e anos de experiência (os filtros mais usados por recrutadores, segundo a Jobscan). Idioma e soft skills aparecem como alertas fora da nota; idioma declarado obrigatório na vaga é barreira. A experiência no setor (por exemplo fintech) é uma barreira de domínio, separada das tecnologias.
 20. O resultado deve indicar, por requisito, se o ajuste é de redação (citado ou adjacente) ou lacuna real, sem sugerir experiência que o candidato não tem. Na adaptação, a versão pedida só entra no currículo se o candidato confirmar que a usou.
 
 ### 3. Idioma e alternativas
@@ -109,7 +109,7 @@ O Jev devolve decisões estruturadas (score ordinal, probabilidades e confiança
 Requisitos funcionais:
 
 27. O estudo deve avaliar o Jev para classificar a importância de um requisito, estimar a senioridade, estimar a evidência no currículo e pontuar sinais de alerta. Anos de experiência ficam fora do Jev.
-28. O estudo deve comparar o Jev com o GPT na base de referência: concordância com a anotação manual, consistência entre execuções, latência e custo.
+28. O estudo deve comparar o Jev com o GPT na base: concordância com a anotação manual, consistência, latência e custo.
 29. O estudo deve registrar o resultado (viável, com ressalvas ou inviável) por caso de uso, com números.
 30. O Jev só deve ser adotado onde o estudo mostrar ganho mensurável.
 
@@ -117,8 +117,8 @@ Requisitos funcionais:
 
 Requisitos funcionais:
 
-31. Deve existir uma base de vagas reais anotadas à mão (requisitos, importância, senioridade) para medir acerto antes e depois das mudanças. A meta inicial é de 10 vagas, enviadas pelo autor em sequência, cada uma anotada de forma independente pelo autor e pelo assistente, com divergências decididas pelo autor.
-32. A base deve ter vagas variadas: diferentes senioridades, com e sem indicação de importância, em português e em inglês. O caso 001 é a primeira entrada.
+31. Deve existir uma base de vagas reais anotadas à mão (requisitos, importância, senioridade) para medir o acerto antes e depois. A meta inicial é de 10 vagas, enviadas pelo autor em sequência, cada uma anotada de forma independente pelo autor e pelo assistente, com divergências decididas pelo autor.
+32. A base deve ter vagas variadas: senioridades, com e sem indicação de importância, em português e em inglês.
 33. A base deve ser versionada no repositório, com dados pessoais removidos.
 
 ## Experiência do Usuário
@@ -132,7 +132,7 @@ Requisitos funcionais:
 ## Restrições Técnicas de Alto Nível
 
 - Manter a separação entre domínio, aplicação e adapters.
-- Preservar os contratos da API, ou versionar a mudança.
+- Preservar os contratos da API ou versionar a mudança.
 - Vagas e currículos contêm dados pessoais enviados a provedores externos de IA. Nome, e-mail, telefone e links pessoais devem ser removidos do currículo antes do envio. A base de referência não pode conter dados pessoais.
 - Limites do Jev (documentação oficial, `jev-1.14.0`): 64 mil tokens por requisição e 32 mil por pergunta; contagem, aritmética e comparação de datas ficam no código; enviar só o trecho relevante do currículo por pergunta.
 - O Jev só entra onde o estudo de viabilidade aprovar. O fluxo atual não pode depender dele para funcionar.

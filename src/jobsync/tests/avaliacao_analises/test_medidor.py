@@ -122,7 +122,7 @@ class TestMedidor:
 
         assert resultado.entra_na_concordancia is False
 
-    def test_aponta_falso_positivo_por_palavra_contida_em_outra(self):
+    def test_palavra_contida_em_outra_nao_gera_mais_falso_positivo(self):
         gabarito = Gabarito(
             caso="901",
             idioma="pt",
@@ -139,7 +139,8 @@ class TestMedidor:
 
         resultado = medidor.medir(gabarito)
 
-        assert resultado.erros.falsos_positivos == ("Java",)
+        assert resultado.erros.falsos_positivos == ()
+        assert resultado.nota_nova == 0
 
 
 class TestGerarRelatorio:

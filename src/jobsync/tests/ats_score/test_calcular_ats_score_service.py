@@ -4,10 +4,13 @@ from jobsync.curriculo import Curriculo, SecaoCurriculo, TipoSecao
 from jobsync.vaga import (
     AnaliseVaga,
     CategoriaRequisitoTecnico,
+    ImportanciaRequisito,
     OrigemRequisitoTecnico,
     RequisitoTecnico,
     TipoRequisitoTecnico,
+    VersaoExigida,
 )
+from jobsync.ats_score.domain.avaliacao_requisito import SituacaoRequisito
 from jobsync.ats_score.domain.calcular_ats_score_service import CalcularAtsScore
 
 
@@ -84,3 +87,128 @@ class TestCalcularAtsScore:
 
         assert resultado.nota == 100
         assert resultado.requisitos_faltantes == ()
+
+    def test_palavra_contida_em_outra_nao_cobre_o_requisito(self):
+        analise = AnaliseVaga(requisitos=(_requisito("Java"),), ambiguidade=(), texto_original="vaga")
+
+        resultado = CalcularAtsScore().executar(_curriculo("JavaScript e TypeScript"), analise)
+
+        assert resultado.nota == 0
+        assert [r.nome for r in resultado.requisitos_faltantes] == ["Java"]
+
+    def test_sinonimo_cobre_o_requisito(self):
+        analise = AnaliseVaga(requisitos=(_requisito("REST APIs"),), ambiguidade=(), texto_original="vaga")
+
+        resultado = CalcularAtsScore().executar(_curriculo("RESTful APIs"), analise)
+
+        assert resultado.nota == 100
+        assert resultado.requisitos_faltantes == ()
+
+    def test_grupo_de_alternativas_pesa_uma_vez_e_um_membro_basta(self):
+        analise = AnaliseVaga(
+            requisitos=(
+                _requisito("Java"),
+                RequisitoTecnico(
+                    "Terraform", CategoriaRequisitoTecnico.FERRAMENTA, TipoRequisitoTecnico.EXPLICITO,
+                    OrigemRequisitoTecnico.DESCRICAO_VAGA, grupo="iac",
+                ),
+                RequisitoTecnico(
+                    "CloudFormation", CategoriaRequisitoTecnico.FERRAMENTA, TipoRequisitoTecnico.EXPLICITO,
+                    OrigemRequisitoTecnico.DESCRICAO_VAGA, grupo="iac",
+                ),
+            ),
+            ambiguidade=(),
+            texto_original="vaga",
+        )
+
+        resultado = CalcularAtsScore().executar(_curriculo("Java, Terraform"), analise)
+
+        assert resultado.nota == 100
+        assert resultado.requisitos_faltantes == ()
+
+    def test_grupo_sem_membro_no_curriculo_conta_como_uma_ausencia_so(self):
+        grupo = dict(grupo="iac")
+        analise = AnaliseVaga(
+            requisitos=(
+                _requisito("Java"),
+                RequisitoTecnico("Terraform", CategoriaRequisitoTecnico.FERRAMENTA, TipoRequisitoTecnico.EXPLICITO, OrigemRequisitoTecnico.DESCRICAO_VAGA, **grupo),
+                RequisitoTecnico("CloudFormation", CategoriaRequisitoTecnico.FERRAMENTA, TipoRequisitoTecnico.EXPLICITO, OrigemRequisitoTecnico.DESCRICAO_VAGA, **grupo),
+            ),
+            ambiguidade=(),
+            texto_original="vaga",
+        )
+
+        resultado = CalcularAtsScore().executar(_curriculo("Java"), analise)
+
+        assert resultado.nota == 50
+
+    def test_experiencia_adjacente_vale_parte_do_requisito(self):
+        analise = AnaliseVaga(requisitos=(_requisito("DDD"),), ambiguidade=(), texto_original="vaga")
+
+        resultado = CalcularAtsScore().executar(_curriculo("Clean Architecture"), analise)
+
+        assert resultado.nota == 70
+        assert resultado.requisitos_faltantes == ()
+
+    def test_versao_nao_especificada_vale_parte_do_requisito(self):
+        requisito = RequisitoTecnico(
+            "java", CategoriaRequisitoTecnico.TECNOLOGIA, TipoRequisitoTecnico.EXPLICITO,
+            OrigemRequisitoTecnico.DESCRICAO_VAGA, versao=VersaoExigida("25"),
+        )
+        analise = AnaliseVaga(requisitos=(requisito,), ambiguidade=(), texto_original="vaga")
+
+        resultado = CalcularAtsScore().executar(_curriculo("Java 21"), analise)
+
+        assert resultado.nota == 50
+        assert resultado.requisitos_faltantes == ()
+
+    def test_idioma_e_soft_skill_ficam_fora_da_nota(self):
+        analise = AnaliseVaga(
+            requisitos=(
+                _requisito("Java"),
+                RequisitoTecnico("ingles", CategoriaRequisitoTecnico.IDIOMA, TipoRequisitoTecnico.EXPLICITO, OrigemRequisitoTecnico.DESCRICAO_VAGA),
+                RequisitoTecnico("comunicacao", CategoriaRequisitoTecnico.SOFT_SKILL, TipoRequisitoTecnico.EXPLICITO, OrigemRequisitoTecnico.DESCRICAO_VAGA),
+            ),
+            ambiguidade=(),
+            texto_original="vaga",
+        )
+
+        resultado = CalcularAtsScore().executar(_curriculo("Java"), analise)
+
+        assert resultado.nota == 100
+        assert resultado.requisitos_faltantes == ()
+
+    def test_requisito_de_contexto_nao_entra_na_nota(self):
+        contexto = RequisitoTecnico(
+            "kafka", CategoriaRequisitoTecnico.TECNOLOGIA, TipoRequisitoTecnico.EXPLICITO,
+            OrigemRequisitoTecnico.DESCRICAO_VAGA, importancia=ImportanciaRequisito.CONTEXTO,
+        )
+        analise = AnaliseVaga(requisitos=(_requisito("Java"), contexto), ambiguidade=(), texto_original="vaga")
+
+        resultado = CalcularAtsScore().executar(_curriculo("Java"), analise)
+
+        assert resultado.nota == 100
+
+    def test_o_resultado_traz_a_situacao_de_cada_requisito(self):
+        analise = AnaliseVaga(
+            requisitos=(_requisito("Java"), _requisito("Kafka")), ambiguidade=(), texto_original="vaga"
+        )
+
+        resultado = CalcularAtsScore().executar(_curriculo("Java"), analise)
+
+        assert [(a.requisito.nome, a.situacao) for a in resultado.avaliacoes] == [
+            ("Java", SituacaoRequisito.APENAS_CITADO),
+            ("Kafka", SituacaoRequisito.AUSENTE),
+        ]
+
+    def test_o_curriculo_inteiro_entra_na_comparacao_nao_so_uma_secao(self):
+        curriculo = Curriculo(
+            nome_completo="Fulano", email="f@e.com", linkedin="",
+            secoes=(
+                SecaoCurriculo(tipo=TipoSecao.TECNOLOGIAS, titulo="Tecnologias", conteudo="Python"),
+                SecaoCurriculo(tipo=TipoSecao.PERFIL, titulo="Perfil", conteudo="Backend com Kafka"),
+            ),
+        )
+        analise = AnaliseVaga(requisitos=(_requisito("Kafka"),), ambiguidade=(), texto_original="vaga")
+
+        assert CalcularAtsScore().executar(curriculo, analise).nota == 100

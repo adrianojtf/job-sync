@@ -15,9 +15,9 @@ Cria o value object `AchadoAts` e os enums `DestinoDoConteudo` e `TipoDeEvidenci
 
 ## Subtarefas
 
-- [ ] 1.1 Escrever `TestAchadoAts` e o teste de `SugestoesAts.achados` (red).
-- [ ] 1.2 Implementar o domínio (green).
-- [ ] 1.3 Refatorar e rodar os testes do contexto `curriculo`.
+- [x] 1.1 Escrever `TestAchadoAts` e o teste de `SugestoesAts.achados` (red).
+- [x] 1.2 Implementar o domínio (green).
+- [x] 1.3 Refatorar e rodar os testes do contexto `curriculo`.
 
 ## Detalhes de Implementação
 
@@ -33,8 +33,8 @@ Complexidade: low. Dependências: nenhuma.
 
 ## Testes da Tarefa
 
-- [ ] Testes de `AchadoAts` e de `SugestoesAts`.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes de `AchadoAts` e de `SugestoesAts`.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

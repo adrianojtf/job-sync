@@ -1,0 +1,85 @@
+{
+  "caso": "002",
+  "idioma": "pt",
+  "status_anotacao": "independente",
+  "senioridade": "SENIOR",
+  "nota_atual": 17,
+  "sinais_de_alerta": [],
+  "requisitos": [
+    {
+      "nome": "React",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "APENAS_CITADO"
+    },
+    {
+      "nome": "Next.js",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "Node.js",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "engenharia de software",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "INCERTO",
+      "grupo": "plataforma-infra-dados"
+    },
+    {
+      "nome": "AWS",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "confirmado": false
+    },
+    {
+      "nome": "Terraform",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "iac"
+    },
+    {
+      "nome": "CloudFormation",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "iac"
+    },
+    {
+      "nome": "Docker",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "APENAS_CITADO",
+      "grupo": "container",
+      "confirmado": false
+    },
+    {
+      "nome": "ECS",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "container",
+      "confirmado": false
+    },
+    {
+      "nome": "CI/CD",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "ADJACENTE",
+      "confirmado": false
+    },
+    {
+      "nome": "observabilidade",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "monitoramento",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    },
+    {
+      "nome": "ferramentas de IA no desenvolvimento",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "confirmado": false
+    }
+  ]
+}

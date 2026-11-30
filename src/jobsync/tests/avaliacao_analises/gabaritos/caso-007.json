@@ -1,0 +1,122 @@
+{
+  "caso": "007",
+  "idioma": "en",
+  "status_anotacao": "independente",
+  "senioridade": "SENIOR",
+  "nota_atual": 27,
+  "sinais_de_alerta": [],
+  "requisitos": [
+    {
+      "nome": "Java",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "PARCIAL",
+      "anos_minimos": 8
+    },
+    {
+      "nome": "Spring Boot",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "COBERTO_COM_EVIDENCIA",
+      "profundidade": "SOLIDO"
+    },
+    {
+      "nome": "SQL",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "COBERTO_COM_EVIDENCIA"
+    },
+    {
+      "nome": "MySQL",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "COBERTO_COM_EVIDENCIA"
+    },
+    {
+      "nome": "NoSQL",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "Kafka",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "mensageria",
+      "profundidade": "SOLIDO"
+    },
+    {
+      "nome": "RabbitMQ",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "APENAS_CITADO",
+      "grupo": "mensageria",
+      "profundidade": "SOLIDO"
+    },
+    {
+      "nome": "microservices",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "APENAS_CITADO",
+      "profundidade": "SOLIDO"
+    },
+    {
+      "nome": "distributed applications",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "APENAS_CITADO",
+      "profundidade": "SOLIDO"
+    },
+    {
+      "nome": "cloud",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "AWS",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "Docker",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "APENAS_CITADO",
+      "grupo": "containers"
+    },
+    {
+      "nome": "Kubernetes",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "containers"
+    },
+    {
+      "nome": "observability",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    },
+    {
+      "nome": "Bachelor's degree",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "PARCIAL",
+      "categoria": "FORMACAO"
+    },
+    {
+      "nome": "Advanced English",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "INCERTO",
+      "categoria": "IDIOMA"
+    },
+    {
+      "nome": "Kotlin",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "Reactor",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "gRPC",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "event-driven architectures",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    }
+  ]
+}

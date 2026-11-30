@@ -63,8 +63,8 @@ def test_ajustador_texto_openai_usa_analise_vaga_estruturada_no_prompt() -> None
     assert secao_ajustada.conteudo == "Conteúdo ajustado"
     assert cliente_fake.prompt_usuario is not None
     prompt_text = cliente_fake.prompt_usuario.lower()
-    assert "requisitos explícitos: python" in prompt_text
-    assert "requisitos implícitos: desenvolvimento web" in prompt_text
+    assert "requisitos explícitos da vaga: python" in prompt_text
+    assert "requisitos implícitos da vaga: desenvolvimento web" in prompt_text
     assert "trechos ambíguos: desejável conhecimento em bancos de dados relacionais" in prompt_text
     assert "não infira frameworks, ferramentas ou habilidades" in prompt_text
 

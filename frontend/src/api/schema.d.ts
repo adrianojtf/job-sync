@@ -658,6 +658,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vagas/deteccoes-de-idioma": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Detectar o idioma de uma vaga
+         * @description Sugere o idioma do currículo (português ou inglês) a partir do início da descrição. Se a detecção não for possível, devolve português com `detectado` falso. A operação não persiste o texto.
+         */
+        post: operations["detectar_idioma_da_vaga_v1_vagas_deteccoes_de_idioma_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vagas/{vaga_id}/analises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obter a análise de uma vaga
+         * @description Devolve a análise guardada junto da vaga. Responde 404 se a vaga ainda não foi analisada.
+         */
+        get: operations["obter_analise_da_vaga_v1_vagas__vaga_id__analises_get"];
+        put?: never;
+        /**
+         * Analisar uma vaga capturada
+         * @description Analisa a descrição da vaga e guarda a análise junto dela. Analisar de novo substitui a análise anterior.
+         */
+        post: operations["analisar_vaga_capturada_v1_vagas__vaga_id__analises_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vagas/{vaga_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Excluir uma vaga capturada
+         * @description Exclui a vaga, a descrição e a análise guardada. A candidatura criada a partir da vaga permanece.
+         */
+        delete: operations["excluir_vaga_capturada_v1_vagas__vaga_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vagas/descobrir": {
         parameters: {
             query?: never;
@@ -1068,6 +1132,23 @@ export interface components {
             alvo: string;
         };
         /**
+         * AlertaAtsResponse
+         * @description Aviso fora da nota: idioma não comprovado, soft skill sem evidência ou anos não calculáveis.
+         */
+        AlertaAtsResponse: {
+            /**
+             * Tipo
+             * @description Tipo do alerta.
+             */
+            tipo: string;
+            /**
+             * Requisito
+             * @description Requisito a que o alerta se refere, quando houver.
+             * @default
+             */
+            requisito?: string;
+        };
+        /**
          * AnalisarAtsRequest
          * @description Payload para análise de aderência ATS de um currículo a uma vaga.
          * @example {
@@ -1099,7 +1180,7 @@ export interface components {
         };
         /**
          * AnalisarAtsResponse
-         * @description Resultado da análise de aderência ATS.
+         * @description Resultado da análise de aderência ATS. Os campos após `requisitos_faltantes` são aditivos.
          */
         AnalisarAtsResponse: {
             /**
@@ -1109,9 +1190,9 @@ export interface components {
             nome_completo: string;
             /**
              * Nota
-             * @description Nota de aderência (0 a 100).
+             * @description Nota de aderência (0 a 100); nula quando a análise é inconclusiva.
              */
-            nota: number;
+            nota?: number | null;
             /**
              * Requisitos Faltantes
              * @description Requisitos técnicos explícitos não cobertos pelo currículo.
@@ -1122,6 +1203,46 @@ export interface components {
              * @description Sugestões de melhoria para aumentar a aderência.
              */
             sugestoes?: string[];
+            /**
+             * Faixa
+             * @description Faixa da nota.
+             */
+            faixa?: ("ALTA" | "MEDIA" | "BAIXA" | "MUITO_BAIXA") | null;
+            /**
+             * Inconclusiva
+             * @description Verdadeiro quando não há requisitos avaliáveis e não há nota.
+             * @default false
+             */
+            inconclusiva?: boolean;
+            /**
+             * Anos Calculados
+             * @description Anos de experiência em desenvolvimento calculados pelas datas do currículo.
+             */
+            anos_calculados?: number | null;
+            /**
+             * Alertas
+             * @description Avisos fora da nota.
+             */
+            alertas?: components["schemas"]["AlertaAtsResponse"][];
+            /**
+             * Avaliacoes
+             * @description Situação de cada requisito avaliado.
+             */
+            avaliacoes?: components["schemas"]["AvaliacaoRequisitoResponse"][];
+        };
+        /**
+         * AnaliseDaVagaResponse
+         * @description Análise guardada junto da vaga.
+         */
+        AnaliseDaVagaResponse: {
+            /** @description Análise da vaga. */
+            analise: components["schemas"]["AnaliseVagaSchema"];
+            /**
+             * Analisada Em
+             * Format: date-time
+             * @description Quando a análise foi feita.
+             */
+            analisada_em: string;
         };
         /**
          * AnaliseVagaSchema
@@ -1130,7 +1251,7 @@ export interface components {
         AnaliseVagaSchema: {
             /**
              * Requisitos
-             * @description Requisitos técnicos da vaga.
+             * @description Requisitos da vaga.
              */
             requisitos: components["schemas"]["RequisitoTecnicoSchema"][];
             /**
@@ -1143,6 +1264,11 @@ export interface components {
              * @description Descrição original da vaga.
              */
             texto_original: string;
+            /**
+             * Senioridade
+             * @description Senioridade da vaga, quando o texto a indica.
+             */
+            senioridade?: ("JUNIOR" | "PLENO" | "SENIOR") | null;
         };
         /**
          * AvaliacaoDescricaoVagaResponse
@@ -1174,7 +1300,7 @@ export interface components {
         AvaliacaoDescricaoVagaResponse: {
             /**
              * Score
-             * @description Média aritmética das quatro dimensões, normalizada de 0 a 100.
+             * @description Score geral de 0 a 100: média ponderada das dimensões e dos sinais de alerta; média simples das quatro dimensões quando não há sinais.
              */
             score: number;
             /** @description Avaliação da presença das informações essenciais da vaga. */
@@ -1185,6 +1311,12 @@ export interface components {
             relevancia: components["schemas"]["ResultadoDimensaoAvaliacaoResponse"];
             /** @description Avaliação da linguagem respeitosa e inclusiva. */
             inclusao: components["schemas"]["ResultadoDimensaoAvaliacaoResponse"];
+            /** @description Sinal de alerta: nota baixa indica exigências desproporcionais ao cargo. */
+            exigencias_proporcionais?: components["schemas"]["ResultadoDimensaoAvaliacaoResponse"] | null;
+            /** @description Sinal de alerta: nota baixa indica descrição genérica, de modelo. */
+            descricao_especifica?: components["schemas"]["ResultadoDimensaoAvaliacaoResponse"] | null;
+            /** @description O que o anúncio informa sobre senioridade, modalidade e tipo de contrato. */
+            informacoes?: components["schemas"]["InformacoesDoAnuncioResponse"] | null;
         };
         /**
          * AvaliacaoExperienciaAdaptadaResponse
@@ -1243,6 +1375,45 @@ export interface components {
             aderencia_vaga: components["schemas"]["ResultadoDimensaoAvaliacaoResponse"];
             /** @description Avaliação da coerência e sustentação das afirmações pelo próprio texto. */
             consistencia_textual: components["schemas"]["ResultadoDimensaoAvaliacaoResponse"];
+        };
+        /**
+         * AvaliacaoRequisitoResponse
+         * @description Situação de um requisito da vaga em relação ao currículo.
+         */
+        AvaliacaoRequisitoResponse: {
+            /**
+             * Nome
+             * @description Nome do requisito.
+             */
+            nome: string;
+            /**
+             * Importancia
+             * @description Importância do requisito para a vaga.
+             * @enum {string}
+             */
+            importancia: "OBRIGATORIO" | "ESPERADO" | "DESEJAVEL" | "CONTEXTO";
+            /**
+             * Situacao
+             * @description Situação do requisito no currículo.
+             * @enum {string}
+             */
+            situacao: "COBERTO_COM_EVIDENCIA" | "APENAS_CITADO" | "ADJACENTE" | "PARCIAL" | "INCERTO" | "AUSENTE";
+            /**
+             * Profundidade Exigida
+             * @description Profundidade de conhecimento exigida pela vaga.
+             */
+            profundidade_exigida?: ("NOCOES" | "BASICO" | "SOLIDO" | "AVANCADO") | null;
+            /**
+             * Trecho De Apoio
+             * @description Trecho do currículo que sustenta a cobertura.
+             */
+            trecho_de_apoio?: string | null;
+            /**
+             * Via Grupo
+             * @description Verdadeiro quando a cobertura veio de outra alternativa do grupo.
+             * @default false
+             */
+            via_grupo?: boolean;
         };
         /**
          * AvaliarDescricaoVagaRequest
@@ -1362,9 +1533,9 @@ export interface components {
             pdf_base64: string;
             /**
              * Nota
-             * @description Nota ATS do currículo adaptado (0 a 100).
+             * @description Nota ATS do currículo adaptado (0 a 100); nula se a análise é inconclusiva.
              */
-            nota: number;
+            nota?: number | null;
             /**
              * Requisitos Faltantes
              * @description Requisitos técnicos não cobertos pelo currículo adaptado.
@@ -2184,6 +2355,20 @@ export interface components {
             total: number;
         };
         /**
+         * DetectarIdiomaRequest
+         * @description Payload para sugerir o idioma do currículo a partir da descrição da vaga.
+         * @example {
+         *       "descricao_vaga": "We are looking for a backend engineer."
+         *     }
+         */
+        DetectarIdiomaRequest: {
+            /**
+             * Descricao Vaga
+             * @description Texto da descrição da vaga. Só o início é analisado.
+             */
+            descricao_vaga: string;
+        };
+        /**
          * ExperienciaAdaptadaSchema
          * @description Experiência adaptada, com conquistas e contexto, no rascunho e nas sugestões de IA.
          *
@@ -2556,6 +2741,33 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * IdiomaDetectadoResponse
+         * @description Idioma sugerido para o currículo. `detectado` é falso quando valeu o padrão (português).
+         * @example {
+         *       "confianca": 0.93,
+         *       "detectado": true,
+         *       "idioma": "en"
+         *     }
+         */
+        IdiomaDetectadoResponse: {
+            /**
+             * Idioma
+             * @description Idioma sugerido para o currículo.
+             * @enum {string}
+             */
+            idioma: "pt" | "en";
+            /**
+             * Confianca
+             * @description Confiança da detecção, de 0 a 1.
+             */
+            confianca: number;
+            /**
+             * Detectado
+             * @description Falso quando a detecção não foi possível e valeu o padrão.
+             */
+            detectado: boolean;
+        };
+        /**
          * IdiomaRequest
          * @description Um idioma e nível de proficiência para criação/edição do perfil.
          */
@@ -2586,6 +2798,31 @@ export interface components {
              * @description Nível de proficiência (BASICO, INTERMEDIARIO, AVANCADO, FLUENTE, NATIVO).
              */
             nivel: string;
+        };
+        /**
+         * InformacaoDoAnuncioResponse
+         * @description Se o anúncio informa um item e com que certeza.
+         */
+        InformacaoDoAnuncioResponse: {
+            /**
+             * Informada
+             * @description Verdadeiro quando o anúncio informa o item.
+             */
+            informada: boolean;
+            /**
+             * Certeza
+             * @description Certeza da resposta, de 0 a 1.
+             */
+            certeza: number;
+        };
+        /**
+         * InformacoesDoAnuncioResponse
+         * @description O que o anúncio informa sobre senioridade, modalidade e tipo de contrato.
+         */
+        InformacoesDoAnuncioResponse: {
+            senioridade: components["schemas"]["InformacaoDoAnuncioResponse"];
+            modalidade: components["schemas"]["InformacaoDoAnuncioResponse"];
+            tipo_de_contrato: components["schemas"]["InformacaoDoAnuncioResponse"];
         };
         /**
          * LacunaResponse
@@ -3114,7 +3351,7 @@ export interface components {
         };
         /**
          * RequisitoTecnicoSchema
-         * @description Requisito técnico extraído de uma vaga.
+         * @description Requisito extraído de uma vaga. Os campos a partir de `importancia` são opcionais.
          */
         RequisitoTecnicoSchema: {
             /**
@@ -3124,10 +3361,10 @@ export interface components {
             nome: string;
             /**
              * Categoria
-             * @description Categoria do requisito técnico.
+             * @description Categoria do requisito.
              * @enum {string}
              */
-            categoria: "TECNOLOGIA" | "FERRAMENTA" | "HABILIDADE" | "METODOLOGIA" | "OUTRA";
+            categoria: "TECNOLOGIA" | "FERRAMENTA" | "HABILIDADE" | "METODOLOGIA" | "OUTRA" | "BANCO_DE_DADOS" | "IDIOMA" | "FORMACAO" | "CERTIFICACAO" | "SOFT_SKILL" | "SETOR";
             /**
              * Tipo
              * @description Natureza do requisito técnico.
@@ -3141,6 +3378,59 @@ export interface components {
              * @enum {string}
              */
             origem?: "DESCRICAO_VAGA" | "INTERPRETACAO" | "DESCONHECIDA";
+            /**
+             * Importancia
+             * @description Importância do requisito para a vaga.
+             * @default ESPERADO
+             * @enum {string}
+             */
+            importancia?: "OBRIGATORIO" | "ESPERADO" | "DESEJAVEL" | "CONTEXTO";
+            /**
+             * Importancia Incerta
+             * @description Verdadeiro quando a importância é o padrão e não foi determinada.
+             * @default true
+             */
+            importancia_incerta?: boolean;
+            /**
+             * Profundidade
+             * @description Profundidade de conhecimento exigida, quando a vaga a indica.
+             */
+            profundidade?: ("NOCOES" | "BASICO" | "SOLIDO" | "AVANCADO") | null;
+            /**
+             * Anos Minimos
+             * @description Anos de experiência pedidos.
+             */
+            anos_minimos?: number | null;
+            /** @description Versão pedida pela vaga. */
+            versao?: components["schemas"]["VersaoExigidaSchema"] | null;
+            /**
+             * Grupo
+             * @description Identifica alternativas: um item do grupo cobre o grupo.
+             */
+            grupo?: string | null;
+            /**
+             * Grupo Aberto
+             * @description Verdadeiro para listas de exemplos ("como X, Y ou similares").
+             * @default false
+             */
+            grupo_aberto?: boolean;
+            /**
+             * Trecho Origem
+             * @description Trecho do anúncio que originou o requisito.
+             */
+            trecho_origem?: string | null;
+            /**
+             * Barreira
+             * @description Verdadeiro para requisito eliminatório declarado (idioma, setor).
+             * @default false
+             */
+            barreira?: boolean;
+            /**
+             * Descritivo
+             * @description Verdadeiro quando o requisito não nomeia tecnologia.
+             * @default false
+             */
+            descritivo?: boolean;
         };
         /**
          * ResultadoDimensaoAvaliacaoResponse
@@ -3479,9 +3769,9 @@ export interface components {
             data_publicacao?: string | null;
             /**
              * Nota
-             * @description Nota de compatibilidade (0 a 100).
+             * @description Nota de compatibilidade (0 a 100); nula quando a análise da vaga é inconclusiva.
              */
-            nota: number;
+            nota?: number | null;
             /**
              * Requisitos Faltantes
              * @description Requisitos técnicos explícitos não cobertos pelo currículo.
@@ -3569,6 +3859,23 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * VersaoExigidaSchema
+         * @description Versão da tecnologia pedida pela vaga.
+         */
+        VersaoExigidaSchema: {
+            /**
+             * Valor
+             * @description Número da versão, por exemplo "11".
+             */
+            valor: string;
+            /**
+             * Ou Superior
+             * @description Verdadeiro quando a vaga aceita versão igual ou maior.
+             * @default false
+             */
+            ou_superior?: boolean;
         };
     };
     responses: never;
@@ -4924,6 +5231,172 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
+    detectar_idioma_da_vaga_v1_vagas_deteccoes_de_idioma_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DetectarIdiomaRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdiomaDetectadoResponse"];
+                };
+            };
+            /** @description Texto da descrição ausente ou inválido. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
+    obter_analise_da_vaga_v1_vagas__vaga_id__analises_get: {
+        parameters: {
+            query: {
+                perfil_identificador: string;
+            };
+            header?: never;
+            path: {
+                vaga_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnaliseDaVagaResponse"];
+                };
+            };
+            /** @description A vaga não existe ou pertence a outro perfil. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analisar_vaga_capturada_v1_vagas__vaga_id__analises_post: {
+        parameters: {
+            query: {
+                perfil_identificador: string;
+            };
+            header?: never;
+            path: {
+                vaga_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnaliseDaVagaResponse"];
+                };
+            };
+            /** @description A vaga não existe ou pertence a outro perfil. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description O analisador de vagas está indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
+    excluir_vaga_capturada_v1_vagas__vaga_id__delete: {
+        parameters: {
+            query: {
+                perfil_identificador: string;
+            };
+            header?: never;
+            path: {
+                vaga_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A vaga não existe ou pertence a outro perfil. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

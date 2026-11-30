@@ -12,6 +12,7 @@ from jobsync.curriculo import Curriculo
 from jobsync.curriculo.domain.gerar_sugestoes_ats_port import GerarSugestoesAtsPort
 from jobsync.vaga import AnaliseVaga, TipoRequisitoTecnico
 from jobsync.shared_kernel.adapters.cliente_openai_client import ClienteOpenAI
+from jobsync.shared_kernel.domain.anonimizador_de_texto import AnonimizadorDeTexto
 
 _PROMPT_SISTEMA = """\
 Você é um especialista em otimização de currículos para sistemas de triagem \
@@ -46,6 +47,10 @@ class GerarSugestoesAtsClient(GerarSugestoesAtsPort):
     def __init__(self, cliente_openai: ClienteOpenAI | None = None) -> None:
         self._cliente_openai = cliente_openai or ClienteOpenAI()
 
+    @staticmethod
+    def _nota_para_prompt(nota: int | None) -> str:
+        return "análise inconclusiva" if nota is None else f"{nota}/100"
+
     def gerar(
         self,
         curriculo: Curriculo,
@@ -57,13 +62,16 @@ class GerarSugestoesAtsClient(GerarSugestoesAtsPort):
                 "Nenhuma mudança necessária: todos os requisitos explícitos da vaga já aparecem no currículo.",
             )
 
-        conteudo_curriculo = "\n\n".join(
-            f"{secao.titulo}:\n{secao.conteudo}" for secao in curriculo.secoes
+        anonimizador = AnonimizadorDeTexto.para_nome(
+            curriculo.nome_completo, curriculo.email, curriculo.linkedin
+        )
+        conteudo_curriculo = anonimizador.anonimizar(
+            "\n\n".join(f"{secao.titulo}:\n{secao.conteudo}" for secao in curriculo.secoes)
         )
         requisitos_faltantes = ", ".join(r.nome for r in resultado_ats.requisitos_faltantes)
 
         prompt_usuario = (
-            f"Nota atual de ATS Score: {resultado_ats.nota}/100\n\n"
+            f"Nota atual de ATS Score: {self._nota_para_prompt(resultado_ats.nota)}\n\n"
             f"Requisitos da vaga não encontrados no currículo: {requisitos_faltantes}\n\n"
             f"Currículo do candidato:\n{conteudo_curriculo}\n\n"
             f"Descrição da vaga:\n{analise_vaga.texto_original}\n\n"

@@ -5,7 +5,18 @@ import { servirDadosBase } from "../../test/fixtures";
 import { API_TESTE, renderizarApp } from "../../test/renderizar-app";
 import { servidorApi } from "../../test/servidor-api";
 
-const VAGAS = [
+interface VagaDeTeste {
+  titulo: string;
+  empresa: string;
+  descricao: string;
+  url: string;
+  fonte: string;
+  data_publicacao: string | null;
+  nota: number | null;
+  requisitos_faltantes: { nome: string }[];
+}
+
+const VAGAS: VagaDeTeste[] = [
   {
     titulo: "Python Developer",
     empresa: "Acme",
@@ -35,6 +46,10 @@ function servirDescoberta(vagas = VAGAS, base?: Parameters<typeof servirDadosBas
     http.post(`${API_TESTE}/v1/vagas/descobrir`, async ({ request }) => {
       corpos.push({ rota: "descobrir", corpo: (await request.json()) as Record<string, unknown> });
       return HttpResponse.json({ items: vagas, total: vagas.length });
+    }),
+    http.post(`${API_TESTE}/v1/vagas/deteccoes-de-idioma`, async ({ request }) => {
+      corpos.push({ rota: "idioma", corpo: (await request.json()) as Record<string, unknown> });
+      return HttpResponse.json({ idioma: "en", confianca: 0.93, detectado: true });
     }),
     http.post(`${API_TESTE}/v1/vagas/descobertas/candidaturas`, async ({ request }) => {
       corpos.push({ rota: "candidatar", corpo: (await request.json()) as Record<string, unknown> });
@@ -89,6 +104,25 @@ describe("DescobrirVagasPage", () => {
       rota: "descobrir",
       corpo: { termo: "python backend", pdf_base64: btoa("%PDF-biblioteca"), dias_maximo: 7 },
     });
+  });
+
+  it("a vaga sem nota (análise inconclusiva) vai para o fim e não mostra número", async () => {
+    servirDescoberta([
+      { ...VAGAS[0]!, nota: null },
+      { ...VAGAS[1]!, nota: 40 },
+    ]);
+    renderizarApp({ caminho: "/descobrir-vagas", perfil: "adriano" });
+
+    await buscar();
+
+    await screen.findByRole("heading", { name: "2 vagas encontradas" });
+    const titulos = screen
+      .getAllByRole("article")
+      .map((artigo) => within(artigo).getByRole("heading").textContent);
+    expect(titulos).toEqual(["Senior Backend Engineer", "Python Developer"]);
+    const semNota = screen.getByRole("article", { name: "Python Developer" });
+    expect(within(semNota).getByText("—")).toBeInTheDocument();
+    expect(within(semNota).getByText("análise inconclusiva")).toBeInTheDocument();
   });
 
   it("exige o termo de busca", async () => {
@@ -172,6 +206,55 @@ describe("DescobrirVagasPage", () => {
       perfil_identificador: "adriano",
     });
     vi.restoreAllMocks();
+  });
+
+  it("sem escolher o idioma, candidata no idioma detectado da descrição da vaga", async () => {
+    const corpos = servirDescoberta();
+    renderizarApp({ caminho: "/descobrir-vagas", perfil: "adriano" });
+    await buscar();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Candidatar em Senior Backend Engineer" }),
+    );
+
+    await within(screen.getByRole("article", { name: "Senior Backend Engineer" })).findByText(
+      /Nota ATS/,
+    );
+    expect(corpos.find((c) => c.rota === "idioma")?.corpo).toEqual({
+      descricao_vaga: "Python, FastAPI e Kafka.",
+    });
+    expect(corpos.find((c) => c.rota === "candidatar")?.corpo.idioma_alvo).toBe("en");
+  });
+
+  it("se a detecção falhar, candidata em português", async () => {
+    const corpos = servirDescoberta();
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/vagas/deteccoes-de-idioma`, () => HttpResponse.error()),
+    );
+    renderizarApp({ caminho: "/descobrir-vagas", perfil: "adriano" });
+    await buscar();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Candidatar em Python Developer" }),
+    );
+
+    await within(screen.getByRole("article", { name: "Python Developer" })).findByText(/Nota ATS/);
+    expect(corpos.find((c) => c.rota === "candidatar")?.corpo.idioma_alvo).toBe("pt");
+  });
+
+  it("com o idioma escolhido, não consulta a detecção", async () => {
+    const corpos = servirDescoberta();
+    renderizarApp({ caminho: "/descobrir-vagas", perfil: "adriano" });
+    await userEvent.selectOptions(await screen.findByLabelText("Idioma da candidatura"), "pt");
+    await buscar();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Candidatar em Python Developer" }),
+    );
+
+    await within(screen.getByRole("article", { name: "Python Developer" })).findByText(/Nota ATS/);
+    expect(corpos.some((c) => c.rota === "idioma")).toBe(false);
+    expect(corpos.find((c) => c.rota === "candidatar")?.corpo.idioma_alvo).toBe("pt");
   });
 
   it("sem currículo mestre, candidata com o PDF de referência", async () => {

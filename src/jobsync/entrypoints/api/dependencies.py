@@ -105,12 +105,18 @@ from jobsync.perfil_estruturado.service_layer.migrar_experiencias_do_perfil impo
 from jobsync.perfil_estruturado.adapters.extrator_perfil_estruturado_client import ExtratorPerfilEstruturadoClient
 from jobsync.perfil_estruturado.service_layer.salvar_perfil_estruturado.service import SalvarPerfilEstruturado
 from jobsync.perfil_estruturado.service_layer.verificar_conquistas_parecidas import VerificarConquistasParecidas
+from jobsync.ats_score.adapters import AvaliadorDeEvidenciaJevClient
 from jobsync.vaga.adapters.job_description_analyzer_client import (
     JobDescriptionAnalyzerClient,
 )
 from jobsync.vaga.adapters.avaliador_descricao_vaga_jev_client import (
     AvaliadorDescricaoVagaJevClient,
 )
+from jobsync.vaga.adapters.classificador_de_importancia_jev_client import (
+    ClassificadorDeImportanciaJevClient,
+)
+from jobsync.vaga.adapters.detector_de_idioma_jev_client import DetectorDeIdiomaJevClient
+from jobsync.vaga.service_layer.detectar_idioma_da_vaga import DetectarIdiomaDaVaga
 from jobsync.vaga.adapters.extrator_dados_vaga_ia_client import ExtratorDadosVagaIaClient
 from jobsync.vaga.adapters.leitor_vaga_generico_client import LeitorVagaGenericoClient
 from jobsync.vaga.adapters.leitor_vaga_linkedin_client import LeitorVagaLinkedInClient
@@ -125,7 +131,11 @@ from jobsync.shared_kernel.adapters.cliente_http_seguro import ClienteHttpSeguro
 from jobsync.shared_kernel.adapters.cliente_jev_client import ClienteJev
 from jobsync.token_captura.domain.token_captura_repository import TokenCapturaRepository
 from jobsync.token_captura.service_layer.criar_token_captura import CriarTokenCaptura
+from jobsync.vaga.adapters.vaga_repository_impl import VagaRepositoryImpl
+from jobsync.vaga.service_layer.analisar_vaga_capturada import AnalisarVagaCapturada
 from jobsync.vaga.service_layer.capturar_vaga import CapturarVaga
+from jobsync.vaga.service_layer.excluir_vaga_capturada import ExcluirVagaCapturada
+from jobsync.vaga.service_layer.obter_analise_da_vaga import ObterAnaliseDaVaga
 from jobsync.vaga.service_layer.extrair_dados_vaga import ExtrairDadosVaga
 from jobsync.vaga.service_layer.avaliar_descricao_vaga import AvaliarDescricaoVaga
 from jobsync.vaga.service_layer.listar_vagas_capturadas import ListarVagasCapturadas
@@ -252,12 +262,30 @@ def _obter_avaliadores_jev():
     )
 
 
+def _obter_calcular_ats_score() -> CalcularAtsScore:
+    """Cálculo do ATS; o Jev avalia a evidência por significado quando está configurado."""
+    try:
+        avaliador = AvaliadorDeEvidenciaJevClient(cliente_jev=ClienteJev())
+    except (RuntimeError, ValueError):
+        avaliador = None
+    return CalcularAtsScore(avaliador_de_evidencia=avaliador)
+
+
+def _obter_analisador_de_vaga() -> JobDescriptionAnalyzerClient:
+    """Analisador de vaga; o Jev classifica a importância dos requisitos quando está configurado."""
+    try:
+        classificador = ClassificadorDeImportanciaJevClient(cliente_jev=ClienteJev())
+    except (RuntimeError, ValueError):
+        classificador = None
+    return JobDescriptionAnalyzerClient(classificador=classificador)
+
+
 def obter_service_adaptar_curriculo() -> AdaptarCurriculoParaVaga:
     """Monta o caso de uso de adaptação de currículo com adapters concretos."""
     avaliador_vaga, avaliador_experiencia = _obter_avaliadores_jev()
     return AdaptarCurriculoParaVaga(
         extrator=ExtratorCurriculoClient(),
-        analisador_vaga=JobDescriptionAnalyzerClient(),
+        analisador_vaga=_obter_analisador_de_vaga(),
         ajustador_texto=AjustadorTextoClient(),
         avaliador_descricao_vaga=avaliador_vaga,
         ajustador_experiencia=AjustadorExperienciaOpenAIClient(),
@@ -338,8 +366,8 @@ def obter_service_analisar_ats_vaga() -> AnalisarAtsVaga:
     """Monta o caso de uso de análise ATS com adapters concretos."""
     return AnalisarAtsVaga(
         extrator=ExtratorCurriculoClient(),
-        analisador_vaga=JobDescriptionAnalyzerClient(),
-        calcular_ats_score=CalcularAtsScore(),
+        analisador_vaga=_obter_analisador_de_vaga(),
+        calcular_ats_score=_obter_calcular_ats_score(),
         gerador_sugestoes=GerarSugestoesAtsClient(),
     )
 
@@ -358,6 +386,20 @@ def obter_service_avaliar_descricao_vaga() -> AvaliarDescricaoVaga:
 
 ServiceAvaliarDescricaoVagaDep = Annotated[
     AvaliarDescricaoVaga, Depends(obter_service_avaliar_descricao_vaga)
+]
+
+
+def obter_service_detectar_idioma_da_vaga() -> DetectarIdiomaDaVaga:
+    """Monta o caso de uso de detecção de idioma; sem o Jev configurado, valerá o idioma padrão."""
+    try:
+        detector = DetectorDeIdiomaJevClient(cliente_jev=ClienteJev())
+    except (RuntimeError, ValueError):
+        detector = None
+    return DetectarIdiomaDaVaga(detector=detector)
+
+
+ServiceDetectarIdiomaDaVagaDep = Annotated[
+    DetectarIdiomaDaVaga, Depends(obter_service_detectar_idioma_da_vaga)
 ]
 
 
@@ -380,6 +422,39 @@ def obter_service_capturar_vaga(
 
 
 ServiceCapturarVagaDep = Annotated[CapturarVaga, Depends(obter_service_capturar_vaga)]
+
+
+def obter_service_analisar_vaga_capturada(
+    repositorio: Annotated[VagaRepositoryImpl, Depends(obter_repositorio_vaga)],
+) -> AnalisarVagaCapturada:
+    return AnalisarVagaCapturada(repositorio=repositorio, analisador=_obter_analisador_de_vaga())
+
+
+ServiceAnalisarVagaCapturadaDep = Annotated[
+    AnalisarVagaCapturada, Depends(obter_service_analisar_vaga_capturada)
+]
+
+
+def obter_service_obter_analise_da_vaga(
+    repositorio: Annotated[VagaRepositoryImpl, Depends(obter_repositorio_vaga)],
+) -> ObterAnaliseDaVaga:
+    return ObterAnaliseDaVaga(repositorio=repositorio)
+
+
+ServiceObterAnaliseDaVagaDep = Annotated[
+    ObterAnaliseDaVaga, Depends(obter_service_obter_analise_da_vaga)
+]
+
+
+def obter_service_excluir_vaga_capturada(
+    repositorio: Annotated[VagaRepositoryImpl, Depends(obter_repositorio_vaga)],
+) -> ExcluirVagaCapturada:
+    return ExcluirVagaCapturada(repositorio=repositorio)
+
+
+ServiceExcluirVagaCapturadaDep = Annotated[
+    ExcluirVagaCapturada, Depends(obter_service_excluir_vaga_capturada)
+]
 
 
 @lru_cache(maxsize=1)
@@ -459,9 +534,9 @@ def obter_service_descobrir_vagas_com_match() -> DescobrirVagasComMatch:
     """Monta o caso de uso de descoberta de vagas externas com match."""
     return DescobrirVagasComMatch(
         buscadores=_obter_buscadores_vagas_externo(),
-        analisador_vaga=JobDescriptionAnalyzerClient(),
+        analisador_vaga=_obter_analisador_de_vaga(),
         extrator_curriculo=ExtratorCurriculoClient(),
-        calcular_score=CalcularAtsScore(),
+        calcular_score=_obter_calcular_ats_score(),
     )
 
 
@@ -474,10 +549,10 @@ def obter_service_candidatar_na_vaga_externa() -> CandidatarNaVagaExterna:
     """Monta o caso de uso de candidatura em um clique a uma vaga externa."""
     return CandidatarNaVagaExterna(
         extrator=ExtratorCurriculoClient(),
-        analisador_vaga=JobDescriptionAnalyzerClient(),
+        analisador_vaga=_obter_analisador_de_vaga(),
         ajustador_texto=AjustadorTextoClient(),
         gerador_pdf=GeradorPdfClient(),
-        calcular_ats_score=CalcularAtsScore(),
+        calcular_ats_score=_obter_calcular_ats_score(),
         gerador_carta=GerarCartaApresentacaoClient(),
     )
 

@@ -14,7 +14,7 @@ from jobsync.curriculo.adapters.prompt_refino import bloco_refino
 from jobsync.curriculo.domain.experiencia_adaptada import ExperienciaAdaptada
 from jobsync.curriculo.domain.refino import PedidoRefino
 from jobsync.shared_kernel.adapters.cliente_openai_client import ClienteOpenAI
-from jobsync.vaga.domain.analise_vaga import AnaliseVaga, TipoRequisitoTecnico
+from jobsync.curriculo.adapters.requisitos_para_prompt import descrever_requisitos
 
 _NOME_IDIOMA = {
     "pt": "português do Brasil",
@@ -176,7 +176,7 @@ class AjustadorExperienciaOpenAIClient(AjustadorExperienciaPort):
                 f"{texto_da_experiencia}\n\n"
                 f"{linha_cargo_alvo(contexto)}"
                 f"Descrição da vaga-alvo:\n{contexto.descricao_vaga}\n\n"
-                f"{self._requisitos(contexto.analise_vaga)}\n\n"
+                f"{descrever_requisitos(contexto.analise_vaga)}\n\n"
                 f"Idioma de saída obrigatório: {_NOME_IDIOMA.get(contexto.idioma_alvo, contexto.idioma_alvo)}"
             ),
         )
@@ -188,16 +188,6 @@ class AjustadorExperienciaOpenAIClient(AjustadorExperienciaPort):
             contexto=self._contexto(resposta),
             responsabilidades=self._itens(resposta, "responsabilidades", _MAXIMO_DE_ITENS),
             skills=self._itens(resposta, "skills", _MAXIMO_DE_SKILLS),
-        )
-
-    @staticmethod
-    def _requisitos(analise_vaga: AnaliseVaga) -> str:
-        def nomes(tipo: TipoRequisitoTecnico) -> str:
-            return ", ".join(r.nome for r in analise_vaga.requisitos if r.tipo == tipo) or "nenhum"
-
-        return (
-            f"Requisitos explícitos da vaga: {nomes(TipoRequisitoTecnico.EXPLICITO)}\n"
-            f"Requisitos implícitos da vaga: {nomes(TipoRequisitoTecnico.IMPLICITO)}"
         )
 
     @staticmethod

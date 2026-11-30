@@ -9,6 +9,20 @@ class LinkVagaInvalido(ValueError):
     """O link informado não pode ser usado para identificar uma vaga."""
 
 
+class VagaNaoEncontrada(Exception):
+    """A vaga não existe ou pertence a outro perfil."""
+
+    def __init__(self) -> None:
+        super().__init__("Vaga não encontrada.")
+
+
+class AnaliseDaVagaNaoEncontrada(Exception):
+    """A vaga existe, mas ainda não foi analisada."""
+
+    def __init__(self) -> None:
+        super().__init__("A vaga ainda não foi analisada.")
+
+
 class FonteVagaNaoSuportada(Exception):
     """A fonte do link está desativada ou não é suportada."""
 

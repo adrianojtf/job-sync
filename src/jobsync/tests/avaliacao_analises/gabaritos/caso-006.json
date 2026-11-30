@@ -1,0 +1,125 @@
+{
+  "caso": "006",
+  "idioma": "pt",
+  "status_anotacao": "independente",
+  "senioridade": "JUNIOR",
+  "nota_atual": 33,
+  "sinais_de_alerta": [],
+  "requisitos": [
+    {
+      "nome": "Node.js",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "JavaScript",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "APENAS_CITADO"
+    },
+    {
+      "nome": "estruturas de dados",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    },
+    {
+      "nome": "orientação a objetos",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    },
+    {
+      "nome": "TypeScript",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "APENAS_CITADO",
+      "profundidade": "NOCOES"
+    },
+    {
+      "nome": "Express.js",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "framework-backend",
+      "grupo_aberto": true,
+      "profundidade": "BASICO"
+    },
+    {
+      "nome": "Fastify",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "framework-backend",
+      "grupo_aberto": true,
+      "profundidade": "BASICO"
+    },
+    {
+      "nome": "NestJS",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "framework-backend",
+      "grupo_aberto": true,
+      "profundidade": "BASICO"
+    },
+    {
+      "nome": "APIs REST",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "APENAS_CITADO",
+      "profundidade": "NOCOES"
+    },
+    {
+      "nome": "SQL",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "COBERTO_COM_EVIDENCIA",
+      "profundidade": "BASICO"
+    },
+    {
+      "nome": "MongoDB",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "profundidade": "NOCOES"
+    },
+    {
+      "nome": "Git",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "APENAS_CITADO"
+    },
+    {
+      "nome": "testes unitários",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "profundidade": "BASICO"
+    },
+    {
+      "nome": "autenticação",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "profundidade": "NOCOES"
+    },
+    {
+      "nome": "Swagger",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "docs-api",
+      "grupo_aberto": true
+    },
+    {
+      "nome": "Postman",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "docs-api",
+      "grupo_aberto": true
+    },
+    {
+      "nome": "Docker",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "APENAS_CITADO"
+    },
+    {
+      "nome": "nuvem",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "proatividade e trabalho em equipe",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": null,
+      "categoria": "SOFT_SKILL"
+    }
+  ]
+}

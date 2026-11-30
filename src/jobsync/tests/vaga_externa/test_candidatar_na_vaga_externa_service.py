@@ -12,7 +12,13 @@ from jobsync.curriculo import (
     SecaoCurriculo,
     TipoSecao,
 )
-from jobsync.vaga import AnaliseVaga
+from jobsync.vaga import (
+    AnaliseVaga,
+    CategoriaRequisitoTecnico,
+    OrigemRequisitoTecnico,
+    RequisitoTecnico,
+    TipoRequisitoTecnico,
+)
 from jobsync.vaga.domain.job_description_analyzer_port import JobDescriptionAnalyzerPort
 from jobsync.vaga_externa import FonteVagaExterna, VagaExterna
 from jobsync.vaga_externa.service_layer.candidatar_na_vaga_externa import (
@@ -118,7 +124,14 @@ def _use_case(
 
 class TestCandidatarNaVagaExterna:
     def test_retorna_pdf_ats_carta_e_url_da_vaga(self):
-        use_case = _use_case()
+        requisito_python = RequisitoTecnico(
+            nome="Python",
+            categoria=CategoriaRequisitoTecnico.TECNOLOGIA,
+            tipo=TipoRequisitoTecnico.EXPLICITO,
+            origem=OrigemRequisitoTecnico.DESCRICAO_VAGA,
+        )
+        analise = AnaliseVaga(requisitos=(requisito_python,), ambiguidade=(), texto_original="vaga qualquer")
+        use_case = _use_case(analise=analise)
 
         resultado = use_case.executar(_input_dto())
 
@@ -127,6 +140,14 @@ class TestCandidatarNaVagaExterna:
         assert resultado.carta_apresentacao == "Carta de apresentação gerada."
         assert resultado.url_vaga == "https://exemplo.com/vaga/1"
         assert resultado.nome_arquivo.valor.startswith("FulanoDeTal-")
+
+    def test_vaga_sem_requisitos_devolve_analise_inconclusiva_sem_nota(self):
+        use_case = _use_case()
+
+        resultado = use_case.executar(_input_dto())
+
+        assert resultado.resultado_ats.nota is None
+        assert resultado.resultado_ats.inconclusiva is True
 
     def test_url_vaga_e_repassada_sem_alteracao(self):
         use_case = _use_case()

@@ -401,6 +401,7 @@ class TestCurriculoRouter:
             "requisitos": [],
             "ambiguidade": [],
             "texto_original": "vaga",
+            "senioridade": None,
         }
         assert data["rascunho"]["nome_completo"] == "Matheus Silva"
         assert data["rascunho"]["secoes"] == [

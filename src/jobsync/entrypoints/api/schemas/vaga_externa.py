@@ -66,7 +66,10 @@ class VagaDescobertaResponse(BaseModel):
         default=None,
         description="Data de publicação da vaga, quando disponível.",
     )
-    nota: int = Field(description="Nota de compatibilidade (0 a 100).")
+    nota: int | None = Field(
+        default=None,
+        description="Nota de compatibilidade (0 a 100); nula quando a análise da vaga é inconclusiva.",
+    )
     requisitos_faltantes: list[RequisitoFaltanteExternoResponse] = Field(
         default_factory=list,
         description="Requisitos técnicos explícitos não cobertos pelo currículo.",
@@ -202,7 +205,9 @@ class CandidatarVagaExternaResponse(BaseModel):
 
     nome_arquivo: str = Field(description="Nome padronizado do PDF gerado.")
     pdf_base64: str = Field(description="PDF do currículo adaptado codificado em base64.")
-    nota: int = Field(description="Nota ATS do currículo adaptado (0 a 100).")
+    nota: int | None = Field(
+        default=None, description="Nota ATS do currículo adaptado (0 a 100); nula se a análise é inconclusiva."
+    )
     requisitos_faltantes: list[RequisitoFaltanteResponse] = Field(
         default_factory=list,
         description="Requisitos técnicos não cobertos pelo currículo adaptado.",

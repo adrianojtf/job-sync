@@ -13,10 +13,22 @@ from dataclasses import dataclass
 from jobsync.curriculo.domain.competencias import CategoriaCompetencia
 from jobsync.curriculo.domain.equivalencia_tecnologia import EquivalenciaTecnologia, menciona_tecnologia
 from jobsync.vaga import CategoriaRequisitoTecnico, RequisitoTecnico
+from jobsync.vaga.domain.analise_vaga import ImportanciaRequisito
 
 TETO_DE_COMPETENCIAS = 45
 
-_CATEGORIAS_CONSIDERADAS = (CategoriaRequisitoTecnico.TECNOLOGIA, CategoriaRequisitoTecnico.FERRAMENTA)
+_CATEGORIAS_CONSIDERADAS = (
+    CategoriaRequisitoTecnico.TECNOLOGIA,
+    CategoriaRequisitoTecnico.FERRAMENTA,
+    CategoriaRequisitoTecnico.BANCO_DE_DADOS,
+)
+
+
+_ORDEM_DE_IMPORTANCIA = {
+    ImportanciaRequisito.OBRIGATORIO: 0,
+    ImportanciaRequisito.ESPERADO: 1,
+    ImportanciaRequisito.DESEJAVEL: 2,
+}
 
 
 @dataclass(frozen=True)
@@ -63,15 +75,21 @@ class SelecaoDeCompetencias:
         lista = tuple(permitidos.values())
         relevantes = tuple(
             item
+            for nome in nomes_da_vaga
             for item in lista
-            if any(menciona_tecnologia(item, nome) or menciona_tecnologia(nome, item) for nome in nomes_da_vaga)
+            if menciona_tecnologia(item, nome) or menciona_tecnologia(nome, item)
         )
+        relevantes = tuple(dict.fromkeys(relevantes))
         return ResultadoDaSelecao(permitidos=lista, lacunas=lacunas, relevantes=relevantes)
 
     @staticmethod
     def _nomes_considerados(requisitos: Sequence[RequisitoTecnico]) -> tuple[str, ...]:
         nomes: dict[str, str] = {}
-        for requisito in requisitos:
+        considerados = sorted(
+            (r for r in requisitos if r.importancia in _ORDEM_DE_IMPORTANCIA),
+            key=lambda requisito: _ORDEM_DE_IMPORTANCIA[requisito.importancia],
+        )
+        for requisito in considerados:
             if requisito.categoria in _CATEGORIAS_CONSIDERADAS:
                 nomes.setdefault(_chave(requisito.nome), requisito.nome.strip())
         return tuple(nomes.values())

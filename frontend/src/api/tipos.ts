@@ -22,6 +22,7 @@ export type CurriculoSalvo = Esquemas["CurriculoSalvoResponse"];
 export type SalvarCurriculoEntrada = Esquemas["CurriculoSalvarRequest"];
 export type CurriculoConteudo = Esquemas["CurriculoSalvoConteudoResponse"];
 export type AvaliacaoDescricaoVaga = Esquemas["AvaliacaoDescricaoVagaResponse"];
+export type IdiomaDetectado = Esquemas["IdiomaDetectadoResponse"];
 export type AdaptarCurriculoEntrada = Esquemas["AdaptarCurriculoRequest"];
 export type RascunhoAdaptado = Esquemas["RascunhoAdaptadoResponse"];
 export type RascunhoCurriculoAdaptado = Esquemas["RascunhoCurriculoAdaptadoSchema"];

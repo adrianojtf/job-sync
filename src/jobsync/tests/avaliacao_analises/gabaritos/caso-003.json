@@ -1,0 +1,167 @@
+{
+  "caso": "003",
+  "idioma": "pt",
+  "status_anotacao": "delegada",
+  "senioridade": null,
+  "nota_atual": 32,
+  "sinais_de_alerta": [],
+  "requisitos": [
+    {
+      "nome": "Java",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "COBERTO_COM_EVIDENCIA",
+      "grupo": "linguagem-backend"
+    },
+    {
+      "nome": "Python",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "APENAS_CITADO",
+      "grupo": "linguagem-backend"
+    },
+    {
+      "nome": "TypeScript",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "APENAS_CITADO",
+      "grupo": "linguagem-backend"
+    },
+    {
+      "nome": "APIs REST",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "APENAS_CITADO"
+    },
+    {
+      "nome": "Spring Boot",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "COBERTO_COM_EVIDENCIA",
+      "grupo": "framework-backend",
+      "grupo_aberto": true
+    },
+    {
+      "nome": "FastAPI",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "framework-backend",
+      "grupo_aberto": true
+    },
+    {
+      "nome": "NestJS",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "framework-backend",
+      "grupo_aberto": true
+    },
+    {
+      "nome": "PostgreSQL",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "APENAS_CITADO",
+      "grupo": "bd-relacional"
+    },
+    {
+      "nome": "Oracle",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "bd-relacional"
+    },
+    {
+      "nome": "MySQL",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "COBERTO_COM_EVIDENCIA",
+      "grupo": "bd-relacional"
+    },
+    {
+      "nome": "JPA",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    },
+    {
+      "nome": "testes unitários",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "Git",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "APENAS_CITADO"
+    },
+    {
+      "nome": "Clean Code",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "ADJACENTE"
+    },
+    {
+      "nome": "Design Patterns",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "Claude Code",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "ia-dev",
+      "grupo_aberto": true
+    },
+    {
+      "nome": "Codex",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "ia-dev",
+      "grupo_aberto": true
+    },
+    {
+      "nome": "LLM",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "profundidade": "BASICO"
+    },
+    {
+      "nome": "Spring AI",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "agentes",
+      "grupo_aberto": true,
+      "profundidade": "BASICO"
+    },
+    {
+      "nome": "LangChain",
+      "importancia": "OBRIGATORIO",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "agentes",
+      "grupo_aberto": true,
+      "profundidade": "BASICO"
+    },
+    {
+      "nome": "MCP",
+      "importancia": "ESPERADO",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "RAG",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "AUSENTE"
+    },
+    {
+      "nome": "Redis",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "nosql"
+    },
+    {
+      "nome": "MongoDB",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "nosql"
+    },
+    {
+      "nome": "Docker",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "APENAS_CITADO",
+      "grupo": "containers"
+    },
+    {
+      "nome": "Kubernetes",
+      "importancia": "DESEJAVEL",
+      "situacao_no_curriculo_base": "AUSENTE",
+      "grupo": "containers"
+    }
+  ]
+}

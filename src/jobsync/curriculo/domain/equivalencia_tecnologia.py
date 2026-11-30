@@ -6,21 +6,22 @@ Angular). Quem decide em quais experiências a troca acontece é o `PlanoAdaptac
 """
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
+
+from jobsync.shared_kernel.domain.menciona_termo import menciona_tecnologia
+
+
+__all__ = [
+    "AjusteTecnologia",
+    "DiretrizesExperiencia",
+    "EquivalenciaTecnologia",
+    "ManutencaoTecnologia",
+    "menciona_tecnologia",
+]
 
 
 def _normalizar(nome: str) -> str:
     return (nome or "").strip()
-
-
-def menciona_tecnologia(texto: str, tecnologia: str) -> bool:
-    """Indica se o texto cita a tecnologia como palavra inteira, sem diferenciar maiúsculas.
-
-    "Java" não casa com "JavaScript"; nomes com símbolos (".NET", "C#", "Node.js") são aceitos.
-    """
-    padrao = rf"(?<!\w){re.escape(tecnologia)}(?!\w)"
-    return re.search(padrao, texto, flags=re.IGNORECASE) is not None
 
 
 @dataclass(frozen=True)

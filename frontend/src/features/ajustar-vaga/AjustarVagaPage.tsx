@@ -32,6 +32,7 @@ import { RevisaoCurriculoAdaptado } from "./RevisaoCurriculoAdaptado";
 import { SeletorFonteCurriculo } from "./SeletorFonteCurriculo";
 import { usePerfilEstruturado } from "../perfil/use-perfil-estruturado";
 import { useAjustarVaga } from "./use-ajustar-vaga";
+import { useIdiomaDaVaga } from "./use-idioma-da-vaga";
 
 interface EntradaDaAdaptacao {
   curriculoId: string;
@@ -56,6 +57,7 @@ const IDIOMAS = [
   { valor: "pt", rotulo: "Português" },
   { valor: "en", rotulo: "Inglês" },
 ];
+const NOMES_DOS_IDIOMAS = { pt: "português", en: "inglês" };
 const AVISO_DEMORA = "pode levar até 1 minuto";
 /** Campos de identificação desta tela: a leitura da vaga avisa o que preencheu entre eles. */
 const CAMPOS_LIDOS: CampoIdentificacao[] = ["cargo", "empresa"];
@@ -110,6 +112,11 @@ function FluxoAjustarVaga({ estado }: { estado: EstadoAjustarVaga }) {
   const { errors, isDirty } = form.formState;
   const [linkDaVaga, setLinkDaVaga] = useState("");
   const descricaoDigitada = useWatch({ control: form.control, name: "descricao" });
+  // O idioma detectado na vaga vira o padrão do seletor, mas nunca sobrescreve uma escolha do usuário.
+  const [idiomaEscolhidoPeloUsuario, setIdiomaEscolhidoPeloUsuario] = useState(false);
+  const idiomaDetectado = useIdiomaDaVaga(descricaoDigitada ?? "", (idioma) => {
+    if (!idiomaEscolhidoPeloUsuario) form.setValue("idioma", idioma);
+  });
   // A leitura da vaga (link ou texto) é um rascunho: preenche o que encontrou e mantém o que a
   // pessoa já digitou quando não encontra título ou empresa. Os campos seguem editáveis.
   const preencherComDadosLidos = (dados: DadosVaga) => {
@@ -411,7 +418,14 @@ function FluxoAjustarVaga({ estado }: { estado: EstadoAjustarVaga }) {
                 tipoCampo="select"
                 rotulo="Idioma do currículo"
                 opcoes={IDIOMAS}
-                {...form.register("idioma")}
+                ajuda={
+                  idiomaDetectado?.detectado && !idiomaEscolhidoPeloUsuario
+                    ? `Idioma detectado na vaga: ${NOMES_DOS_IDIOMAS[idiomaDetectado.idioma]}.`
+                    : undefined
+                }
+                {...form.register("idioma", {
+                  onChange: () => setIdiomaEscolhidoPeloUsuario(true),
+                })}
               />
               <SeletorFonteCurriculo
                 opcoes={fontes.opcoes}

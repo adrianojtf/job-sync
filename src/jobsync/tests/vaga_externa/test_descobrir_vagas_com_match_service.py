@@ -115,7 +115,7 @@ class TestDescobrirVagasComMatch:
             buscadores=(BuscadorFake((vaga_score_alto, vaga_score_baixo)),),
             analisador_vaga=JobDescriptionAnalyzerFake(
                 {
-                    "descricao sem requisito": _analise_sem_requisitos_faltantes(),
+                    "descricao sem requisito": _analise_com_requisito_faltante("Python", "descricao sem requisito"),
                     "descricao com kubernetes": _analise_com_requisito_faltante(
                         "Kubernetes", "descricao com kubernetes"
                     ),
@@ -132,6 +132,32 @@ class TestDescobrirVagasComMatch:
         assert resultado[0].resultado_score.nota == 100
         assert resultado[1].vaga.titulo == "Vaga B"
         assert resultado[1].resultado_score.nota == 0
+
+    def test_vaga_com_analise_inconclusiva_vai_para_o_fim_da_lista(self):
+        vaga_inconclusiva = _vaga_externa(titulo="Vaga X", descricao="vaga sem requisitos explícitos")
+        vaga_com_nota = _vaga_externa(
+            titulo="Vaga Y", empresa="OutraEmpresa", descricao="descricao com kubernetes"
+        )
+        use_case = DescobrirVagasComMatch(
+            buscadores=(BuscadorFake((vaga_inconclusiva, vaga_com_nota)),),
+            analisador_vaga=JobDescriptionAnalyzerFake(
+                {
+                    "vaga sem requisitos explícitos": _analise_sem_requisitos_faltantes(),
+                    "descricao com kubernetes": _analise_com_requisito_faltante(
+                        "Kubernetes", "descricao com kubernetes"
+                    ),
+                }
+            ),
+            extrator_curriculo=ExtratorFake(_curriculo()),
+            calcular_score=CalcularAtsScore(),
+        )
+
+        resultado = use_case.executar("engenheiro", b"conteudo-pdf")
+
+        assert [v.vaga.titulo for v in resultado] == ["Vaga Y", "Vaga X"]
+        assert resultado[0].resultado_score.nota == 0
+        assert resultado[1].resultado_score.nota is None
+        assert resultado[1].resultado_score.inconclusiva is True
 
     def test_falha_de_uma_fonte_nao_impede_demais(self):
         vaga_ok = _vaga_externa()

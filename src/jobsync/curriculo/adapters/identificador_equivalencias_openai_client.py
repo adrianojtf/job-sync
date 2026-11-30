@@ -9,7 +9,7 @@ from jobsync.curriculo.domain.contexto_vaga import ContextoVaga
 from jobsync.curriculo.domain.equivalencia_tecnologia import EquivalenciaTecnologia
 from jobsync.curriculo.domain.identificador_equivalencias_port import IdentificadorEquivalenciasPort
 from jobsync.shared_kernel.adapters.cliente_openai_client import ClienteOpenAI
-from jobsync.vaga.domain.analise_vaga import AnaliseVaga, TipoRequisitoTecnico
+from jobsync.curriculo.adapters.requisitos_para_prompt import descrever_requisitos
 
 _ERRO_FORMATO = "O modelo devolveu as equivalências de tecnologia fora do formato esperado."
 
@@ -52,20 +52,10 @@ class IdentificadorEquivalenciasOpenAIClient(IdentificadorEquivalenciasPort):
                 )
                 + "\n\n"
                 f"{linha_cargo_alvo(contexto)}"
-                f"{self._requisitos(contexto.analise_vaga)}"
+                f"{descrever_requisitos(contexto.analise_vaga)}"
             ),
         )
         return self._equivalencias(resposta)
-
-    @staticmethod
-    def _requisitos(analise_vaga: AnaliseVaga) -> str:
-        def nomes(tipo: TipoRequisitoTecnico) -> str:
-            return ", ".join(r.nome for r in analise_vaga.requisitos if r.tipo == tipo) or "nenhum"
-
-        return (
-            f"Requisitos explícitos da vaga: {nomes(TipoRequisitoTecnico.EXPLICITO)}\n"
-            f"Requisitos implícitos da vaga: {nomes(TipoRequisitoTecnico.IMPLICITO)}"
-        )
 
     @staticmethod
     def _equivalencias(resposta: dict) -> tuple[EquivalenciaTecnologia, ...]:

@@ -3,6 +3,7 @@ import pytest
 from jobsync.shared_kernel.domain import (
     ResultadoDimensaoAvaliacao,
     calcular_score_geral,
+    calcular_score_ponderado,
 )
 
 
@@ -79,3 +80,37 @@ def test_calcular_score_geral_retorna_media_aritmetica_arredondada():
 def test_calcular_score_geral_rejeita_uma_avaliacao_sem_dimensoes():
     with pytest.raises(ValueError, match="pelo menos uma dimensão"):
         calcular_score_geral(())
+
+
+class TestCalcularScorePonderado:
+    def test_pondera_cada_dimensao_pelo_seu_peso(self):
+        dimensoes = (
+            (ResultadoDimensaoAvaliacao(100, "alto", 0.9), 0.75),
+            (ResultadoDimensaoAvaliacao(0, "baixo", 0.9), 0.25),
+        )
+
+        assert calcular_score_ponderado(dimensoes) == 75
+
+    def test_os_pesos_sao_renormalizados_pela_soma(self):
+        dimensoes = (
+            (ResultadoDimensaoAvaliacao(100, "alto", 0.9), 3),
+            (ResultadoDimensaoAvaliacao(0, "baixo", 0.9), 1),
+        )
+
+        assert calcular_score_ponderado(dimensoes) == 75
+
+    def test_pesos_iguais_dao_a_media_aritmetica(self):
+        dimensoes = tuple(
+            (ResultadoDimensaoAvaliacao(score, "x", 0.8), 1) for score in (50, 70, 80)
+        )
+
+        assert calcular_score_ponderado(dimensoes) == calcular_score_geral(tuple(d for d, _ in dimensoes))
+
+    def test_rejeita_lista_vazia(self):
+        with pytest.raises(ValueError, match="pelo menos uma dimensão"):
+            calcular_score_ponderado(())
+
+    @pytest.mark.parametrize("peso", [0, -1])
+    def test_rejeita_peso_que_nao_e_positivo(self, peso):
+        with pytest.raises(ValueError, match="peso"):
+            calcular_score_ponderado(((ResultadoDimensaoAvaliacao(50, "x", 0.8), peso),))

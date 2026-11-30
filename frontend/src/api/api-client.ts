@@ -23,6 +23,7 @@ import type {
   CurriculoRevisado,
   CurriculoSalvo,
   DadosVaga,
+  IdiomaDetectado,
   DescobrirVagasEntrada,
   ExtracaoVagaEntrada,
   GerarCartaEntrada,
@@ -101,6 +102,8 @@ export interface ApiClient {
   removerCurriculo(id: string, perfil: string): Promise<void>;
 
   avaliarVaga(descricaoVaga: string): Promise<AvaliacaoDescricaoVaga>;
+  /** Sugere o idioma do currículo pelo início da descrição; sem detecção, devolve português (JOB-0048). */
+  detectarIdioma(descricaoVaga: string): Promise<IdiomaDetectado>;
   /** Adapta via IA e devolve o rascunho para revisão, sem gerar PDF (JOB-0033). */
   gerarRascunhoAdaptado(
     curriculoId: string,

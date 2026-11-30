@@ -15,6 +15,7 @@ from jobsync.curriculo.adapters.prompt_contexto_vaga import (
     bloco_conquistas_do_historico,
     linha_cargo_alvo,
 )
+from jobsync.curriculo.adapters.requisitos_para_prompt import descrever_requisitos
 from jobsync.curriculo.adapters.prompt_refino import bloco_refino
 from jobsync.curriculo.domain.ajustador_texto_port import AjustadorTextoPort
 from jobsync.curriculo.domain.equivalencia_tecnologia import EquivalenciaTecnologia
@@ -24,7 +25,6 @@ from jobsync.shared_kernel.domain.rotulos_blocos_experiencia import (
     BlocoExperiencia,
     rotulo_do_bloco,
 )
-from jobsync.vaga import TipoRequisitoTecnico
 from jobsync.curriculo import ContextoVaga, SecaoCurriculo, TipoSecao
 from jobsync.shared_kernel.adapters.cliente_openai_client import ClienteOpenAI
 
@@ -192,14 +192,6 @@ class AjustadorTextoClient(AjustadorTextoPort):
         bloco_tecnologias_da_vaga = f"{instrucao_tecnologias_da_vaga}\n\n" if instrucao_tecnologias_da_vaga else ""
         bloco_conquistas = bloco_conquistas_do_historico(contexto) if secao.tipo == TipoSecao.PERFIL else ""
 
-        requisitos_explicitos = [
-            requisito.nome for requisito in analise_vaga.requisitos
-            if requisito.tipo == TipoRequisitoTecnico.EXPLICITO
-        ]
-        requisitos_implicitos = [
-            requisito.nome for requisito in analise_vaga.requisitos
-            if requisito.tipo == TipoRequisitoTecnico.IMPLICITO
-        ]
         ambiguidade = analise_vaga.ambiguidade
 
         prompt_usuario = (
@@ -210,8 +202,7 @@ class AjustadorTextoClient(AjustadorTextoPort):
             f"{bloco_conquistas}"
             f"Descrição da vaga-alvo:\n{contexto.descricao_vaga}\n\n"
             f"Análise de vaga estruturada:\n"
-            f"- Requisitos explícitos: {', '.join(requisitos_explicitos) or 'nenhum'}\n"
-            f"- Requisitos implícitos: {', '.join(requisitos_implicitos) or 'nenhum'}\n"
+            f"{descrever_requisitos(analise_vaga)}\n"
             f"- Trechos ambíguos: {', '.join(ambiguidade) or 'nenhum'}\n\n"
             f"Idioma de saída obrigatório: {nome_idioma}\n\n"
             f"Instrução específica para esta seção: {instrucao_especifica}\n\n"

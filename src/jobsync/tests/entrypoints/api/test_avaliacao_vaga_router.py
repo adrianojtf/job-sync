@@ -6,7 +6,11 @@ from fastapi.testclient import TestClient
 from jobsync.entrypoints.api.dependencies import obter_service_avaliar_descricao_vaga
 from jobsync.entrypoints.api.main import app
 from jobsync.shared_kernel.domain import ResultadoDimensaoAvaliacao
-from jobsync.vaga.domain.avaliacao_descricao_vaga import AvaliacaoDescricaoVaga
+from jobsync.vaga.domain.avaliacao_descricao_vaga import (
+    AvaliacaoDescricaoVaga,
+    InformacaoDoAnuncio,
+    InformacoesDoAnuncio,
+)
 from jobsync.vaga.service_layer.avaliar_descricao_vaga.exceptions import (
     AvaliacaoDescricaoVagaIndisponivel,
 )
@@ -50,6 +54,55 @@ class TestAvaliacaoVagaRouter:
             "confianca": 0.82,
         }
         assert dados["inclusao"]["score"] == 70
+
+    def test_post_avaliacao_devolve_os_sinais_de_alerta_e_as_informacoes_do_anuncio(
+        self, client: TestClient
+    ):
+        completa = AvaliacaoDescricaoVaga(
+            completude=ResultadoDimensaoAvaliacao(75, "adequada", 0.82),
+            clareza=ResultadoDimensaoAvaliacao(80, "clara", 0.87),
+            relevancia=ResultadoDimensaoAvaliacao(85, "relevante", 0.91),
+            inclusao=ResultadoDimensaoAvaliacao(70, "inclusiva", 0.76),
+            exigencias_proporcionais=ResultadoDimensaoAvaliacao(25, "exigentes", 0.7),
+            descricao_especifica=ResultadoDimensaoAvaliacao(100, "muito específica", 0.9),
+            informacoes=InformacoesDoAnuncio(
+                senioridade=InformacaoDoAnuncio(True, 0.93),
+                modalidade=InformacaoDoAnuncio(False, 0.12),
+                tipo_de_contrato=InformacaoDoAnuncio(True, 0.8),
+            ),
+        )
+
+        class ServiceFake:
+            def executar(self, input_dto):
+                return completa
+
+        app.dependency_overrides[obter_service_avaliar_descricao_vaga] = ServiceFake
+
+        response = client.post("/v1/vagas/avaliacoes", json={"descricao_vaga": "Descrição da vaga."})
+
+        dados = response.json()
+        assert response.status_code == 200
+        assert dados["score"] == completa.score
+        assert dados["exigencias_proporcionais"] == {"score": 25, "nivel": "exigentes", "confianca": 0.7}
+        assert dados["descricao_especifica"]["score"] == 100
+        assert dados["informacoes"] == {
+            "senioridade": {"informada": True, "certeza": 0.93},
+            "modalidade": {"informada": False, "certeza": 0.12},
+            "tipo_de_contrato": {"informada": True, "certeza": 0.8},
+        }
+
+    def test_post_avaliacao_sem_os_campos_novos_devolve_nulos(self, client: TestClient):
+        class ServiceFake:
+            def executar(self, input_dto):
+                return _avaliacao()
+
+        app.dependency_overrides[obter_service_avaliar_descricao_vaga] = ServiceFake
+
+        dados = client.post("/v1/vagas/avaliacoes", json={"descricao_vaga": "Descrição."}).json()
+
+        assert dados["exigencias_proporcionais"] is None
+        assert dados["descricao_especifica"] is None
+        assert dados["informacoes"] is None
 
     @pytest.mark.parametrize("descricao", ["", "   "])
     def test_post_avaliacao_rejeita_texto_vazio(

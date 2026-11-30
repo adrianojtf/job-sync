@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from jobsync.curriculo.adapters.prompt_contexto_vaga import linha_cargo_alvo
 from jobsync.curriculo.domain.avaliacao_experiencia import ExperienciaParaAvaliacao
+from jobsync.curriculo.adapters.requisitos_para_prompt import versoes_a_confirmar
 from jobsync.curriculo.domain.contexto_vaga import ContextoVaga
 from jobsync.curriculo.domain.identificador_lacunas_port import IdentificadorLacunasPort
 from jobsync.curriculo.domain.lacuna_da_vaga import LIMITE_DE_LACUNAS, HistoricoDoCandidato, LacunaDaVaga
@@ -51,7 +52,13 @@ class IdentificadorLacunasOpenAIClient(IdentificadorLacunasPort):
     @staticmethod
     def _requisitos(contexto: ContextoVaga) -> str:
         nomes = ", ".join(requisito.nome for requisito in contexto.analise_vaga.requisitos)
-        return f"Requisitos técnicos da vaga: {nomes}\n\n" if nomes else ""
+        if not nomes:
+            return ""
+        versoes = versoes_a_confirmar(contexto.analise_vaga)
+        bloco_versoes = (
+            f"Versões pedidas pela vaga (pergunte se o candidato usou a versão): {versoes}\n\n" if versoes else ""
+        )
+        return f"Requisitos técnicos da vaga: {nomes}\n\n{bloco_versoes}"
 
     @staticmethod
     def _historico(historico: HistoricoDoCandidato) -> str:

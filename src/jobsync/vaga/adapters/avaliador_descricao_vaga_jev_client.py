@@ -1,8 +1,12 @@
 """Adapter Jev para avaliar descrições de vagas por rubricas estruturadas."""
 from __future__ import annotations
 
-from jobsync.shared_kernel.adapters.cliente_jev_client import ClienteJev, PerguntaScore
-from jobsync.vaga.domain.avaliacao_descricao_vaga import AvaliacaoDescricaoVaga
+from jobsync.shared_kernel.adapters.cliente_jev_client import ClienteJev, PerguntaNoul, PerguntaScore
+from jobsync.vaga.domain.avaliacao_descricao_vaga import (
+    AvaliacaoDescricaoVaga,
+    InformacaoDoAnuncio,
+    InformacoesDoAnuncio,
+)
 from jobsync.vaga.domain.avaliador_descricao_vaga_port import AvaliadorDescricaoVagaPort
 
 _PERGUNTAS = {
@@ -61,6 +65,57 @@ _PERGUNTAS = {
 }
 
 
+_PERGUNTAS["exigencias_proporcionais"] = PerguntaScore(
+    instrucoes=(
+        "Avalie se as exigências do anúncio são proporcionais ao cargo e ao nível, sem combinar papéis "
+        "que uma pessoa dificilmente reúne nem pedir experiência irreal."
+    ),
+    criterios=(
+        "Desproporcionais: exige experiência ou uma combinação de funções irreal para o cargo.",
+        "Muito exigentes: várias exigências acima do que o cargo e o nível pedem.",
+        "Exigentes: algumas exigências acima do esperado, mas plausíveis.",
+        "Razoáveis: exigências compatíveis com o cargo e o nível, com pouco excesso.",
+        "Proporcionais: exigências claramente compatíveis com o cargo e o nível anunciados.",
+    ),
+)
+_PERGUNTAS["descricao_especifica"] = PerguntaScore(
+    instrucoes=(
+        "Avalie se a descrição é específica deste cargo ou se parece um texto de modelo, com "
+        "responsabilidades e requisitos genéricos."
+    ),
+    criterios=(
+        "Genérica: texto de modelo, sem informação específica do cargo ou do trabalho.",
+        "Quase genérica: quase tudo poderia valer para qualquer vaga.",
+        "Mista: parte específica do cargo, parte genérica.",
+        "Específica: responsabilidades e requisitos próprios do cargo, com poucos trechos genéricos.",
+        "Muito específica: descreve o trabalho, a stack e o contexto de forma concreta.",
+    ),
+)
+
+_INFORMACOES = {
+    "informa_senioridade": PerguntaNoul(
+        instrucoes="O anúncio informa a senioridade da vaga (júnior, pleno, sênior ou anos de experiência)?",
+        criterio_verdadeiro="O texto cita a senioridade ou o nível esperado do cargo.",
+        criterio_falso="O texto não cita senioridade nem nível.",
+    ),
+    "informa_modalidade": PerguntaNoul(
+        instrucoes="O anúncio informa a modalidade de trabalho (remoto, híbrido ou presencial)?",
+        criterio_verdadeiro="O texto cita remoto, híbrido ou presencial.",
+        criterio_falso="O texto não cita a modalidade de trabalho.",
+    ),
+    "informa_tipo_de_contrato": PerguntaNoul(
+        instrucoes="O anúncio informa o tipo de contrato (CLT, PJ, temporário ou estágio)?",
+        criterio_verdadeiro="O texto cita o tipo de contratação.",
+        criterio_falso="O texto não cita o tipo de contratação.",
+    ),
+}
+_LIMIAR_INFORMADA = 0.5
+
+
+def _informacao(certeza: float) -> InformacaoDoAnuncio:
+    return InformacaoDoAnuncio(informada=certeza >= _LIMIAR_INFORMADA, certeza=certeza)
+
+
 class AvaliadorDescricaoVagaJevClient(AvaliadorDescricaoVagaPort):
     """Traduz respostas tipadas do Jev para o modelo de domínio de vaga."""
 
@@ -68,13 +123,22 @@ class AvaliadorDescricaoVagaJevClient(AvaliadorDescricaoVagaPort):
         self._cliente_jev = cliente_jev or ClienteJev()
 
     def avaliar(self, descricao_vaga: str) -> AvaliacaoDescricaoVaga:
-        respostas = self._cliente_jev.avaliar_scores(
+        respostas = self._cliente_jev.avaliar(
             estado=descricao_vaga,
-            perguntas=_PERGUNTAS,
+            scores=_PERGUNTAS,
+            nouls=_INFORMACOES,
         )
+        scores = respostas.scores
         return AvaliacaoDescricaoVaga(
-            completude=respostas["completude"].normalizar(),
-            clareza=respostas["clareza"].normalizar(),
-            relevancia=respostas["relevancia"].normalizar(),
-            inclusao=respostas["inclusao"].normalizar(),
+            completude=scores["completude"].normalizar(),
+            clareza=scores["clareza"].normalizar(),
+            relevancia=scores["relevancia"].normalizar(),
+            inclusao=scores["inclusao"].normalizar(),
+            exigencias_proporcionais=scores["exigencias_proporcionais"].normalizar(),
+            descricao_especifica=scores["descricao_especifica"].normalizar(),
+            informacoes=InformacoesDoAnuncio(
+                senioridade=_informacao(respostas.nouls["informa_senioridade"]),
+                modalidade=_informacao(respostas.nouls["informa_modalidade"]),
+                tipo_de_contrato=_informacao(respostas.nouls["informa_tipo_de_contrato"]),
+            ),
         )

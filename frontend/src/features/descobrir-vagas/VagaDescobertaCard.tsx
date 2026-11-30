@@ -7,7 +7,7 @@ import { Button } from "../../shared/ui/Button";
 import { AnaliseAtsResultado } from "../ajustar-vaga/AnaliseAtsResultado";
 import { CartaGerada } from "../ajustar-vaga/CartaGerada";
 import estilos from "./DescobrirVagasPage.module.css";
-import { useCandidatarVagaExterna } from "./use-descobrir-vagas";
+import { useCandidatarVagaExterna, useDetectarIdioma } from "./use-descobrir-vagas";
 
 const FONTES: Record<string, string> = {
   REMOTEOK: "RemoteOK",
@@ -22,19 +22,32 @@ export type FonteCandidatura = { perfil_identificador: string } | { pdf_base64: 
 
 interface Props {
   vaga: VagaDescoberta;
-  idioma: "pt" | "en";
+  /** "auto" detecta o idioma da descrição da vaga ao candidatar (JOB-0048). */
+  idioma: "auto" | "pt" | "en";
   fonteCurriculo: FonteCandidatura;
 }
 
 export function VagaDescobertaCard({ vaga, idioma, fonteCurriculo }: Props) {
   const idTitulo = useId();
   const candidatar = useCandidatarVagaExterna();
+  const detectarIdioma = useDetectarIdioma();
   const requisitos = vaga.requisitos_faltantes ?? [];
   const publicacao = vaga.data_publicacao
     ? `Publicada em ${formatarData(vaga.data_publicacao)}`
     : "Data de publicação desconhecida";
 
-  const enviarCandidatura = () =>
+  /** Sem detecção possível (falha ou idioma padrão), a candidatura segue em português. */
+  const idiomaDaVaga = async (): Promise<"pt" | "en"> => {
+    try {
+      const detectado = await detectarIdioma.mutateAsync(vaga.descricao);
+      return detectado.detectado ? detectado.idioma : "pt";
+    } catch {
+      return "pt";
+    }
+  };
+
+  const enviarCandidatura = async () => {
+    const idiomaAlvo = idioma === "auto" ? await idiomaDaVaga() : idioma;
     candidatar.mutate({
       vaga: {
         titulo: vaga.titulo,
@@ -44,9 +57,10 @@ export function VagaDescobertaCard({ vaga, idioma, fonteCurriculo }: Props) {
         fonte: vaga.fonte,
         data_publicacao: vaga.data_publicacao ?? null,
       },
-      idioma_alvo: idioma,
+      idioma_alvo: idiomaAlvo,
       ...fonteCurriculo,
     });
+  };
 
   const resultado = candidatar.data;
 
@@ -62,8 +76,10 @@ export function VagaDescobertaCard({ vaga, idioma, fonteCurriculo }: Props) {
           </p>
         </div>
         <div className={estilos.compatibilidade}>
-          <span className={estilos.compatibilidadeValor}>{vaga.nota}</span>
-          <span className={estilos.compatibilidadeRotulo}>compatibilidade</span>
+          <span className={estilos.compatibilidadeValor}>{vaga.nota ?? "—"}</span>
+          <span className={estilos.compatibilidadeRotulo}>
+            {vaga.nota == null ? "análise inconclusiva" : "compatibilidade"}
+          </span>
         </div>
       </div>
 
@@ -94,10 +110,12 @@ export function VagaDescobertaCard({ vaga, idioma, fonteCurriculo }: Props) {
           <Button
             variante="primary"
             aria-label={`Candidatar em ${vaga.titulo}`}
-            carregando={candidatar.isPending}
+            carregando={candidatar.isPending || detectarIdioma.isPending}
             onClick={enviarCandidatura}
           >
-            {candidatar.isPending ? "Preparando… pode levar até 1 minuto" : "Candidatar"}
+            {candidatar.isPending || detectarIdioma.isPending
+              ? "Preparando… pode levar até 1 minuto"
+              : "Candidatar"}
           </Button>
         )}
       </div>
@@ -107,7 +125,10 @@ export function VagaDescobertaCard({ vaga, idioma, fonteCurriculo }: Props) {
       {resultado && (
         <div className={estilos.candidatura} aria-live="polite">
           <div className={estilos.linhaCandidatura}>
-            <strong>Nota ATS do currículo adaptado: {resultado.nota}/100</strong>
+            <strong>
+              Nota ATS do currículo adaptado:{" "}
+              {resultado.nota == null ? "inconclusiva" : `${resultado.nota}/100`}
+            </strong>
             <Button
               onClick={() =>
                 baixarArquivo(base64ParaBlob(resultado.pdf_base64), resultado.nome_arquivo)
@@ -117,7 +138,10 @@ export function VagaDescobertaCard({ vaga, idioma, fonteCurriculo }: Props) {
             </Button>
           </div>
           <AnaliseAtsResultado
-            analise={{ nota: resultado.nota, requisitos_faltantes: resultado.requisitos_faltantes }}
+            analise={{
+              nota: resultado.nota ?? null,
+              requisitos_faltantes: resultado.requisitos_faltantes,
+            }}
             mostrarSugestoes={false}
           />
           <CartaGerada texto={resultado.carta} cargo={vaga.titulo} empresa={vaga.empresa} />

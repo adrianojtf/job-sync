@@ -5,8 +5,15 @@ from datetime import datetime, timezone
 import pytest
 
 from jobsync.perfil.adapters.perfil_repository_impl import PerfilRepositoryImpl
-from jobsync.vaga import Vaga
+from jobsync.vaga import AnaliseVaga, Vaga
 from jobsync.vaga.adapters import VagaRepositoryImpl
+from jobsync.vaga.domain.analise_vaga import (
+    CategoriaRequisitoTecnico,
+    ImportanciaRequisito,
+    OrigemRequisitoTecnico,
+    RequisitoTecnico,
+    TipoRequisitoTecnico,
+)
 
 
 @pytest.fixture
@@ -98,3 +105,91 @@ class TestVagaRepositoryImpl:
         assert recuperada.cargo is None
         assert recuperada.empresa is None
         assert recuperada.local is None
+
+
+def _analise() -> AnaliseVaga:
+    requisito = RequisitoTecnico(
+        "java",
+        CategoriaRequisitoTecnico.TECNOLOGIA,
+        TipoRequisitoTecnico.EXPLICITO,
+        OrigemRequisitoTecnico.DESCRICAO_VAGA,
+        importancia=ImportanciaRequisito.OBRIGATORIO,
+        importancia_incerta=False,
+    )
+    return AnaliseVaga(requisitos=(requisito,), ambiguidade=(), texto_original="Vaga para Engenheiro de Software")
+
+
+class TestVagaRepositoryImplAnalise:
+    def test_obter_devolve_a_vaga_sem_analise_quando_ainda_nao_foi_analisada(self, repositorio):
+        vaga = _criar_vaga()
+        repositorio.salvar(vaga)
+
+        obtida = repositorio.obter(vaga.id, "matheus")
+
+        assert obtida == vaga
+        assert obtida.analise_vaga is None
+
+    def test_salva_e_le_a_analise_junto_da_vaga(self, repositorio):
+        vaga = _criar_vaga()
+        repositorio.salvar(vaga)
+        momento = datetime(2026, 11, 30, 12, 0, 0, tzinfo=timezone.utc)
+
+        repositorio.salvar_analise(vaga.id, _analise(), momento)
+        obtida = repositorio.obter(vaga.id, "matheus")
+
+        assert obtida.analise_vaga == _analise()
+        assert obtida.analisada_em == momento
+
+    def test_salvar_a_analise_de_novo_substitui_a_anterior(self, repositorio):
+        vaga = _criar_vaga()
+        repositorio.salvar(vaga)
+        momento = datetime(2026, 11, 30, 12, 0, 0, tzinfo=timezone.utc)
+        repositorio.salvar_analise(vaga.id, _analise(), momento)
+        nova = AnaliseVaga(requisitos=(), ambiguidade=("x",), texto_original="Outro texto")
+
+        repositorio.salvar_analise(vaga.id, nova, momento)
+
+        assert repositorio.obter(vaga.id, "matheus").analise_vaga == nova
+
+    def test_obter_nao_devolve_vaga_de_outro_perfil(self, repositorio):
+        repositorio.salvar(_criar_vaga())
+
+        assert repositorio.obter("vaga-1", "outra-pessoa") is None
+
+    def test_obter_devolve_nada_para_vaga_inexistente(self, repositorio):
+        assert repositorio.obter("nao-existe", "matheus") is None
+
+    def test_excluir_remove_a_vaga_e_a_analise(self, repositorio):
+        vaga = _criar_vaga()
+        repositorio.salvar(vaga)
+        repositorio.salvar_analise(vaga.id, _analise(), datetime(2026, 11, 30, tzinfo=timezone.utc))
+
+        excluida = repositorio.excluir(vaga.id, "matheus")
+
+        assert excluida is True
+        assert repositorio.obter(vaga.id, "matheus") is None
+
+    def test_excluir_vaga_de_outro_perfil_nao_remove(self, repositorio):
+        repositorio.salvar(_criar_vaga())
+
+        excluida = repositorio.excluir("vaga-1", "outra-pessoa")
+
+        assert excluida is False
+        assert repositorio.obter("vaga-1", "matheus") is not None
+
+    def test_excluir_vaga_com_candidatura_mantem_a_candidatura(self, repositorio, pool_postgres):
+        repositorio.salvar(_criar_vaga())
+        with pool_postgres.connection() as conexao:
+            conexao.execute(
+                """
+                INSERT INTO candidatura (id, perfil_identificador, vaga_id, empresa, cargo, status,
+                                         data_aplicacao, data_ultima_mudanca_status)
+                VALUES ('cand-1', 'matheus', 'vaga-1', 'Acme', 'Dev', 'APLICADO', now(), now())
+                """
+            )
+
+        repositorio.excluir("vaga-1", "matheus")
+
+        with pool_postgres.connection() as conexao:
+            linha = conexao.execute("SELECT vaga_id FROM candidatura WHERE id = 'cand-1'").fetchone()
+        assert linha == (None,)

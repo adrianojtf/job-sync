@@ -28,6 +28,8 @@ from jobsync.vaga import (
     LimiteLeituraVagaExcedido,
     LinkVagaInvalido,
 )
+from jobsync.vaga.domain.exceptions import AnaliseDaVagaNaoEncontrada, VagaNaoEncontrada
+from jobsync.vaga.service_layer.analisar_vaga_capturada import AnaliseDaVagaIndisponivel
 from jobsync.vaga.service_layer.avaliar_descricao_vaga.exceptions import (
     AvaliacaoDescricaoVagaIndisponivel,
 )
@@ -85,6 +87,40 @@ def adicionar_handlers_excecao(app: FastAPI) -> None:
             title="Avaliação de experiência indisponível",
             detail=str(exc),
             type_slug="avaliacao-experiencia-indisponivel",
+        )
+
+    @app.exception_handler(VagaNaoEncontrada)
+    async def _vaga_nao_encontrada_handler(request: Request, exc: VagaNaoEncontrada) -> JSONResponse:
+        return _problem_response(
+            request=request,
+            status_code=status.HTTP_404_NOT_FOUND,
+            title="Vaga não encontrada",
+            detail=str(exc),
+            type_slug="vaga-nao-encontrada",
+        )
+
+    @app.exception_handler(AnaliseDaVagaNaoEncontrada)
+    async def _analise_da_vaga_nao_encontrada_handler(
+        request: Request, exc: AnaliseDaVagaNaoEncontrada
+    ) -> JSONResponse:
+        return _problem_response(
+            request=request,
+            status_code=status.HTTP_404_NOT_FOUND,
+            title="Análise não encontrada",
+            detail=str(exc),
+            type_slug="analise-vaga-nao-encontrada",
+        )
+
+    @app.exception_handler(AnaliseDaVagaIndisponivel)
+    async def _analise_da_vaga_indisponivel_handler(
+        request: Request, exc: AnaliseDaVagaIndisponivel
+    ) -> JSONResponse:
+        return _problem_response(
+            request=request,
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            title="Análise de vaga indisponível",
+            detail=str(exc),
+            type_slug="analise-vaga-indisponivel",
         )
 
     @app.exception_handler(LinkVagaInvalido)

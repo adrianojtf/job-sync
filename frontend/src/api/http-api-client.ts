@@ -23,6 +23,7 @@ import type {
   CurriculoRevisado,
   CurriculoSalvo,
   DadosVaga,
+  IdiomaDetectado,
   DescobrirVagasEntrada,
   ExtracaoVagaEntrada,
   GerarCartaEntrada,
@@ -266,6 +267,12 @@ export class HttpApiClient implements ApiClient {
   removerCurriculo(id: string, perfil: string): Promise<void> {
     return this.requisitar("DELETE", caminho`/v1/curriculos/${id}`, {
       query: { perfil_identificador: perfil },
+    });
+  }
+
+  detectarIdioma(descricaoVaga: string): Promise<IdiomaDetectado> {
+    return this.requisitar("POST", "/v1/vagas/deteccoes-de-idioma", {
+      corpo: { descricao_vaga: descricaoVaga },
     });
   }
 

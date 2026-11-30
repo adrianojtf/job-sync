@@ -30,7 +30,7 @@ interface Props {
   form: UseFormReturn<FormularioRevisao>;
   contextoVaga: ContextoVaga;
   guiaAts: GuiaAts;
-  /** O conteúdo foi aplicado ao formulário: quem usa reavalia o ATS. */
+  /** O conteúdo foi aplicado ao formulário: quem usa marca a nota do ATS como desatualizada. */
   aoAplicado: () => void;
 }
 
@@ -392,7 +392,7 @@ function Dialogo({
       )}
       {etapa === "concluido" && (
         <div aria-live="polite">
-          <Aviso>Itens aplicados ao currículo. A nota do ATS será reavaliada.</Aviso>
+          <Aviso>Itens aplicados ao currículo. Use Reavaliar para atualizar a nota do ATS.</Aviso>
           {avisoDoPerfil && <Aviso tom="alerta">{avisoDoPerfil}</Aviso>}
         </div>
       )}

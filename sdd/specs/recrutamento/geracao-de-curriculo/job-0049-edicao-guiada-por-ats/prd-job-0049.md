@@ -29,7 +29,7 @@ Como medir o sucesso (metas a confirmar na Tech Spec):
 
 - Em avaliação manual com ao menos duas vagas e um perfil com lacunas, 100% dos achados vêm com destino e experiência alvo, e o destino sugerido é aceito sem troca na maioria dos casos.
 - Nenhuma frase gerada traz número ou resultado que o candidato não informou.
-- Após aplicar uma melhoria, a nota é reavaliada e a variação aparece na tela.
+- A nota é reavaliada quando o candidato pede, e a variação aparece na tela. Nada reavalia sozinho.
 - Nenhuma regressão nos testes das JOB-0034, JOB-0042, JOB-0045 e JOB-0048.
 
 ## Histórias de Usuário
@@ -68,7 +68,7 @@ Casos extremos:
 
 4. Ao abrir a edição, o sistema deve avaliar o currículo adaptado contra a vaga e mostrar a nota e os achados.
 5. O ATS deve avaliar o texto atual da edição, inclusive o que ainda não foi salvo.
-6. A nota deve ser reavaliada ao aplicar uma melhoria, ao sair de um campo editado e sob pedido do candidato. Não deve rodar a cada tecla.
+6. A nota deve ser reavaliada **só sob pedido do candidato** (botão "Reavaliar"); a análise inicial roda ao abrir a edição. Aplicar uma melhoria ou editar um campo não reavalia sozinho, porque cada análise chama a IA e demora. Depois de aplicar uma melhoria, a tela avisa que a nota está desatualizada. *Decisão revisada depois da primeira versão: o desenho original reavaliava ao aplicar e ao sair de um campo.*
 7. A tela deve mostrar a nota anterior e a nova após cada reavaliação.
 8. Cada achado deve informar: o requisito, se é ajuste de redação ou lacuna real (JOB-0048), o **destino** sugerido, o **tipo de evidência** e a **experiência alvo**.
 9. O destino pode ser conquista, responsabilidade, contexto ou skill. O tipo de evidência é **resultado** (algo mudou) ou **uso** (algo foi aplicado).
@@ -112,7 +112,7 @@ Fluxo principal:
 3. O usuário percorre os achados ou usa "Elucidar e melhorar" em uma experiência.
 4. O sistema pergunta o que falta, redige o texto e mostra o destino sugerido.
 5. O usuário edita, melhora, troca o destino se quiser e aplica.
-6. O ATS é reavaliado e mostra a nota anterior e a nova.
+6. O candidato clica em "Reavaliar" quando quiser, e o painel mostra a nota anterior e a nova.
 7. O usuário confirma e gera o PDF.
 
 Requisitos de UX:

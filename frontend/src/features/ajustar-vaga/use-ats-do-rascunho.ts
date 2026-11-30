@@ -2,9 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useApiClient } from "../../api/api-client-context";
 import type { AnaliseAts, ContextoVaga, RascunhoCurriculoAdaptado } from "../../api/tipos";
 
-/** Espera depois do último pedido antes de reavaliar, para não chamar a IA a cada edição (JOB-0049). */
-export const ATRASO_EM_MS = 800;
-
 /** O endpoint de análise exige um identificador de currículo; o rascunho em edição não tem um. */
 const CURRICULO_EM_EDICAO = "em-edicao";
 
@@ -31,18 +28,17 @@ const ESTADO_INICIAL: EstadoAts = {
 };
 
 /**
- * ATS do currículo adaptado em edição (JOB-0049): analisa o rascunho ao abrir e reavalia por pedido.
- * Mantém uma requisição em voo; um pedido feito nesse intervalo refaz a análise com o texto mais
- * novo quando ela termina.
+ * ATS do currículo adaptado em edição (JOB-0049): analisa o rascunho ao abrir e só reavalia quando o
+ * candidato pede. Nada reavalia sozinho: cada análise chama a IA e demora, então o candidato faz as
+ * alterações que quiser e manda reavaliar. Mantém uma requisição em voo; um pedido feito nesse
+ * intervalo refaz a análise com o texto mais novo quando ela termina.
  */
 export function useAtsDoRascunho({ habilitado, obterRascunho, contextoVaga }: Parametros) {
   const api = useApiClient();
   const [estado, setEstado] = useState<EstadoAts>(ESTADO_INICIAL);
-  const temporizador = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const emVoo = useRef(false);
   const pendente = useRef(false);
   const montado = useRef(true);
-  const ultimoEnviado = useRef<string | null>(null);
   const analiseAtual = useRef<AnaliseAts | null>(null);
   const atual = useRef({ obterRascunho, contextoVaga });
   // Atualizado depois de cada renderização, antes de qualquer análise agendada ou pedida pelo usuário.
@@ -61,7 +57,6 @@ export function useAtsDoRascunho({ habilitado, obterRascunho, contextoVaga }: Pa
       pendente.current = false;
       const { obterRascunho: ler, contextoVaga: vaga } = atual.current;
       const rascunho = ler();
-      ultimoEnviado.current = JSON.stringify(rascunho);
       setEstado((anterior) => ({ ...anterior, carregando: true, erro: false }));
       try {
         const resposta = await api.analisarAts(CURRICULO_EM_EDICAO, {
@@ -93,21 +88,13 @@ export function useAtsDoRascunho({ habilitado, obterRascunho, contextoVaga }: Pa
     const abertura = setTimeout(() => void executar(), 0);
     return () => {
       clearTimeout(abertura);
-      clearTimeout(temporizador.current);
       montado.current = false;
     };
   }, [habilitado, executar]);
 
   const reavaliar = useCallback(() => {
-    if (!habilitado) return;
-    clearTimeout(temporizador.current);
-    temporizador.current = setTimeout(() => void executar(), ATRASO_EM_MS);
+    if (habilitado) void executar();
   }, [habilitado, executar]);
 
-  const aoSairDoCampo = useCallback(() => {
-    if (!habilitado) return;
-    if (JSON.stringify(atual.current.obterRascunho()) !== ultimoEnviado.current) reavaliar();
-  }, [habilitado, reavaliar]);
-
-  return { ...estado, reavaliar, aoSairDoCampo };
+  return { ...estado, reavaliar };
 }

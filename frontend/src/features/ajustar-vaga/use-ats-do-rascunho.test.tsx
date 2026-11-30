@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { ApiClient } from "../../api/api-client";
 import { ApiClientProvider } from "../../api/ApiClientProvider";
 import type { AnaliseAts, ContextoVaga, RascunhoCurriculoAdaptado } from "../../api/tipos";
-import { ATRASO_EM_MS, useAtsDoRascunho } from "./use-ats-do-rascunho";
+import { useAtsDoRascunho } from "./use-ats-do-rascunho";
 
 const contextoVaga: ContextoVaga = {
   descricao_vaga: "Vaga com Kafka.",
@@ -71,6 +71,19 @@ describe("useAtsDoRascunho", () => {
     expect(result.current.notaAnterior).toBeNull();
   });
 
+  it("não reavalia sozinho: só a análise inicial roda sem um pedido", async () => {
+    const { analisarAts, wrapper } = montar([resolvida(62), resolvida(70)]);
+    renderHook(
+      () =>
+        useAtsDoRascunho({ habilitado: true, obterRascunho: () => rascunho("x"), contextoVaga }),
+      { wrapper },
+    );
+
+    await passar(60_000);
+
+    expect(analisarAts).toHaveBeenCalledTimes(1);
+  });
+
   it("não chama a API quando está desabilitado", async () => {
     const { analisarAts, wrapper } = montar([resolvida(62)]);
 
@@ -79,12 +92,12 @@ describe("useAtsDoRascunho", () => {
         useAtsDoRascunho({ habilitado: false, obterRascunho: () => rascunho("x"), contextoVaga }),
       { wrapper },
     );
-    await passar(ATRASO_EM_MS + 10);
+    await passar(10);
 
     expect(analisarAts).not.toHaveBeenCalled();
   });
 
-  it("reavalia depois do atraso e guarda a nota anterior", async () => {
+  it("reavalia na hora, ao pedir, e guarda a nota anterior", async () => {
     const { analisarAts, wrapper } = montar([resolvida(62), resolvida(71)]);
     const { result } = renderHook(
       () =>
@@ -94,29 +107,11 @@ describe("useAtsDoRascunho", () => {
     await passar(10);
 
     act(() => result.current.reavaliar());
-    expect(analisarAts).toHaveBeenCalledTimes(1);
-    await passar(ATRASO_EM_MS + 10);
+    await passar(10);
 
     expect(analisarAts).toHaveBeenCalledTimes(2);
     expect(result.current.analise?.nota).toBe(71);
     expect(result.current.notaAnterior).toBe(62);
-  });
-
-  it("junta pedidos seguidos em uma única reavaliação", async () => {
-    const { analisarAts, wrapper } = montar([resolvida(62), resolvida(65)]);
-    const { result } = renderHook(
-      () =>
-        useAtsDoRascunho({ habilitado: true, obterRascunho: () => rascunho("x"), contextoVaga }),
-      { wrapper },
-    );
-    await passar(10);
-
-    act(() => result.current.reavaliar());
-    await passar(ATRASO_EM_MS / 2);
-    act(() => result.current.reavaliar());
-    await passar(ATRASO_EM_MS + 10);
-
-    expect(analisarAts).toHaveBeenCalledTimes(2);
   });
 
   it("mantém uma requisição em voo e refaz com o texto mais novo depois dela", async () => {
@@ -137,7 +132,7 @@ describe("useAtsDoRascunho", () => {
 
     textoAtual = "v2";
     act(() => result.current.reavaliar());
-    await passar(ATRASO_EM_MS + 10);
+    await passar(10);
     expect(analisarAts).toHaveBeenCalledTimes(1);
 
     await act(async () => liberarPrimeira(analise(50)));
@@ -158,31 +153,11 @@ describe("useAtsDoRascunho", () => {
     await passar(10);
 
     act(() => result.current.reavaliar());
-    await passar(ATRASO_EM_MS + 10);
+    await passar(10);
 
     expect(result.current.erro).toBe(true);
     expect(result.current.analise?.nota).toBe(62);
     expect(result.current.carregando).toBe(false);
-  });
-
-  it("aoSairDoCampo só reavalia quando o texto mudou desde a última análise", async () => {
-    let texto = "v1";
-    const { analisarAts, wrapper } = montar([resolvida(62), resolvida(66)]);
-    const { result } = renderHook(
-      () =>
-        useAtsDoRascunho({ habilitado: true, obterRascunho: () => rascunho(texto), contextoVaga }),
-      { wrapper },
-    );
-    await passar(10);
-
-    act(() => result.current.aoSairDoCampo());
-    await passar(ATRASO_EM_MS + 10);
-    expect(analisarAts).toHaveBeenCalledTimes(1);
-
-    texto = "v2";
-    act(() => result.current.aoSairDoCampo());
-    await passar(ATRASO_EM_MS + 10);
-    expect(analisarAts).toHaveBeenCalledTimes(2);
   });
 
   it("não atualiza o estado depois de desmontar", async () => {

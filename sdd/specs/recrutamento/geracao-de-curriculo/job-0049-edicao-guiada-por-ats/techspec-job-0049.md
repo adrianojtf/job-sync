@@ -128,7 +128,7 @@ Segue `testing-rules.md`: classes `TestX`, sem comentários e blocos AAA separad
 
 ### Testes de Serviço
 
-- E2E (Playwright): link, edição aberta com nota, elucidar uma experiência, aplicar e ver a nota reavaliada, com IA fake.
+- E2E (Playwright): link, edição aberta com nota, elucidar uma experiência, aplicar e ver o aviso de nota desatualizada, com IA fake.
 
 ## Sequenciamento de Desenvolvimento
 
@@ -165,12 +165,12 @@ Usar o logging padrão do projeto, sem dados pessoais nem texto do currículo.
 3. **Campo no agregado do perfil:** um valor por perfil. Preferência separada seria YAGNI hoje.
 4. **Dois sub-recursos:** a pergunta e a resposta do usuário ocorrem em momentos diferentes.
 5. **Guarda de números em código:** o prompt sozinho não garante o requisito de veracidade.
-6. **Reavaliação:** disparada por aplicação, por saída de campo editado (comparando o texto com o último enviado) e por botão manual. Debounce de 800 ms e uma requisição em voo, com descarte de respostas atrasadas. Os 800 ms são um valor inicial meu, a ajustar após a medição.
+6. **Reavaliação só sob pedido:** a análise roda ao abrir a edição e depois apenas pelo botão "Reavaliar", sem atraso, com uma requisição em voo e um pedido feito nesse intervalo refazendo a análise com o texto mais novo. Aplicar uma melhoria marca a nota como desatualizada (a análise atual ainda é a anterior à alteração), e o painel avisa. *Revisado depois da primeira versão, que reavaliava ao aplicar e ao sair de um campo com atraso de 800 ms: o custo e a espera a cada alteração atrapalhavam a edição.*
 7. **Endpoints de perguntas anteriores:** `/curriculos/lacunas` e `/curriculos/lacunas/conquista-rascunho` permanecem no back, sem uso pelo front. A remoção fica para uma task própria, porque mudar contrato exige pedido explícito.
 
 ### Riscos Conhecidos
 
-- **Custo e latência do ATS por reavaliação:** mitigado pelos gatilhos acima. Não há medição. Avaliar um limitador por usuário como o de `ExtrairDadosVaga` (`_consumir_limite`) se o consumo for alto.
+- **Custo e latência do ATS por reavaliação:** mitigado por a reavaliação ser só sob pedido. Não há medição. Avaliar um limitador por usuário como o de `ExtrairDadosVaga` (`_consumir_limite`) se o consumo for alto.
 - **Qualidade do destino sugerido:** a fronteira entre conquista e responsabilidade é heurística. Por isso o destino é editável e a taxa de troca é observada em log.
 - **Índice de experiência desatualizado:** se o candidato reordenar ou apagar experiências entre a análise e o clique, o índice aponta para a experiência errada. Mitigação: reavaliar antes de abrir o diálogo se o formulário mudou desde a última análise.
 - **Registros antigos de perfil:** garantir o padrão `True` na leitura, sem exigir migração manual.

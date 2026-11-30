@@ -16,9 +16,9 @@ O agregado `PerfilEstruturado` ganha a configuração de gravação e métodos i
 
 ## Subtarefas
 
-- [ ] 4.1 Testes do agregado, do repositório fake e do salvar/buscar (red).
-- [ ] 4.2 Implementar agregado, repositório e DTOs (green).
-- [ ] 4.3 Refatorar e rodar os testes de `perfil_estruturado`.
+- [x] 4.1 Testes do agregado, do repositório fake e do salvar/buscar (red).
+- [x] 4.2 Implementar agregado, repositório e DTOs (green).
+- [x] 4.3 Refatorar e rodar os testes de `perfil_estruturado`.
 
 ## Detalhes de Implementação
 
@@ -34,8 +34,8 @@ Complexidade: medium. Dependências: nenhuma.
 
 ## Testes da Tarefa
 
-- [ ] Testes de `PerfilEstruturado` e dos casos de uso de salvar e buscar.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes de `PerfilEstruturado` e dos casos de uso de salvar e buscar.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

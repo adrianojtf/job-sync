@@ -187,8 +187,13 @@ class PerfilEstruturadoRequest(BaseModel):
         default_factory=list,
         description="Lista de tecnologias dominadas pelo usuário.",
     )
-
-
+    gravar_elucidacoes_no_perfil: bool | None = Field(
+        default=None,
+        description=(
+            "Se o conteúdo novo aprovado na edição guiada por ATS também é gravado no perfil (JOB-0049). "
+            "Omitido, mantém o valor salvo (ligado num perfil novo)."
+        ),
+    )
 
     def to_dto(self) -> SalvarPerfilEstruturadoInputDto:
         return SalvarPerfilEstruturadoInputDto(
@@ -236,6 +241,7 @@ class PerfilEstruturadoRequest(BaseModel):
                 for idi in self.idiomas
             ),
             tecnologias=tuple(self.tecnologias),
+            gravar_elucidacoes_no_perfil=self.gravar_elucidacoes_no_perfil,
         )
 
 
@@ -327,6 +333,10 @@ class PerfilEstruturadoResponse(BaseModel):
         default_factory=list,
         description="Tecnologias que as skills das experiências acrescentaram às gerais ao salvar.",
     )
+    gravar_elucidacoes_no_perfil: bool = Field(
+        default=True,
+        description="Se o conteúdo novo aprovado na edição guiada por ATS também é gravado no perfil.",
+    )
 
     @classmethod
     def from_dto(
@@ -380,4 +390,5 @@ class PerfilEstruturadoResponse(BaseModel):
             ],
             tecnologias=list(dto.tecnologias),
             tecnologias_incluidas=list(tecnologias_incluidas),
+            gravar_elucidacoes_no_perfil=getattr(dto, "gravar_elucidacoes_no_perfil", True),
         )

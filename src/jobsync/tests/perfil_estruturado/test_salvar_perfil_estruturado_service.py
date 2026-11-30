@@ -181,3 +181,30 @@ class TestSalvarPerfilEstruturadoLimiteDeItens:
         resultado = use_case.executar(_input_dto(tecnologias=tuple(f"Tec {n}" for n in range(40))))
 
         assert len(resultado.perfil.tecnologias) == 40
+
+
+class TestSalvarPerfilEstruturadoGravarElucidacoes:
+    def test_sem_valor_informado_e_sem_perfil_anterior_fica_ligado(self):
+        repositorio = RepositorioFake()
+
+        resultado = SalvarPerfilEstruturado(repositorio=repositorio).executar(_input_dto())
+
+        assert resultado.perfil.gravar_elucidacoes_no_perfil is True
+
+    def test_valor_informado_e_gravado(self):
+        repositorio = RepositorioFake()
+
+        resultado = SalvarPerfilEstruturado(repositorio=repositorio).executar(
+            _input_dto(gravar_elucidacoes_no_perfil=False)
+        )
+
+        assert resultado.perfil.gravar_elucidacoes_no_perfil is False
+
+    def test_sem_valor_informado_mantem_o_do_perfil_salvo(self):
+        repositorio = RepositorioFake()
+        servico = SalvarPerfilEstruturado(repositorio=repositorio)
+        servico.executar(_input_dto(gravar_elucidacoes_no_perfil=False))
+
+        resultado = servico.executar(_input_dto(resumo_profissional="Outro resumo."))
+
+        assert resultado.perfil.gravar_elucidacoes_no_perfil is False

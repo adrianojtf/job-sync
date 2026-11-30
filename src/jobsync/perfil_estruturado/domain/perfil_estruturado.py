@@ -204,6 +204,8 @@ class PerfilEstruturado:
     certificacoes: tuple[Certificacao, ...]
     idiomas: tuple[Idioma, ...]
     tecnologias: tuple[str, ...]
+    gravar_elucidacoes_no_perfil: bool = True
+    """Se o conteúdo novo aprovado na edição guiada por ATS também é gravado no perfil (JOB-0049)."""
 
     def __post_init__(self) -> None:
         if not self.perfil_identificador or not self.perfil_identificador.strip():
@@ -221,6 +223,42 @@ class PerfilEstruturado:
         atualizada = replace(experiencia, conquistas=(*experiencia.conquistas, conquista))
         experiencias = (*self.experiencias[:indice], atualizada, *self.experiencias[indice + 1 :])
         return replace(self, experiencias=experiencias)
+
+    def _com_experiencia_atualizada(self, indice: int, atualizar) -> PerfilEstruturado:
+        if not 0 <= indice < len(self.experiencias):
+            raise ExperienciaNaoEncontrada()
+        atualizada = atualizar(self.experiencias[indice])
+        experiencias = (*self.experiencias[:indice], atualizada, *self.experiencias[indice + 1 :])
+        return replace(self, experiencias=experiencias)
+
+    def com_responsabilidade_na_experiencia(self, indice: int, texto: str) -> PerfilEstruturado:
+        """Perfil novo com a responsabilidade no fim da experiência; uma já existente não se repete."""
+
+        def adicionar(experiencia: ExperienciaProfissional) -> ExperienciaProfissional:
+            existentes = {normalizar_texto(item) for item in experiencia.responsabilidades}
+            if normalizar_texto(texto) in existentes:
+                return experiencia
+            return replace(experiencia, responsabilidades=(*experiencia.responsabilidades, texto))
+
+        return self._com_experiencia_atualizada(indice, adicionar)
+
+    def com_skill_na_experiencia(self, indice: int, skill: str) -> PerfilEstruturado:
+        """Perfil novo com a skill no fim da experiência; uma tecnologia já presente não se repete."""
+
+        def adicionar(experiencia: ExperienciaProfissional) -> ExperienciaProfissional:
+            existentes = {chave_de_tecnologia(item) for item in experiencia.skills}
+            if chave_de_tecnologia(skill) in existentes:
+                return experiencia
+            return replace(experiencia, skills=(*experiencia.skills, skill))
+
+        return self._com_experiencia_atualizada(indice, adicionar)
+
+    def com_contexto_na_experiencia(self, indice: int, texto: str) -> PerfilEstruturado:
+        """Perfil novo com o contexto da experiência substituído: o contexto é um único parágrafo."""
+        return self._com_experiencia_atualizada(indice, lambda experiencia: replace(experiencia, contexto=texto))
+
+    def com_gravacao_de_elucidacoes(self, ligada: bool) -> PerfilEstruturado:
+        return replace(self, gravar_elucidacoes_no_perfil=ligada)
 
     def tecnologias_ausentes(self) -> tuple[str, ...]:
         """Skills das experiências que ainda não constam nas tecnologias gerais, sem repetição."""

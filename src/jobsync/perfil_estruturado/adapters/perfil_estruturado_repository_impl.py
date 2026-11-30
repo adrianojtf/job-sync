@@ -35,9 +35,10 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
                 """
                 INSERT INTO perfil_estruturado (
                     perfil_identificador, nome_completo, email, linkedin, resumo_profissional,
-                    experiencias_json, formacoes_json, certificacoes_json, idiomas_json, tecnologias_json
+                    experiencias_json, formacoes_json, certificacoes_json, idiomas_json, tecnologias_json,
+                    gravar_elucidacoes_no_perfil
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT(perfil_identificador) DO UPDATE SET
                     nome_completo = excluded.nome_completo,
                     email = excluded.email,
@@ -47,7 +48,8 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
                     formacoes_json = excluded.formacoes_json,
                     certificacoes_json = excluded.certificacoes_json,
                     idiomas_json = excluded.idiomas_json,
-                    tecnologias_json = excluded.tecnologias_json
+                    tecnologias_json = excluded.tecnologias_json,
+                    gravar_elucidacoes_no_perfil = excluded.gravar_elucidacoes_no_perfil
                 """,
                 (
                     perfil.perfil_identificador,
@@ -60,6 +62,7 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
                     Jsonb([c.__dict__ for c in perfil.certificacoes]),
                     Jsonb([{"idioma": i.idioma, "nivel": i.nivel.name} for i in perfil.idiomas]),
                     Jsonb(list(perfil.tecnologias)),
+                    perfil.gravar_elucidacoes_no_perfil,
                 ),
             )
         return perfil
@@ -102,7 +105,8 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
             linha = conexao.execute(
                 """
                 SELECT nome_completo, email, linkedin, resumo_profissional,
-                       experiencias_json, formacoes_json, certificacoes_json, idiomas_json, tecnologias_json
+                       experiencias_json, formacoes_json, certificacoes_json, idiomas_json, tecnologias_json,
+                       gravar_elucidacoes_no_perfil
                 FROM perfil_estruturado
                 WHERE perfil_identificador = %s
                 """,
@@ -124,6 +128,7 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
             certificacoes,
             idiomas,
             tecnologias,
+            gravar_elucidacoes_no_perfil,
         ) = linha
 
         return PerfilEstruturado(
@@ -137,4 +142,5 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
             certificacoes=tuple(Certificacao(**c) for c in certificacoes),
             idiomas=tuple(Idioma(idioma=i["idioma"], nivel=NivelIdioma[i["nivel"]]) for i in idiomas),
             tecnologias=tuple(tecnologias),
+            gravar_elucidacoes_no_perfil=gravar_elucidacoes_no_perfil,
         )

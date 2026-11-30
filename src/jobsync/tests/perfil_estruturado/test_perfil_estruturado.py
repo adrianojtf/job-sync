@@ -334,3 +334,76 @@ class TestSincroniaDeSkills:
         perfil = _perfil_estruturado(experiencias=(_experiencia_com_blocos(),), tecnologias=("Python",))
 
         assert perfil.com_tecnologias_das_experiencias().tecnologias == ("Python",)
+
+
+class TestElucidacoesNaExperiencia:
+    def _perfil(self) -> PerfilEstruturado:
+        return _perfil_estruturado(
+            experiencias=(
+                _experiencia_com_blocos(
+                    responsabilidades=("Manter APIs.",), skills=("Java",), contexto="Time de pagamentos."
+                ),
+                _experiencia_com_blocos(empresa="Outra", cargo="QA"),
+            )
+        )
+
+    def test_gravar_elucidacoes_no_perfil_e_verdadeiro_por_padrao(self):
+        assert _perfil_estruturado().gravar_elucidacoes_no_perfil is True
+
+    def test_adiciona_responsabilidade_no_fim_sem_mexer_nas_outras_experiencias(self):
+        perfil = self._perfil()
+
+        atualizado = perfil.com_responsabilidade_na_experiencia(0, "Usei Kafka para eventos.")
+
+        assert atualizado.experiencias[0].responsabilidades == ("Manter APIs.", "Usei Kafka para eventos.")
+        assert atualizado.experiencias[1] == perfil.experiencias[1]
+
+    def test_responsabilidade_repetida_nao_duplica(self):
+        atualizado = self._perfil().com_responsabilidade_na_experiencia(0, "  manter APIs ")
+
+        assert atualizado.experiencias[0].responsabilidades == ("Manter APIs.",)
+
+    def test_responsabilidade_vazia_levanta_erro(self):
+        with pytest.raises(ValueError):
+            self._perfil().com_responsabilidade_na_experiencia(0, "  ")
+
+    def test_adiciona_skill_no_fim(self):
+        atualizado = self._perfil().com_skill_na_experiencia(0, "Kafka")
+
+        assert atualizado.experiencias[0].skills == ("Java", "Kafka")
+
+    def test_skill_repetida_por_chave_de_tecnologia_nao_duplica(self):
+        atualizado = self._perfil().com_skill_na_experiencia(0, " java ")
+
+        assert atualizado.experiencias[0].skills == ("Java",)
+
+    def test_contexto_novo_substitui_o_anterior(self):
+        atualizado = self._perfil().com_contexto_na_experiencia(0, "Plataforma de pagamentos B2B.")
+
+        assert atualizado.experiencias[0].contexto == "Plataforma de pagamentos B2B."
+
+    def test_nao_altera_o_perfil_original(self):
+        perfil = self._perfil()
+
+        perfil.com_skill_na_experiencia(0, "Kafka")
+
+        assert perfil.experiencias[0].skills == ("Java",)
+
+    @pytest.mark.parametrize("indice", [-1, 2, 10])
+    def test_indice_fora_das_experiencias_levanta_erro(self, indice):
+        perfil = self._perfil()
+
+        with pytest.raises(ExperienciaNaoEncontrada):
+            perfil.com_responsabilidade_na_experiencia(indice, "Algo.")
+        with pytest.raises(ExperienciaNaoEncontrada):
+            perfil.com_skill_na_experiencia(indice, "Kafka")
+        with pytest.raises(ExperienciaNaoEncontrada):
+            perfil.com_contexto_na_experiencia(indice, "Algo.")
+
+    def test_trocar_a_configuracao_devolve_perfil_novo(self):
+        perfil = _perfil_estruturado()
+
+        desligado = perfil.com_gravacao_de_elucidacoes(False)
+
+        assert desligado.gravar_elucidacoes_no_perfil is False
+        assert perfil.gravar_elucidacoes_no_perfil is True

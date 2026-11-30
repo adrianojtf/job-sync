@@ -100,6 +100,27 @@ class TestPerfilEstruturadoRouter:
         assert resposta.json()["tecnologias_incluidas"] == []
 
 
+class TestGravarElucidacoesNoPerfilRouter:
+    def test_perfil_novo_sem_o_campo_fica_com_a_gravacao_ligada(self, client: TestClient):
+        resposta = client.put("/v1/perfil-estruturado/adriano", json=_corpo())
+
+        assert resposta.json()["gravar_elucidacoes_no_perfil"] is True
+
+    def test_put_grava_a_configuracao_e_o_get_devolve(self, client: TestClient):
+        client.put("/v1/perfil-estruturado/adriano", json=_corpo(gravar_elucidacoes_no_perfil=False))
+
+        resposta = client.get("/v1/perfil-estruturado/adriano")
+
+        assert resposta.json()["gravar_elucidacoes_no_perfil"] is False
+
+    def test_put_sem_o_campo_nao_religa_a_configuracao(self, client: TestClient):
+        client.put("/v1/perfil-estruturado/adriano", json=_corpo(gravar_elucidacoes_no_perfil=False))
+
+        resposta = client.put("/v1/perfil-estruturado/adriano", json=_corpo(resumo_profissional="Novo."))
+
+        assert resposta.json()["gravar_elucidacoes_no_perfil"] is False
+
+
 class TestMigracaoDeExperienciasRouter:
     @pytest.fixture(autouse=True)
     def estruturador_sem_ia(self):

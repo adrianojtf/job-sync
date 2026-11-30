@@ -161,3 +161,26 @@ class TestPerfilEstruturadoRepositoryImpl:
 
         assert len(perfil.experiencias) == 20
         assert perfil.experiencias[0].periodo == "uns anos atrás"
+
+
+class TestGravarElucidacoesNoPerfil:
+    def test_salva_e_busca_a_configuracao_desligada(self, repositorio):
+        repositorio.salvar(_perfil_completo(gravar_elucidacoes_no_perfil=False))
+
+        assert repositorio.buscar_por_perfil("matheus").gravar_elucidacoes_no_perfil is False
+
+    def test_atualiza_a_configuracao_ao_salvar_de_novo(self, repositorio):
+        repositorio.salvar(_perfil_completo(gravar_elucidacoes_no_perfil=False))
+
+        repositorio.salvar(_perfil_completo(gravar_elucidacoes_no_perfil=True))
+
+        assert repositorio.buscar_por_perfil("matheus").gravar_elucidacoes_no_perfil is True
+
+    def test_perfil_salvo_antes_da_configuracao_vem_ligado(self, repositorio, pool_postgres):
+        with pool_postgres.connection() as conexao:
+            conexao.execute(
+                "INSERT INTO perfil_estruturado (perfil_identificador, nome_completo, email) "
+                "VALUES ('matheus', 'Matheus', 'm@example.com')"
+            )
+
+        assert repositorio.buscar_por_perfil("matheus").gravar_elucidacoes_no_perfil is True

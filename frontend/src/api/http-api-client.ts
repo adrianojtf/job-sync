@@ -4,6 +4,11 @@ import type {
   AdaptarCurriculoEntrada,
   AnalisarAtsEntrada,
   AnaliseAts,
+  ElucidacaoEntrada,
+  ItemElucidado,
+  ItemElucidadoAprovado,
+  PerguntaDeElucidacao,
+  RedigirElucidacaoEntrada,
   AtualizarCurriculoAdaptadoEntrada,
   AvaliacaoDescricaoVaga,
   AvaliacaoExperiencia,
@@ -206,6 +211,36 @@ export class HttpApiClient implements ApiClient {
       corpo: dados,
       ia: true,
     });
+  }
+
+  async gerarPerguntasDeElucidacao(dados: ElucidacaoEntrada): Promise<PerguntaDeElucidacao[]> {
+    const resposta = await this.requisitar<{ perguntas: PerguntaDeElucidacao[] }>(
+      "POST",
+      "/v1/curriculos/elucidacoes",
+      { corpo: dados, ia: true },
+    );
+    return resposta.perguntas;
+  }
+
+  async redigirElucidacao(dados: RedigirElucidacaoEntrada): Promise<ItemElucidado[]> {
+    const resposta = await this.requisitar<{ itens: ItemElucidado[] }>(
+      "POST",
+      "/v1/curriculos/elucidacoes/rascunhos",
+      { corpo: dados, ia: true },
+    );
+    return resposta.itens;
+  }
+
+  aplicarElucidacaoNoPerfil(
+    perfil: string,
+    experienciaIndice: number,
+    itens: ItemElucidadoAprovado[],
+  ): Promise<PerfilEstruturado> {
+    return this.requisitar(
+      "POST",
+      caminho`/v1/perfil-estruturado/${perfil}/experiencias/${String(experienciaIndice)}/elucidacoes`,
+      { corpo: { itens } },
+    );
   }
 
   adicionarConquistaAExperiencia(

@@ -21,6 +21,12 @@ class SalvarPerfilEstruturado:
 
     repositorio: PerfilEstruturadoRepository
 
+    def _gravar_elucidacoes(self, input_dto: SalvarPerfilEstruturadoInputDto) -> bool:
+        if input_dto.gravar_elucidacoes_no_perfil is not None:
+            return input_dto.gravar_elucidacoes_no_perfil
+        anterior = self.repositorio.buscar_por_perfil(input_dto.perfil_identificador)
+        return anterior.gravar_elucidacoes_no_perfil if anterior is not None else True
+
     def executar(self, input_dto: SalvarPerfilEstruturadoInputDto) -> SalvarPerfilEstruturadoOutputDto:
         SalvarPerfilEstruturadoInputValidator.validar(input_dto)
 
@@ -35,6 +41,7 @@ class SalvarPerfilEstruturado:
             certificacoes=input_dto.certificacoes,
             idiomas=input_dto.idiomas,
             tecnologias=input_dto.tecnologias,
+            gravar_elucidacoes_no_perfil=self._gravar_elucidacoes(input_dto),
         )
         tecnologias_incluidas = perfil.tecnologias_ausentes()
         salvo = self.repositorio.salvar(perfil.com_tecnologias_das_experiencias())

@@ -854,3 +854,250 @@ describe("RevisaoCurriculoAdaptado — aviso ao sair", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/outra"));
   });
 });
+
+describe("RevisaoCurriculoAdaptado com o ATS do rascunho", () => {
+  const analisesRecebidas: Record<string, unknown>[] = [];
+  const notas = [62, 71];
+
+  function servirAts() {
+    analisesRecebidas.length = 0;
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/curriculos/em-edicao/analises-ats`, async ({ request }) => {
+        analisesRecebidas.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({
+          nome_completo: "Ana Souza",
+          nota: notas[Math.min(analisesRecebidas.length, notas.length) - 1],
+          requisitos_faltantes: [],
+          sugestoes: [],
+          achados: [
+            {
+              requisito: "Kafka",
+              lacuna_real: false,
+              destino: "RESPONSABILIDADE",
+              tipo_evidencia: "USO",
+              indice_experiencia: 0,
+            },
+          ],
+        });
+      }),
+    );
+  }
+
+  it("sem a edição guiada não consulta o ATS nem mostra o painel", async () => {
+    servirAts();
+
+    renderizar();
+    await new Promise((resolver) => setTimeout(resolver, 50));
+
+    expect(analisesRecebidas).toHaveLength(0);
+    expect(screen.queryByRole("region", { name: /aderência ao ats/i })).not.toBeInTheDocument();
+  });
+
+  it("analisa o rascunho ao abrir e mostra a nota e os achados com a experiência alvo", async () => {
+    servirAts();
+
+    renderizar({
+      guiaAts: { perfilIdentificador: "ana", gravarNoPerfil: true, experienciasDoPerfil: [] },
+    });
+
+    const painel = await screen.findByRole("region", { name: /aderência ao ats/i });
+    expect(await within(painel).findByText("62")).toBeInTheDocument();
+    expect(within(painel).getByText(/Dev - TechCorp/)).toBeInTheDocument();
+    expect(analisesRecebidas[0]).toMatchObject({
+      descricao_vaga: "Vaga Java com Kafka.",
+      idioma_alvo: "en",
+      curriculo_em_edicao: { nome_completo: "Ana Souza" },
+    });
+  });
+
+  it("ao sair de um campo editado reavalia e mostra a variação da nota", async () => {
+    servirAts();
+    const usuario = userEvent.setup();
+    renderizar({
+      guiaAts: { perfilIdentificador: "ana", gravarNoPerfil: true, experienciasDoPerfil: [] },
+    });
+    await screen.findByText("62");
+
+    await usuario.type(screen.getByLabelText("Resumo profissional"), " Atuo com Kafka.");
+    await usuario.tab();
+
+    expect(await screen.findByText("71", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByText("+9")).toBeInTheDocument();
+    expect(analisesRecebidas).toHaveLength(2);
+    expect(JSON.stringify(analisesRecebidas[1])).toContain("Atuo com Kafka.");
+  });
+});
+
+describe("RevisaoCurriculoAdaptado — Elucidar e melhorar", () => {
+  const pedidos: { rota: string; corpo: Record<string, unknown> }[] = [];
+  const guiaAts = {
+    perfilIdentificador: "ana",
+    gravarNoPerfil: true,
+    experienciasDoPerfil: [{ cargo: "Dev", empresa: "TechCorp" }],
+  };
+
+  function servirElucidacao(opcoes: { falhaPerfil?: boolean } = {}) {
+    pedidos.length = 0;
+    const registrar = async (rota: string, request: Request) =>
+      pedidos.push({ rota, corpo: (await request.json()) as Record<string, unknown> });
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/curriculos/em-edicao/analises-ats`, async ({ request }) => {
+        await registrar("ats", request);
+        return HttpResponse.json({
+          nome_completo: "Ana Souza",
+          nota: 60 + pedidos.filter((p) => p.rota === "ats").length,
+          requisitos_faltantes: [],
+          sugestoes: [],
+          achados: [
+            {
+              requisito: "Kafka",
+              lacuna_real: false,
+              destino: "RESPONSABILIDADE",
+              tipo_evidencia: "USO",
+              indice_experiencia: 0,
+            },
+          ],
+        });
+      }),
+      http.post(`${API_TESTE}/v1/curriculos/elucidacoes`, async ({ request }) => {
+        await registrar("perguntas", request);
+        return HttpResponse.json({
+          perguntas: [
+            { texto: "Como você usou Kafka?", obrigatoria: true },
+            { texto: "Houve um resultado mensurável?", obrigatoria: false },
+          ],
+        });
+      }),
+      http.post(`${API_TESTE}/v1/curriculos/elucidacoes/rascunhos`, async ({ request }) => {
+        await registrar("redacao", request);
+        return HttpResponse.json({
+          itens: [
+            { destino: "RESPONSABILIDADE", texto: "Usei Kafka em eventos de pagamento." },
+            { destino: "SKILL", texto: "Kafka" },
+          ],
+        });
+      }),
+      http.post(
+        `${API_TESTE}/v1/perfil-estruturado/ana/experiencias/0/elucidacoes`,
+        async ({ request }) => {
+          await registrar("perfil", request);
+          return opcoes.falhaPerfil
+            ? HttpResponse.json({ title: "Erro", status: 500, detail: "falhou" }, { status: 500 })
+            : HttpResponse.json({ perfil_identificador: "ana" });
+        },
+      ),
+    );
+  }
+
+  async function abrirEResponder(usuario: ReturnType<typeof userEvent.setup>) {
+    await screen.findByText("61");
+    await usuario.click(screen.getByRole("button", { name: "Elucidar e melhorar experiência 1" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Elucidar e melhorar" });
+    await usuario.click(within(dialogo).getByRole("button", { name: "Gerar perguntas" }));
+    await usuario.type(
+      await within(dialogo).findByLabelText("Como você usou Kafka?"),
+      "Em eventos de pagamento.",
+    );
+    await usuario.click(within(dialogo).getByRole("button", { name: "Redigir texto" }));
+    return dialogo;
+  }
+
+  it("pergunta, redige, aplica no formulário, grava no perfil e reavalia o ATS", async () => {
+    servirElucidacao();
+    const usuario = userEvent.setup();
+    renderizar({ guiaAts });
+
+    const dialogo = await abrirEResponder(usuario);
+    expect(await within(dialogo).findByLabelText("Texto do item 1")).toHaveValue(
+      "Usei Kafka em eventos de pagamento.",
+    );
+    await usuario.click(within(dialogo).getByRole("button", { name: "Aplicar ao currículo" }));
+
+    expect(await within(dialogo).findByText(/itens aplicados ao currículo/i)).toBeInTheDocument();
+    await usuario.click(within(dialogo).getByRole("button", { name: "Concluir" }));
+    expect(screen.getByLabelText("Principais responsabilidades")).toHaveValue(
+      "Usei Kafka em eventos de pagamento.",
+    );
+    expect(pedidos.find((p) => p.rota === "perguntas")?.corpo).toMatchObject({
+      achado: { requisito: "Kafka", destino: "RESPONSABILIDADE", indice_experiencia: 0 },
+      experiencia: { cargo: "Dev", empresa: "TechCorp" },
+    });
+    expect(pedidos.find((p) => p.rota === "redacao")?.corpo).toMatchObject({
+      respostas: [
+        { pergunta: "Como você usou Kafka?", resposta: "Em eventos de pagamento." },
+        { pergunta: "Houve um resultado mensurável?", resposta: "" },
+      ],
+    });
+    expect(pedidos.find((p) => p.rota === "perfil")?.corpo).toEqual({
+      itens: [
+        { destino: "RESPONSABILIDADE", texto: "Usei Kafka em eventos de pagamento." },
+        { destino: "SKILL", texto: "Kafka" },
+      ],
+    });
+    expect(await screen.findByText("+1", {}, { timeout: 4000 })).toBeInTheDocument();
+  });
+
+  it("não aplica o item desmarcado e deixa trocar o destino", async () => {
+    servirElucidacao();
+    const usuario = userEvent.setup();
+    renderizar({ guiaAts: { ...guiaAts, gravarNoPerfil: false } });
+
+    const dialogo = await abrirEResponder(usuario);
+    await within(dialogo).findByLabelText("Texto do item 1");
+    await usuario.click(within(dialogo).getByLabelText("Aplicar item 2"));
+    await usuario.selectOptions(within(dialogo).getByLabelText("Destino do item 1"), "CONQUISTA");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Aplicar ao currículo" }));
+    await usuario.click(await within(dialogo).findByRole("button", { name: "Concluir" }));
+
+    expect(screen.getByLabelText("Principais realizações")).toHaveValue(
+      "Conquista da IA.\nUsei Kafka em eventos de pagamento.",
+    );
+    expect(screen.getByLabelText("Principais responsabilidades")).toHaveValue("");
+    expect(pedidos.some((p) => p.rota === "perfil")).toBe(false);
+  });
+
+  it("falha ao gravar no perfil mantém o texto aplicado e avisa", async () => {
+    servirElucidacao({ falhaPerfil: true });
+    const usuario = userEvent.setup();
+    renderizar({ guiaAts });
+
+    const dialogo = await abrirEResponder(usuario);
+    await within(dialogo).findByLabelText("Texto do item 1");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Aplicar ao currículo" }));
+
+    expect(
+      await within(dialogo).findByText(/não foi possível gravar no perfil/i),
+    ).toBeInTheDocument();
+    await usuario.click(within(dialogo).getByRole("button", { name: "Concluir" }));
+    expect(screen.getByLabelText("Principais responsabilidades")).toHaveValue(
+      "Usei Kafka em eventos de pagamento.",
+    );
+  });
+
+  it("a pergunta obrigatória sem resposta impede de redigir", async () => {
+    servirElucidacao();
+    const usuario = userEvent.setup();
+    renderizar({ guiaAts });
+    await screen.findByText("61");
+
+    await usuario.click(screen.getByRole("button", { name: "Elucidar e melhorar experiência 1" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Elucidar e melhorar" });
+    await usuario.click(within(dialogo).getByRole("button", { name: "Gerar perguntas" }));
+    await within(dialogo).findByLabelText("Como você usou Kafka?");
+
+    expect(within(dialogo).getByRole("button", { name: "Redigir texto" })).toBeDisabled();
+  });
+
+  it("sem achados para a seção avisa que o ATS não apontou nada", async () => {
+    servirElucidacao();
+    const usuario = userEvent.setup();
+    renderizar({ guiaAts });
+    await screen.findByText("61");
+
+    await usuario.click(screen.getByRole("button", { name: "Elucidar e melhorar tecnologias" }));
+
+    const dialogo = await screen.findByRole("dialog", { name: "Elucidar e melhorar" });
+    expect(within(dialogo).getByText(/não apontou nada a elucidar/i)).toBeInTheDocument();
+    expect(within(dialogo).getByRole("button", { name: "Gerar perguntas" })).toBeDisabled();
+  });
+});

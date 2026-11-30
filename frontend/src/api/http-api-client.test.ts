@@ -735,3 +735,72 @@ describe("HttpApiClient", () => {
     expect([naoEncontrada.status, invalida.status]).toEqual([404, 422]);
   });
 });
+
+describe("HttpApiClient — elucidação guiada por ATS", () => {
+  const achado = {
+    requisito: "Kafka",
+    lacuna_real: false,
+    destino: "RESPONSABILIDADE" as const,
+    tipo_evidencia: "USO" as const,
+    indice_experiencia: 0,
+  };
+
+  it("pede as perguntas do achado e devolve a lista", async () => {
+    let corpo: unknown;
+    servidorApi.use(
+      http.post(`${BASE}/v1/curriculos/elucidacoes`, async ({ request }) => {
+        corpo = await request.json();
+        return HttpResponse.json({ perguntas: [{ texto: "Como usou Kafka?", obrigatoria: true }] });
+      }),
+    );
+
+    const perguntas = await criarCliente().gerarPerguntasDeElucidacao({
+      descricao_vaga: "Vaga com Kafka.",
+      achado,
+    });
+
+    expect(perguntas).toEqual([{ texto: "Como usou Kafka?", obrigatoria: true }]);
+    expect(corpo).toMatchObject({
+      descricao_vaga: "Vaga com Kafka.",
+      achado: { requisito: "Kafka" },
+    });
+  });
+
+  it("pede a redação com as respostas e devolve os itens", async () => {
+    servidorApi.use(
+      http.post(`${BASE}/v1/curriculos/elucidacoes/rascunhos`, () =>
+        HttpResponse.json({ itens: [{ destino: "SKILL", texto: "Kafka" }] }),
+      ),
+    );
+
+    const itens = await criarCliente().redigirElucidacao({
+      descricao_vaga: "Vaga com Kafka.",
+      achado,
+      respostas: [{ pergunta: "Como usou?", resposta: "Em eventos." }],
+    });
+
+    expect(itens).toEqual([{ destino: "SKILL", texto: "Kafka" }]);
+  });
+
+  it("grava os itens aprovados na experiência do perfil", async () => {
+    let caminhoPedido = "";
+    let corpo: unknown;
+    servidorApi.use(
+      http.post(
+        `${BASE}/v1/perfil-estruturado/ana/experiencias/2/elucidacoes`,
+        async ({ request }) => {
+          caminhoPedido = new URL(request.url).pathname;
+          corpo = await request.json();
+          return HttpResponse.json({ perfil_identificador: "ana" });
+        },
+      ),
+    );
+
+    await criarCliente().aplicarElucidacaoNoPerfil("ana", 2, [
+      { destino: "SKILL", texto: "Kafka" },
+    ]);
+
+    expect(caminhoPedido).toBe("/v1/perfil-estruturado/ana/experiencias/2/elucidacoes");
+    expect(corpo).toEqual({ itens: [{ destino: "SKILL", texto: "Kafka" }] });
+  });
+});

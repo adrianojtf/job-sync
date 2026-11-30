@@ -301,3 +301,30 @@ class TestRascunhoComSkillsNasCompetencias:
         rascunho = self._rascunho(None)
 
         assert rascunho.com_skills_nas_competencias() == rascunho
+
+
+class TestRotulosDasExperiencias:
+    def test_um_rotulo_por_experiencia_na_ordem(self):
+        rascunho = RascunhoCurriculoAdaptado.revisado(
+            nome_completo="Ana Souza",
+            email="",
+            linkedin="",
+            secoes=(),
+            experiencias=(
+                ("Dev", "TechCorp", "2024", ("Entrega A.",), ""),
+                ("QA", "Beta", "2022", ("Entrega B.",), ""),
+            ),
+        )
+
+        assert rascunho.rotulos_das_experiencias() == ("Dev - TechCorp", "QA - Beta")
+
+    def test_sem_experiencias_estruturadas_devolve_vazio(self):
+        rascunho = RascunhoCurriculoAdaptado.revisado(
+            nome_completo="Ana Souza",
+            email="",
+            linkedin="",
+            secoes=((TipoSecao.PERFIL, "Perfil", "Engenheira."),),
+            experiencias=None,
+        )
+
+        assert rascunho.rotulos_das_experiencias() == ()

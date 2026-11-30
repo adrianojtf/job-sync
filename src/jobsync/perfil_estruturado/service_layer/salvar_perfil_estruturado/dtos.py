@@ -26,6 +26,8 @@ class SalvarPerfilEstruturadoInputDto:
     certificacoes: tuple[Certificacao, ...]
     idiomas: tuple[Idioma, ...]
     tecnologias: tuple[str, ...]
+    gravar_elucidacoes_no_perfil: bool | None = None
+    """Nulo mantém o valor do perfil salvo (ou ligado, num perfil novo)."""
 
 
 @dataclass(frozen=True)

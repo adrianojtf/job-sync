@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from jobsync.curriculo.domain.achado_ats import AchadoAts
+
 
 @dataclass(frozen=True)
 class SugestoesAts:
@@ -10,6 +12,8 @@ class SugestoesAts:
     """O candidato tem a experiência e pode torná-la explícita no currículo."""
     lacunas: tuple[str, ...] = ()
     """Sem evidência no currículo: nada a reescrever, e nada pode ser afirmado."""
+    achados: tuple[AchadoAts, ...] = ()
+    """Os mesmos requisitos com destino, tipo de evidência e experiência alvo (JOB-0049)."""
 
     @property
     def todas(self) -> tuple[str, ...]:

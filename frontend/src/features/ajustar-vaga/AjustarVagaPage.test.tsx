@@ -306,6 +306,33 @@ describe("AjustarVagaPage", () => {
     expect(downloads).toEqual([PDF_REVISADO.nome_arquivo]);
   });
 
+  it("com o perfil como fonte abre a edição direto, sem perguntas, e já avalia o rascunho no ATS", async () => {
+    servirDadosBase();
+    const chamadas = servirIa();
+    let pediuLacunas = false;
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/curriculos/lacunas`, () => {
+        pediuLacunas = true;
+        return HttpResponse.json({ lacunas: [{ tema: "MVP", pergunta: "Você já fez um MVP?" }] });
+      }),
+    );
+    renderizarApp({ caminho: "/ajustar-vaga", perfil: "adriano" });
+    await preencherVaga();
+
+    await userEvent.click(screen.getByRole("button", { name: "Gerar currículo adaptado" }));
+
+    await screen.findByRole("heading", { name: "Revise o currículo adaptado" });
+    const painel = await screen.findByRole("region", { name: /aderência ao ats/i });
+    expect(await within(painel).findByText("67")).toBeInTheDocument();
+    expect(pediuLacunas).toBe(false);
+    expect(screen.queryByText(/perguntas sobre a vaga/i)).not.toBeInTheDocument();
+    const ats = chamadas.find((c) => c.rota === "ats");
+    expect(ats?.corpo).toMatchObject({
+      descricao_vaga: "Java, Kafka e AWS.",
+      curriculo_em_edicao: { nome_completo: "Adriano Teixeira" },
+    });
+  });
+
   it("gera a partir de um currículo da biblioteca enviando o PDF", async () => {
     servirDadosBase();
     const chamadas = servirIa();

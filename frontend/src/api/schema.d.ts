@@ -426,6 +426,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/curriculos/elucidacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gerar as perguntas de um achado do ATS
+         * @description Devolve as perguntas que o candidato responde para resolver um achado do ATS na experiência em edição. A pergunta opcional de resultado mensurável só vem para o destino RESPONSABILIDADE. Não persiste nada.
+         */
+        post: operations["gerar_perguntas_de_elucidacao_v1_curriculos_elucidacoes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/curriculos/elucidacoes/rascunhos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redigir os itens de uma elucidação
+         * @description Transforma as respostas do candidato em itens (conquista, responsabilidade, contexto ou skill), usando só o que ele informou: item com número que ele não informou é descartado. Não persiste nada: o candidato revisa e só o que ele aprova entra no currículo.
+         */
+        post: operations["redigir_elucidacao_v1_curriculos_elucidacoes_rascunhos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/curriculos/{id}/rascunhos-adaptados": {
         parameters: {
             query?: never;
@@ -970,6 +1010,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/perfil-estruturado/{perfil_identificador}/experiencias/{experiencia_indice}/elucidacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gravar na experiência os itens aprovados na edição guiada por ATS
+         * @description Grava na experiência do perfil os itens que o candidato aprovou (conquista, responsabilidade, contexto ou skill). Só grava se o perfil tiver `gravar_elucidacoes_no_perfil` ligado; desligado, devolve o perfil sem mudança.
+         */
+        post: operations["aplicar_elucidacao_no_perfil_v1_perfil_estruturado__perfil_identificador__experiencias__experiencia_indice__elucidacoes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/perfil-estruturado/{perfil_identificador}/migracoes-de-experiencias": {
         parameters: {
             query?: never;
@@ -1014,6 +1074,73 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AchadoAtsRequest
+         * @description O achado do ATS que o candidato quer resolver, como a análise o devolveu.
+         */
+        AchadoAtsRequest: {
+            /**
+             * Requisito
+             * @description Requisito da vaga a que o achado se refere.
+             */
+            requisito: string;
+            /**
+             * Lacuna Real
+             * @description Verdadeiro sem evidência no currículo.
+             * @default false
+             */
+            lacuna_real?: boolean;
+            /**
+             * Destino
+             * @description Onde o conteúdo novo cabe (o candidato pode ter trocado).
+             * @enum {string}
+             */
+            destino: "CONQUISTA" | "RESPONSABILIDADE" | "CONTEXTO" | "SKILL";
+            /**
+             * Tipo Evidencia
+             * @description Resultado que mudou algo ou uso que aplicou algo.
+             * @enum {string}
+             */
+            tipo_evidencia: "RESULTADO" | "USO";
+            /**
+             * Indice Experiencia
+             * @description Posição da experiência alvo.
+             */
+            indice_experiencia?: number | null;
+        };
+        /**
+         * AchadoAtsResponse
+         * @description Requisito faltante com o destino do conteúdo que o resolve (JOB-0049).
+         */
+        AchadoAtsResponse: {
+            /**
+             * Requisito
+             * @description Requisito da vaga a que o achado se refere.
+             */
+            requisito: string;
+            /**
+             * Lacuna Real
+             * @description Verdadeiro sem evidência no currículo; falso é ajuste de redação.
+             */
+            lacuna_real: boolean;
+            /**
+             * Destino
+             * @description Onde o conteúdo novo cabe na experiência.
+             * @enum {string}
+             */
+            destino: "CONQUISTA" | "RESPONSABILIDADE" | "CONTEXTO" | "SKILL";
+            /**
+             * Tipo Evidencia
+             * @description RESULTADO quando algo mudou; USO quando algo foi aplicado.
+             * @enum {string}
+             */
+            tipo_evidencia: "RESULTADO" | "USO";
+            /**
+             * Indice Experiencia
+             * @description Posição da experiência alvo no currículo analisado, quando houver.
+             */
+            indice_experiencia?: number | null;
+        };
         /**
          * AdaptarCurriculoRequest
          * @description Payload para adaptar um currículo a uma vaga específica.
@@ -1177,6 +1304,14 @@ export interface components {
              * @description Currículo adaptado salvo (JOB-0041) a analisar; exige `perfil_identificador`.
              */
             curriculo_adaptado_id?: string | null;
+            /** @description Rascunho do currículo adaptado ainda em edição (JOB-0049), analisado sem ser salvo. Exclusivo com `pdf_base64` e `curriculo_adaptado_id`. */
+            curriculo_em_edicao?: components["schemas"]["RascunhoCurriculoAdaptadoSchema"] | null;
+            /**
+             * Idioma Alvo
+             * @description Idioma do currículo em edição, que define os rótulos dos blocos de cada experiência.
+             * @default pt
+             */
+            idioma_alvo?: string;
         };
         /**
          * AnalisarAtsResponse
@@ -1239,6 +1374,11 @@ export interface components {
              * @description Situação de cada requisito avaliado.
              */
             avaliacoes?: components["schemas"]["AvaliacaoRequisitoResponse"][];
+            /**
+             * Achados
+             * @description Achados com destino, tipo de evidência e experiência alvo (JOB-0049).
+             */
+            achados?: components["schemas"]["AchadoAtsResponse"][];
         };
         /**
          * AnaliseDaVagaResponse
@@ -1279,6 +1419,17 @@ export interface components {
              * @description Senioridade da vaga, quando o texto a indica.
              */
             senioridade?: ("JUNIOR" | "PLENO" | "SENIOR") | null;
+        };
+        /**
+         * AplicarElucidacaoRequest
+         * @description Itens aprovados a gravar em uma experiência do perfil.
+         */
+        AplicarElucidacaoRequest: {
+            /**
+             * Itens
+             * @description Itens aprovados.
+             */
+            itens: components["schemas"]["ItemElucidadoAprovadoRequest"][];
         };
         /**
          * AvaliacaoDescricaoVagaResponse
@@ -1893,11 +2044,11 @@ export interface components {
             texto: string;
             /**
              * Origem
-             * @description Origem da conquista: cadastro manual ou resposta às perguntas sobre a vaga.
+             * @description Origem da conquista: cadastro manual, resposta às perguntas sobre a vaga ou elucidação guiada por ATS.
              * @default MANUAL
              * @enum {string}
              */
-            origem?: "MANUAL" | "RESPOSTA_PERGUNTA";
+            origem?: "MANUAL" | "RESPOSTA_PERGUNTA" | "ELUCIDACAO_ATS";
         };
         /**
          * ConquistaResponse
@@ -1914,7 +2065,7 @@ export interface components {
              * @description Origem da conquista.
              * @enum {string}
              */
-            origem: "MANUAL" | "RESPOSTA_PERGUNTA";
+            origem: "MANUAL" | "RESPOSTA_PERGUNTA" | "ELUCIDACAO_ATS";
         };
         /**
          * ConquistasParecidasRequest
@@ -2379,6 +2530,73 @@ export interface components {
             descricao_vaga: string;
         };
         /**
+         * ElucidacaoRequest
+         * @description Achado, experiência em edição e vaga: o que o gerador de perguntas precisa.
+         * @example {
+         *       "achado": {
+         *         "destino": "RESPONSABILIDADE",
+         *         "indice_experiencia": 0,
+         *         "lacuna_real": false,
+         *         "requisito": "Kafka",
+         *         "tipo_evidencia": "USO"
+         *       },
+         *       "cargo_alvo": "Engenheiro Backend",
+         *       "descricao_vaga": "Backend com Kafka e Java.",
+         *       "email": "ana@ex.com",
+         *       "experiencia": {
+         *         "cargo": "Dev",
+         *         "empresa": "Acme",
+         *         "periodo": "2022 - Atual",
+         *         "skills": [
+         *           "Java"
+         *         ]
+         *       },
+         *       "idioma_alvo": "pt",
+         *       "nome_completo": "Ana Souza"
+         *     }
+         */
+        ElucidacaoRequest: {
+            /**
+             * Descricao Vaga
+             * @description Texto completo da descrição da vaga.
+             */
+            descricao_vaga: string;
+            /**
+             * Cargo Alvo
+             * @description Título da vaga (cargo-alvo).
+             * @default
+             */
+            cargo_alvo?: string;
+            /**
+             * Idioma Alvo
+             * @description Idioma de destino do currículo.
+             * @default pt
+             */
+            idioma_alvo?: string;
+            /**
+             * Nome Completo
+             * @description Nome do candidato, removido do texto antes de ir à IA.
+             * @default
+             */
+            nome_completo?: string;
+            /**
+             * Email
+             * @description E-mail do candidato, removido do texto antes de ir à IA.
+             * @default
+             */
+            email?: string;
+            /**
+             * Linkedin
+             * @description LinkedIn do candidato, removido do texto antes de ir à IA.
+             * @default
+             */
+            linkedin?: string;
+            /** @description Achado do ATS a resolver. */
+            achado: components["schemas"]["AchadoAtsRequest"];
+            /** @description Experiência em edição; nula para itens do resumo ou das tecnologias. */
+            experiencia?: components["schemas"]["ExperienciaAdaptadaSchema"] | null;
+        };
+        /**
          * ExperienciaAdaptadaSchema
          * @description Experiência adaptada, com conquistas e contexto, no rascunho e nas sugestões de IA.
          *
@@ -2835,6 +3053,45 @@ export interface components {
             tipo_de_contrato: components["schemas"]["InformacaoDoAnuncioResponse"];
         };
         /**
+         * ItemElucidadoAprovadoRequest
+         * @description Item aprovado pelo candidato na edição guiada por ATS (JOB-0049).
+         */
+        ItemElucidadoAprovadoRequest: {
+            /**
+             * Destino
+             * @description Campo da experiência em que o item entra.
+             * @enum {string}
+             */
+            destino: "CONQUISTA" | "RESPONSABILIDADE" | "CONTEXTO" | "SKILL";
+            /**
+             * Texto
+             * @description Texto do item, já revisado pelo candidato.
+             */
+            texto: string;
+        };
+        /** ItemElucidadoResponse */
+        ItemElucidadoResponse: {
+            /**
+             * Destino
+             * @description Onde o texto entra na experiência.
+             * @enum {string}
+             */
+            destino: "CONQUISTA" | "RESPONSABILIDADE" | "CONTEXTO" | "SKILL";
+            /**
+             * Texto
+             * @description Texto redigido a partir das respostas; nada foi salvo.
+             */
+            texto: string;
+        };
+        /** ItensElucidadosResponse */
+        ItensElucidadosResponse: {
+            /**
+             * Itens
+             * @description Itens para o candidato revisar; vazio se nada se sustentou.
+             */
+            itens: components["schemas"]["ItemElucidadoResponse"][];
+        };
+        /**
          * LacunaResponse
          * @description Um tema da vaga que o perfil não sustenta e a pergunta feita ao candidato.
          */
@@ -3054,6 +3311,11 @@ export interface components {
              * @description Lista de tecnologias dominadas pelo usuário.
              */
             tecnologias?: string[];
+            /**
+             * Gravar Elucidacoes No Perfil
+             * @description Se o conteúdo novo aprovado na edição guiada por ATS também é gravado no perfil (JOB-0049). Omitido, mantém o valor salvo (ligado num perfil novo).
+             */
+            gravar_elucidacoes_no_perfil?: boolean | null;
         };
         /**
          * PerfilEstruturadoResponse
@@ -3115,6 +3377,12 @@ export interface components {
              * @description Tecnologias que as skills das experiências acrescentaram às gerais ao salvar.
              */
             tecnologias_incluidas?: string[];
+            /**
+             * Gravar Elucidacoes No Perfil
+             * @description Se o conteúdo novo aprovado na edição guiada por ATS também é gravado no perfil.
+             * @default true
+             */
+            gravar_elucidacoes_no_perfil?: boolean;
         };
         /**
          * PerfilImportarPdfRequest
@@ -3156,6 +3424,27 @@ export interface components {
              * @description Quantidade total de perfis.
              */
             total: number;
+        };
+        /** PerguntaDeElucidacaoResponse */
+        PerguntaDeElucidacaoResponse: {
+            /**
+             * Texto
+             * @description Pergunta ao candidato.
+             */
+            texto: string;
+            /**
+             * Obrigatoria
+             * @description Falso para a pergunta que pode ficar sem resposta.
+             */
+            obrigatoria: boolean;
+        };
+        /** PerguntasDeElucidacaoResponse */
+        PerguntasDeElucidacaoResponse: {
+            /**
+             * Perguntas
+             * @description Perguntas, na ordem em que devem ser feitas.
+             */
+            perguntas: components["schemas"]["PerguntaDeElucidacaoResponse"][];
         };
         /**
          * ProblemaResponse
@@ -3328,6 +3617,78 @@ export interface components {
             ajustes_tecnologia?: components["schemas"]["AjusteTecnologiaSchema"][];
         };
         /**
+         * RedigirElucidacaoRequest
+         * @description A elucidação mais o que o candidato respondeu às perguntas.
+         * @example {
+         *       "achado": {
+         *         "destino": "RESPONSABILIDADE",
+         *         "indice_experiencia": 0,
+         *         "lacuna_real": false,
+         *         "requisito": "Kafka",
+         *         "tipo_evidencia": "USO"
+         *       },
+         *       "cargo_alvo": "Engenheiro Backend",
+         *       "descricao_vaga": "Backend com Kafka e Java.",
+         *       "email": "ana@ex.com",
+         *       "experiencia": {
+         *         "cargo": "Dev",
+         *         "empresa": "Acme",
+         *         "periodo": "2022 - Atual",
+         *         "skills": [
+         *           "Java"
+         *         ]
+         *       },
+         *       "idioma_alvo": "pt",
+         *       "nome_completo": "Ana Souza"
+         *     }
+         */
+        RedigirElucidacaoRequest: {
+            /**
+             * Descricao Vaga
+             * @description Texto completo da descrição da vaga.
+             */
+            descricao_vaga: string;
+            /**
+             * Cargo Alvo
+             * @description Título da vaga (cargo-alvo).
+             * @default
+             */
+            cargo_alvo?: string;
+            /**
+             * Idioma Alvo
+             * @description Idioma de destino do currículo.
+             * @default pt
+             */
+            idioma_alvo?: string;
+            /**
+             * Nome Completo
+             * @description Nome do candidato, removido do texto antes de ir à IA.
+             * @default
+             */
+            nome_completo?: string;
+            /**
+             * Email
+             * @description E-mail do candidato, removido do texto antes de ir à IA.
+             * @default
+             */
+            email?: string;
+            /**
+             * Linkedin
+             * @description LinkedIn do candidato, removido do texto antes de ir à IA.
+             * @default
+             */
+            linkedin?: string;
+            /** @description Achado do ATS a resolver. */
+            achado: components["schemas"]["AchadoAtsRequest"];
+            /** @description Experiência em edição; nula para itens do resumo ou das tecnologias. */
+            experiencia?: components["schemas"]["ExperienciaAdaptadaSchema"] | null;
+            /**
+             * Respostas
+             * @description Respostas às perguntas geradas.
+             */
+            respostas: components["schemas"]["RespostaDoCandidatoRequest"][];
+        };
+        /**
          * RequisitoFaltanteExternoResponse
          * @description Requisito técnico não coberto pelo currículo para a vaga externa.
          */
@@ -3441,6 +3802,19 @@ export interface components {
              * @default false
              */
             descritivo?: boolean;
+        };
+        /** RespostaDoCandidatoRequest */
+        RespostaDoCandidatoRequest: {
+            /**
+             * Pergunta
+             * @description Pergunta que foi feita ao candidato.
+             */
+            pergunta: string;
+            /**
+             * Resposta
+             * @description O que o candidato respondeu; vazio para a pergunta opcional ignorada.
+             */
+            resposta: string;
         };
         /**
          * ResultadoDimensaoAvaliacaoResponse
@@ -4707,6 +5081,90 @@ export interface operations {
             };
         };
     };
+    gerar_perguntas_de_elucidacao_v1_curriculos_elucidacoes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ElucidacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerguntasDeElucidacaoResponse"];
+                };
+            };
+            /** @description Vaga, achado, experiência ou respostas inválidos. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description IA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
+    redigir_elucidacao_v1_curriculos_elucidacoes_rascunhos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedigirElucidacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItensElucidadosResponse"];
+                };
+            };
+            /** @description Vaga, achado, experiência ou respostas inválidos. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description IA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
     gerar_rascunho_adaptado_v1_curriculos__id__rascunhos_adaptados_post: {
         parameters: {
             query?: never;
@@ -5848,6 +6306,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ConquistaAprovadaRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerfilEstruturadoResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aplicar_elucidacao_no_perfil_v1_perfil_estruturado__perfil_identificador__experiencias__experiencia_indice__elucidacoes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                perfil_identificador: string;
+                /** @description Posição da experiência no perfil. */
+                experiencia_indice: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AplicarElucidacaoRequest"];
             };
         };
         responses: {

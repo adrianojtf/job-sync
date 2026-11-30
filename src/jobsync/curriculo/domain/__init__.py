@@ -35,6 +35,7 @@ from jobsync.curriculo.domain.identificador_equivalencias_port import Identifica
 from jobsync.curriculo.domain.gerador_pdf_port import GeradorPdfPort
 from jobsync.curriculo.domain.gerar_carta_apresentacao_port import GerarCartaApresentacaoPort
 from jobsync.curriculo.domain.gerar_sugestoes_ats_port import GerarSugestoesAtsPort
+from jobsync.curriculo.domain.achado_ats import AchadoAts, DestinoDoConteudo, TipoDeEvidencia
 from jobsync.curriculo.domain.sugestoes_ats import SugestoesAts
 from jobsync.curriculo.domain.melhorador_texto_curriculo_port import MelhoradorTextoCurriculoPort
 from jobsync.curriculo.domain.rascunho_curriculo_adaptado import RascunhoCurriculoAdaptado
@@ -69,6 +70,9 @@ __all__ = [
     "GerarCartaApresentacaoPort",
     "GerarSugestoesAtsPort",
     "SugestoesAts",
+    "AchadoAts",
+    "DestinoDoConteudo",
+    "TipoDeEvidencia",
     "MelhoradorTextoCurriculoPort",
     "RascunhoCurriculoAdaptado",
     "FocoRefino",

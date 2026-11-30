@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from jobsync.ats_score import ResultadoAtsScore
 from jobsync.curriculo import Curriculo
+from jobsync.curriculo.domain.achado_ats import AchadoAts
 from jobsync.curriculo.domain.gerar_sugestoes_ats_port import GerarSugestoesAtsPort
 from jobsync.curriculo.domain.sugestoes_ats import SugestoesAts
 from jobsync.vaga import AnaliseVaga, TipoRequisitoTecnico
@@ -35,7 +36,16 @@ ser feita.
 
 Responda ESTRITAMENTE em JSON no formato:
 {"ajustes_de_redacao": ["requisito com experiência relacionada no currículo: o que tornar explícito e onde"],
-"lacunas": ["requisito sem nenhuma evidência no currículo: lacuna real de experiência"]}
+"lacunas": ["requisito sem nenhuma evidência no currículo: lacuna real de experiência"],
+"achados": [{"requisito": "nome do requisito", "lacuna_real": false, "destino": "conquista|responsabilidade|contexto|skill", "tipo_evidencia": "resultado|uso", "experiencia": 0}]}
+
+Cada requisito faltante também aparece em "achados", uma vez:
+- "lacuna_real" é verdadeiro só quando não há evidência no currículo.
+- "destino" é onde o conteúdo cabe numa experiência: "responsabilidade" para quem usou ou aplicou \
+algo (padrão); "conquista" só quando há resultado que mudou algo; "contexto" para o cenário da \
+empresa ou do time; "skill" quando o requisito é uma tecnologia ou ferramenta.
+- "tipo_evidencia" é "resultado" (algo mudou) ou "uso" (algo foi aplicado).
+- "experiencia" é o número da experiência listada em que o item mais provavelmente cabe, ou null.
 
 Cada requisito faltante aparece em exatamente uma das listas, começando pelo nome do requisito. Cada item deve ser um tópico independente e autocontido (será exibido
 como um item de lista para o candidato), não um parágrafo corrido cobrindo
@@ -66,6 +76,7 @@ class GerarSugestoesAtsClient(GerarSugestoesAtsPort):
         curriculo: Curriculo,
         analise_vaga: AnaliseVaga,
         resultado_ats: ResultadoAtsScore,
+        experiencias: tuple[str, ...] = (),
     ) -> SugestoesAts:
         if not resultado_ats.requisitos_faltantes:
             return SugestoesAts(
@@ -81,11 +92,19 @@ class GerarSugestoesAtsClient(GerarSugestoesAtsPort):
             "\n\n".join(f"{secao.titulo}:\n{secao.conteudo}" for secao in curriculo.secoes)
         )
         requisitos_faltantes = ", ".join(r.nome for r in resultado_ats.requisitos_faltantes)
+        experiencias_numeradas = (
+            "Experiências numeradas (use o número em \"experiencia\"):\n"
+            + "\n".join(f"{indice}: {anonimizador.anonimizar(rotulo)}" for indice, rotulo in enumerate(experiencias))
+            + "\n\n"
+            if experiencias
+            else ""
+        )
 
         prompt_usuario = (
             f"Nota atual de ATS Score: {self._nota_para_prompt(resultado_ats.nota)}\n\n"
             f"Requisitos da vaga não encontrados no currículo: {requisitos_faltantes}\n\n"
             f"Currículo do candidato:\n{conteudo_curriculo}\n\n"
+            f"{experiencias_numeradas}"
             f"Descrição da vaga:\n{analise_vaga.texto_original}\n\n"
             "Para cada requisito faltante, diga: (1) se há evidência de experiência "
             "relacionada em alguma seção do currículo que poderia ser tornada mais "
@@ -102,7 +121,29 @@ class GerarSugestoesAtsClient(GerarSugestoesAtsPort):
         if not ajustes and not lacunas:
             raise ValueError("O modelo não retornou sugestões de melhoria de ATS Score.")
 
-        return SugestoesAts(ajustes_de_redacao=ajustes, lacunas=lacunas)
+        achados = self._normalizar_achados(resposta.get("achados"), len(experiencias))
+        return SugestoesAts(ajustes_de_redacao=ajustes, lacunas=lacunas, achados=achados)
+
+    @staticmethod
+    def _normalizar_achados(achados_brutos: object, quantidade_experiencias: int) -> tuple[AchadoAts, ...]:
+        """Converte os achados da IA, descartando os que não têm requisito ou não são objetos."""
+        if not isinstance(achados_brutos, list):
+            return ()
+        achados: list[AchadoAts] = []
+        for bruto in achados_brutos:
+            if not isinstance(bruto, dict) or not str(bruto.get("requisito") or "").strip():
+                continue
+            achados.append(
+                AchadoAts.de_resposta(
+                    requisito=str(bruto["requisito"]),
+                    lacuna_real=bruto.get("lacuna_real") is True,
+                    destino=bruto.get("destino"),
+                    tipo_evidencia=bruto.get("tipo_evidencia"),
+                    indice_experiencia=bruto.get("experiencia"),
+                    quantidade_experiencias=quantidade_experiencias,
+                )
+            )
+        return tuple(achados)
 
     @staticmethod
     def _normalizar_sugestoes(sugestoes_bruta: object) -> tuple[str, ...]:

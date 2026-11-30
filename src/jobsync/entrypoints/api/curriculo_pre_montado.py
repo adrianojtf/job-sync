@@ -8,6 +8,7 @@ from fastapi import HTTPException, status
 
 from jobsync.curriculo import Curriculo, ExperienciaParaAvaliacao
 from jobsync.curriculo.domain.lacuna_da_vaga import HistoricoDoCandidato
+from jobsync.entrypoints.api.schemas.curriculo import RascunhoCurriculoAdaptadoSchema
 from jobsync.curriculo_adaptado.domain.exceptions import CurriculoAdaptadoNaoEncontrado
 from jobsync.curriculo_adaptado.service_layer.buscar_curriculo_adaptado import (
     BuscarCurriculoAdaptado,
@@ -85,6 +86,17 @@ class FonteDoCurriculo:
 
     curriculo: Curriculo | None
     experiencias: tuple[ExperienciaParaAvaliacao, ...] | None
+
+
+def curriculo_do_rascunho_em_edicao(
+    rascunho: RascunhoCurriculoAdaptadoSchema, idioma_alvo: str
+) -> tuple[Curriculo, tuple[str, ...]]:
+    """O currículo e os rótulos das experiências do rascunho em edição, ou 422 se ele for inválido."""
+    try:
+        domino = rascunho.to_domain()
+        return domino.para_curriculo(idioma_alvo), domino.rotulos_das_experiencias()
+    except ValueError as erro:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro))
 
 
 def resolver_fonte_do_curriculo(

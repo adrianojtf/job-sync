@@ -34,8 +34,12 @@ class GerarSugestoesAtsPort(ABC):
         curriculo: "Curriculo",
         analise_vaga: "AnaliseVaga",
         resultado_ats: "ResultadoAtsScore",
+        experiencias: tuple[str, ...] = (),
     ) -> "SugestoesAts":
         """Sugestões separadas em ajustes de redação e lacunas.
+
+        `experiencias` são os rótulos das experiências do currículo, na ordem; o adaptador que
+        classifica achados (JOB-0049) usa a posição como experiência alvo.
 
         Por padrão, trata toda sugestão de `gerar` como ajuste de redação; os adaptadores que
         distinguem os dois casos sobrescrevem este método.

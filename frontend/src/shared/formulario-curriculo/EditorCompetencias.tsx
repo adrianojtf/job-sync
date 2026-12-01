@@ -17,6 +17,7 @@ import { CATEGORIA_VAZIA, type CategoriaFormulario } from "./campos-curriculo";
 import { anunciosDeTags, INSTRUCOES_DE_TAGS } from "./anuncios-de-tags";
 import { idDaCategoria, soltarTag } from "./competencias";
 import { EditorTags } from "./EditorTags";
+import estilosDoEditor from "./EditorCompetencias.module.css";
 import estilos from "./FormularioCurriculo.module.css";
 
 interface Props {
@@ -88,7 +89,7 @@ export function EditorCompetencias({
   return (
     <Panel
       titulo={titulo}
-      subtitulo="Agrupe as competências por categoria. Digite uma tag e tecle Enter ou vírgula; arraste uma tag para reordená-la ou movê-la para outra categoria."
+      subtitulo="Uma linha por categoria. Digite uma tag e tecle Enter; arraste para reordenar ou mover para outra categoria."
       acoes={
         <Button variante="text" onClick={adicionarCategoria}>
           Adicionar categoria
@@ -106,31 +107,37 @@ export function EditorCompetencias({
         }}
       >
         {valor.map((categoria, indice) => (
-          <fieldset key={indice} className={estilos.item}>
-            <legend className={estilos.legenda}>{nomeDe(categoria, indice)}</legend>
-            <Field
-              ref={(elemento) => {
-                camposDeNome.current[indice] = elemento as HTMLInputElement | null;
-              }}
-              rotulo="Nome da categoria"
-              value={categoria.nome}
-              onChange={(evento) => alterar(indice, { ...categoria, nome: evento.target.value })}
-            />
-            <EditorTags
-              tags={categoria.tags}
-              aoMudar={(tags) => alterar(indice, { ...categoria, tags })}
-              nome={nomeDe(categoria, indice)}
-              aoAnunciar={setAnuncio}
-              arrastavel={{ idLista: idDaCategoria(indice), indice }}
-            />
-            <div className={estilos.acoesItem}>
-              <Button
-                aria-label={`Excluir categoria ${nomeDe(categoria, indice)}`}
-                onClick={() => excluirCategoria(indice)}
-              >
-                Excluir categoria
-              </Button>
+          <fieldset key={indice} className={estilosDoEditor.categoria}>
+            <legend className="sr-only">{nomeDe(categoria, indice)}</legend>
+            <div className={estilosDoEditor.nomeDaCategoria}>
+              <Field
+                ref={(elemento) => {
+                  camposDeNome.current[indice] = elemento as HTMLInputElement | null;
+                }}
+                rotulo="Nome da categoria"
+                rotuloOculto
+                placeholder="Nome da categoria"
+                value={categoria.nome}
+                onChange={(evento) => alterar(indice, { ...categoria, nome: evento.target.value })}
+              />
             </div>
+            <div className={estilosDoEditor.tagsDaCategoria}>
+              <EditorTags
+                tags={categoria.tags}
+                aoMudar={(tags) => alterar(indice, { ...categoria, tags })}
+                nome={nomeDe(categoria, indice)}
+                aoAnunciar={setAnuncio}
+                arrastavel={{ idLista: idDaCategoria(indice), indice }}
+                compacto
+              />
+            </div>
+            <Button
+              variante="text"
+              aria-label={`Excluir categoria ${nomeDe(categoria, indice)}`}
+              onClick={() => excluirCategoria(indice)}
+            >
+              Excluir
+            </Button>
           </fieldset>
         ))}
       </DndContext>

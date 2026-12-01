@@ -15,6 +15,7 @@ import { CampoLinkVaga } from "../../shared/leitura-de-vaga/CampoLinkVaga";
 import { PreencherPeloTexto } from "../../shared/leitura-de-vaga/PreencherPeloTexto";
 import type { CampoIdentificacao } from "../../shared/leitura-de-vaga/resumo-da-leitura";
 import { Aviso } from "../../shared/ui/Aviso";
+import { BarraDeAcoes } from "../../shared/ui/BarraDeAcoes";
 import { Button } from "../../shared/ui/Button";
 import { Field } from "../../shared/ui/Field";
 import { Panel } from "../../shared/ui/Panel";
@@ -100,6 +101,8 @@ function FluxoAjustarVaga({ estado }: { estado: EstadoAjustarVaga }) {
   const { errors, isDirty } = form.formState;
   const [linkDaVaga, setLinkDaVaga] = useState("");
   const descricaoDigitada = useWatch({ control: form.control, name: "descricao" });
+  const cargoDigitado = useWatch({ control: form.control, name: "cargo" });
+  const empresaDigitada = useWatch({ control: form.control, name: "empresa" });
   // O idioma detectado na vaga vira o padrão do seletor, mas nunca sobrescreve uma escolha do usuário.
   const [idiomaEscolhidoPeloUsuario, setIdiomaEscolhidoPeloUsuario] = useState(false);
   const idiomaDetectado = useIdiomaDaVaga(descricaoDigitada ?? "", (idioma) => {
@@ -262,6 +265,18 @@ function FluxoAjustarVaga({ estado }: { estado: EstadoAjustarVaga }) {
     experienciasDoPerfil: perfilEstruturado.data?.experiencias ?? [],
   };
   const semFonte = !fontes.carregando && fontes.opcoes.length === 0;
+  const vagaPreenchida = [cargoDigitado, empresaDigitada, descricaoDigitada].every(
+    (valor) => (valor ?? "").trim() !== "",
+  );
+  const estadoDaBarra = gerarRascunho.isPending
+    ? `Gerando… ${AVISO_DEMORA}`
+    : avaliar.isPending
+      ? "Analisando vaga…"
+      : semFonte
+        ? "Escolha um currículo base para gerar."
+        : vagaPreenchida
+          ? "Pronto para gerar"
+          : "Preencha o título, a empresa e a descrição da vaga.";
   const adaptado = gerarRascunho.data;
   const avaliacaoVaga = avaliar.data ?? adaptado?.avaliacao_vaga ?? null;
   const cabecalho = (
@@ -326,82 +341,87 @@ function FluxoAjustarVaga({ estado }: { estado: EstadoAjustarVaga }) {
       {cabecalho}
       <AvisoAlteracoesNaoSalvas alterado={isDirty} />
 
-      <div className={estilos.layout}>
-        <Panel titulo="Dados da vaga">
-          <form noValidate onSubmit={(evento) => evento.preventDefault()}>
-            <CampoLinkVaga
-              valor={linkDaVaga}
-              aoAlterar={setLinkDaVaga}
-              aoLer={preencherComDadosLidos}
-              campos={CAMPOS_LIDOS}
-            />
-            <div className={estilos.grade}>
-              <Field
-                rotulo="Título da vaga"
-                placeholder="Ex.: Senior Java Backend Developer"
-                erro={errors.cargo?.message}
-                {...form.register("cargo", obrigatorio("Informe o título da vaga."))}
+      <div className={estilos.pagina}>
+        <div className={estilos.coluna}>
+          <Panel titulo="Dados da vaga" compacto>
+            <form noValidate onSubmit={(evento) => evento.preventDefault()}>
+              <CampoLinkVaga
+                valor={linkDaVaga}
+                aoAlterar={setLinkDaVaga}
+                aoLer={preencherComDadosLidos}
+                campos={CAMPOS_LIDOS}
               />
-              <Field
-                rotulo="Empresa"
-                placeholder="Ex.: Olist"
-                erro={errors.empresa?.message}
-                {...form.register(
-                  "empresa",
-                  obrigatorio("Informe a empresa (usada no nome do arquivo)."),
-                )}
-              />
-              <div className={estilos.larguraTotal}>
+              <div className={estilos.grade}>
                 <Field
-                  tipoCampo="textarea"
-                  rotulo="Descrição da vaga"
-                  placeholder="Cole aqui a descrição completa da oportunidade…"
-                  erro={errors.descricao?.message}
-                  {...form.register("descricao", obrigatorio("Cole a descrição da vaga."))}
+                  rotulo="Título da vaga"
+                  placeholder="Ex.: Senior Java Backend Developer"
+                  erro={errors.cargo?.message}
+                  {...form.register("cargo", obrigatorio("Informe o título da vaga."))}
                 />
-                <PreencherPeloTexto
-                  texto={descricaoDigitada}
-                  aoLer={preencherComDadosLidos}
-                  campos={CAMPOS_LIDOS}
+                <Field
+                  rotulo="Empresa"
+                  placeholder="Ex.: Olist"
+                  erro={errors.empresa?.message}
+                  {...form.register(
+                    "empresa",
+                    obrigatorio("Informe a empresa (usada no nome do arquivo)."),
+                  )}
+                />
+                <div className={estilos.larguraTotal}>
+                  <Field
+                    tipoCampo="textarea"
+                    rotulo="Descrição da vaga"
+                    rows={6}
+                    placeholder="Cole aqui a descrição completa da oportunidade…"
+                    erro={errors.descricao?.message}
+                    {...form.register("descricao", obrigatorio("Cole a descrição da vaga."))}
+                  />
+                  <PreencherPeloTexto
+                    texto={descricaoDigitada}
+                    aoLer={preencherComDadosLidos}
+                    campos={CAMPOS_LIDOS}
+                  />
+                </div>
+                <Field
+                  tipoCampo="select"
+                  rotulo="Idioma do currículo"
+                  opcoes={IDIOMAS}
+                  ajuda={
+                    idiomaDetectado?.detectado && !idiomaEscolhidoPeloUsuario
+                      ? `Idioma detectado na vaga: ${NOMES_DOS_IDIOMAS[idiomaDetectado.idioma]}.`
+                      : undefined
+                  }
+                  {...form.register("idioma", {
+                    onChange: () => setIdiomaEscolhidoPeloUsuario(true),
+                  })}
+                />
+                <SeletorFonteCurriculo
+                  opcoes={fontes.opcoes}
+                  carregando={fontes.carregando}
+                  {...form.register("fonte")}
                 />
               </div>
-              <Field
-                tipoCampo="select"
-                rotulo="Idioma do currículo"
-                opcoes={IDIOMAS}
-                ajuda={
-                  idiomaDetectado?.detectado && !idiomaEscolhidoPeloUsuario
-                    ? `Idioma detectado na vaga: ${NOMES_DOS_IDIOMAS[idiomaDetectado.idioma]}.`
-                    : undefined
-                }
-                {...form.register("idioma", {
-                  onChange: () => setIdiomaEscolhidoPeloUsuario(true),
-                })}
-              />
-              <SeletorFonteCurriculo
-                opcoes={fontes.opcoes}
-                carregando={fontes.carregando}
-                {...form.register("fonte")}
-              />
-            </div>
-            <div className={estilos.acoes}>
-              <Button carregando={avaliar.isPending} onClick={analisarVaga}>
-                {avaliar.isPending ? "Analisando vaga…" : "Analisar vaga"}
-              </Button>
-              <Button
-                variante="primary"
-                disabled={semFonte}
-                carregando={gerarRascunho.isPending}
-                onClick={gerarCurriculo}
-              >
-                {gerarRascunho.isPending ? `Gerando… ${AVISO_DEMORA}` : "Gerar currículo adaptado"}
-              </Button>
-            </div>
-          </form>
-        </Panel>
+            </form>
+          </Panel>
 
-        <div className={estilos.resultados}>
+          <BarraDeAcoes rotulo="Ações da vaga" estado={estadoDaBarra}>
+            <Button carregando={avaliar.isPending} onClick={analisarVaga}>
+              {avaliar.isPending ? "Analisando vaga…" : "Analisar vaga"}
+            </Button>
+            <Button
+              variante="primary"
+              disabled={semFonte}
+              carregando={gerarRascunho.isPending}
+              onClick={gerarCurriculo}
+            >
+              {gerarRascunho.isPending ? `Gerando… ${AVISO_DEMORA}` : "Gerar currículo adaptado"}
+            </Button>
+          </BarraDeAcoes>
+        </div>
+
+        <aside className={estilos.resultados} aria-label="Resultados da vaga">
           <Panel
+            compacto
             titulo="Avaliação da vaga"
             subtitulo="Completude, clareza, relevância e inclusão da descrição"
           >
@@ -421,7 +441,7 @@ function FluxoAjustarVaga({ estado }: { estado: EstadoAjustarVaga }) {
             )}
           </Panel>
 
-          <Panel titulo="Currículo adaptado">
+          <Panel titulo="Currículo adaptado" compacto>
             {gerarRascunho.isError && <Aviso tom="erro">{gerarRascunho.error.message}</Aviso>}
             {adaptado && pdfAtual ? (
               <CurriculoGerado
@@ -445,6 +465,7 @@ function FluxoAjustarVaga({ estado }: { estado: EstadoAjustarVaga }) {
           </Panel>
 
           <Panel
+            compacto
             titulo="Aderência ATS"
             acoes={
               <Button
@@ -468,6 +489,7 @@ function FluxoAjustarVaga({ estado }: { estado: EstadoAjustarVaga }) {
           </Panel>
 
           <Panel
+            compacto
             titulo="Carta de apresentação"
             acoes={
               <Button
@@ -493,7 +515,7 @@ function FluxoAjustarVaga({ estado }: { estado: EstadoAjustarVaga }) {
               )
             )}
           </Panel>
-        </div>
+        </aside>
       </div>
     </>
   );

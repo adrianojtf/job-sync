@@ -34,38 +34,6 @@
   gap: 12px;
   min-width: 0;
 }
-.barra {
-  position: sticky;
-  bottom: 12px;
-  z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px 10px;
-  margin-top: 6px;
-  padding: 8px 10px 8px 16px;
-  border-radius: var(--raio-lg);
-  background: var(--ink);
-  box-shadow: 0 12px 28px rgba(16, 24, 40, 0.18);
-}
-.estado {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-right: auto;
-  font-size: 13px;
-  color: #d0d5dd;
-}
-.ponto {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #98a2b3;
-}
-.pendente .ponto {
-  background: #f5a623;
-}
 @media (max-width: 1000px) {
   .comLateral {
     grid-template-columns: minmax(0, 1fr);

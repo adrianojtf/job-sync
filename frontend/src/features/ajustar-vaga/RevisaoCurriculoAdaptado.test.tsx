@@ -1902,4 +1902,58 @@ describe("RevisaoCurriculoAdaptado — layout compacto", () => {
 
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
+
+  describe("formação, certificações e idiomas", () => {
+    const comOutras: RascunhoCurriculoAdaptado = {
+      ...rascunho,
+      secoes: [
+        ...rascunho.secoes,
+        { tipo: "IDIOMAS", titulo: "Idiomas", conteudo: "Português (nativo)\nInglês (avançado)" },
+      ],
+    };
+
+    it("ficam em linhas recolhidas de um único painel, com a primeira linha como resumo", () => {
+      renderizar({ rascunho: comOutras });
+
+      const painel = screen.getByRole("region", { name: "Formação, certificações e idiomas" });
+      const formacao = within(painel).getByRole("button", { name: /Formação/ });
+      const idiomas = within(painel).getByRole("button", { name: /Idiomas/ });
+      expect(formacao).toHaveAttribute("aria-expanded", "false");
+      expect(formacao).toHaveTextContent("ADS — Estácio");
+      expect(idiomas).toHaveTextContent("Português (nativo)");
+      expect(
+        within(painel).queryByRole("button", { name: /Certificações/ }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Formação")).not.toBeVisible();
+    });
+
+    it("abrem para editar e o texto editado vai no rascunho confirmado", async () => {
+      const usuario = userEvent.setup();
+      const { aoConfirmar } = renderizar({ rascunho: comOutras });
+
+      await usuario.click(screen.getByRole("button", { name: /Formação/ }));
+      const campo = screen.getByLabelText("Formação");
+      expect(campo).toBeVisible();
+      await usuario.clear(campo);
+      await usuario.type(campo, "Engenharia — USP");
+      await usuario.click(screen.getByRole("button", { name: "Confirmar e gerar PDF" }));
+
+      const enviado = aoConfirmar.mock.calls[0]![0] as RascunhoCurriculoAdaptado;
+      expect(enviado.secoes).toContainEqual({
+        tipo: "FORMACAO",
+        titulo: "Formação acadêmica",
+        conteudo: "Engenharia — USP",
+      });
+    });
+
+    it("sem nenhuma das três seções, o painel não aparece", () => {
+      renderizar({
+        rascunho: { ...rascunho, secoes: rascunho.secoes.filter((s) => s.tipo === "PERFIL") },
+      });
+
+      expect(
+        screen.queryByRole("region", { name: "Formação, certificações e idiomas" }),
+      ).not.toBeInTheDocument();
+    });
+  });
 });

@@ -24,6 +24,7 @@ import { SugestaoCampo } from "../../shared/formulario-curriculo/SugestaoCampo";
 import { SugestaoIA } from "../../shared/formulario-curriculo/SugestaoIA";
 import { useSugestoes } from "../../shared/formulario-curriculo/use-sugestoes";
 import { Aviso } from "../../shared/ui/Aviso";
+import { BarraDeAcoes } from "../../shared/ui/BarraDeAcoes";
 import { Button } from "../../shared/ui/Button";
 import { ConfirmacaoModal } from "../../shared/ui/ConfirmacaoModal";
 import { Field } from "../../shared/ui/Field";
@@ -32,6 +33,7 @@ import { AvaliarExperienciaModal } from "../perfil/AvaliarExperienciaModal";
 import { AjusteTecnologiaLista } from "./AjusteTecnologiaLista";
 import { ChipsDaExperienciaAdaptada } from "./ChipsDaExperienciaAdaptada";
 import { PontosParaConferir } from "./PontosParaConferir";
+import { SecoesRecolhiveis } from "./SecoesRecolhiveis";
 import estilos from "./RevisaoCurriculoAdaptado.module.css";
 import { LacunasTecnologiaAviso } from "./LacunasTecnologiaAviso";
 import { SkillsDaExperiencia } from "./SkillsDaExperiencia";
@@ -285,7 +287,7 @@ export function RevisaoCurriculoAdaptado({
 
             {valoresIniciais.secoes.map((secao, indice) => {
               const bloco = SECOES_TEXTO[secao.tipo];
-              if (!bloco) return null;
+              if (!bloco?.sugerir) return null;
               return (
                 <Panel key={secao.tipo} titulo={bloco.titulo}>
                   <Field
@@ -294,25 +296,33 @@ export function RevisaoCurriculoAdaptado({
                     ajuda={bloco.ajuda}
                     {...form.register(`secoes.${indice}.conteudo`)}
                   />
-                  {bloco.sugerir && (
-                    <SugestaoCampo
-                      form={form}
-                      campo={`secoes.${indice}.conteudo`}
-                      rotuloBloco={bloco.rotulo.toLowerCase()}
-                      sugerir={sugestoes.secao(secao.tipo, secao.titulo)}
-                    />
-                  )}
+                  <SugestaoCampo
+                    form={form}
+                    campo={`secoes.${indice}.conteudo`}
+                    rotuloBloco={bloco.rotulo.toLowerCase()}
+                    sugerir={sugestoes.secao(secao.tipo, secao.titulo)}
+                  />
                 </Panel>
               );
             })}
 
+            <SecoesRecolhiveis
+              form={form}
+              secoes={valoresIniciais.secoes.flatMap((secao, indice) => {
+                const bloco = SECOES_TEXTO[secao.tipo];
+                return bloco && !bloco.sugerir
+                  ? [{ indice, titulo: bloco.titulo, rotulo: bloco.rotulo }]
+                  : [];
+              })}
+            />
+
             {erro && <Aviso tom="erro">Não foi possível gerar o PDF: {erro}</Aviso>}
 
-            <div className={`${estilos.barra} ${isDirty ? estilos.pendente : ""}`}>
-              <span className={estilos.estado}>
-                <span className={estilos.ponto} aria-hidden="true" />
-                {isDirty ? "Alterações não confirmadas" : "Sem alterações"}
-              </span>
+            <BarraDeAcoes
+              rotulo="Ações do currículo"
+              pendente={isDirty}
+              estado={isDirty ? "Alterações não confirmadas" : "Sem alterações"}
+            >
               <Button onClick={voltar}>{emEdicao ? "Voltar" : "Voltar para a vaga"}</Button>
               <Button type="submit" variante="primary" carregando={gerando}>
                 {gerando
@@ -321,7 +331,7 @@ export function RevisaoCurriculoAdaptado({
                     ? "Salvar alterações"
                     : "Confirmar e gerar PDF"}
               </Button>
-            </div>
+            </BarraDeAcoes>
           </form>
         </div>
 

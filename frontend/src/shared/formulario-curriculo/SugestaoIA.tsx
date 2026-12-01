@@ -37,6 +37,8 @@ interface PropsComuns<S> {
   aplicar: (sugestao: S) => void;
   /** Devolve o foco ao campo de texto do bloco depois de aplicar ou descartar. */
   focarCampo?: () => void;
+  /** Mostra o texto de antes (o enviado ao pedir) e o de depois, para o usuário conferir antes de aplicar. */
+  comparar?: boolean;
 }
 
 /**
@@ -61,10 +63,12 @@ export function SugestaoIA<S = string>({
   sugerir,
   aplicar,
   focarCampo,
+  comparar = false,
   descrever = String,
 }: Props<S>) {
   const idDica = useId();
   const [sugestao, setSugestao] = useState<SugestaoComFoco<S> | null>(null);
+  const [antes, setAntes] = useState("");
   const [refino, setRefino] = useState<Refino>({ tentativas: 0, anteriores: [] });
   const pedido = useMutation({
     mutationFn: (texto: string) =>
@@ -77,8 +81,10 @@ export function SugestaoIA<S = string>({
 
   const pedirSugestao = () => {
     setSugestao(null);
-    pedido.mutate(textoAtual, {
+    const textoEnviado = textoAtual;
+    pedido.mutate(textoEnviado, {
       onSuccess: (recebida) => {
+        setAntes(textoEnviado);
         setSugestao(recebida);
         setRefino((atual) => ({
           tentativas: atual.tentativas + 1,
@@ -123,7 +129,20 @@ export function SugestaoIA<S = string>({
           <section className={estilos.painel} aria-label={`Sugestão da IA para ${rotuloBloco}`}>
             <h4 className={estilos.titulo}>Sugestão da IA</h4>
             <p className={estilos.foco}>Foco: {ROTULO_FOCO[sugestao.foco]}</p>
-            <p className={estilos.texto}>{descrever(sugestao.valor)}</p>
+            {comparar ? (
+              <>
+                <div role="group" aria-label="Antes" className={estilos.versao}>
+                  <h5 className={estilos.rotuloVersao}>Antes</h5>
+                  <p className={estilos.texto}>{antes}</p>
+                </div>
+                <div role="group" aria-label="Depois" className={estilos.versao}>
+                  <h5 className={estilos.rotuloVersao}>Depois</h5>
+                  <p className={estilos.texto}>{descrever(sugestao.valor)}</p>
+                </div>
+              </>
+            ) : (
+              <p className={estilos.texto}>{descrever(sugestao.valor)}</p>
+            )}
             <div className={estilos.decisao}>
               <Button
                 aria-label={`Descartar sugestão de ${rotuloBloco}`}

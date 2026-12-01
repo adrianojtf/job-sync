@@ -13,6 +13,8 @@ interface Props<T extends FieldValues> {
   campo: Path<T>;
   rotuloBloco: string;
   sugerir: SugerirComRefino<string>;
+  /** Mostra o texto de antes e o de depois no painel da sugestão. */
+  comparar?: boolean;
 }
 
 /** Liga um campo de texto do formulário ao botão "Sugestões de IA" (JOB-0034). */
@@ -21,6 +23,7 @@ export function SugestaoCampo<T extends FieldValues>({
   campo,
   rotuloBloco,
   sugerir,
+  comparar,
 }: Props<T>) {
   const texto = useWatch({ control: form.control, name: campo });
   return (
@@ -28,6 +31,7 @@ export function SugestaoCampo<T extends FieldValues>({
       rotuloBloco={rotuloBloco}
       textoAtual={String(texto ?? "")}
       sugerir={sugerir}
+      comparar={comparar}
       aplicar={(sugestao) =>
         form.setValue(campo, sugestao as PathValue<T, Path<T>>, {
           shouldDirty: true,

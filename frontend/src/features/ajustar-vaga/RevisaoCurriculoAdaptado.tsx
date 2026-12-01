@@ -41,6 +41,7 @@ import { SugestaoExperienciaAdaptada } from "./SugestaoExperienciaAdaptada";
 import { useAtsDoRascunho } from "./use-ats-do-rascunho";
 import {
   experienciaAdaptadaParaAvaliacao,
+  curriculoAtualDoFormulario,
   formularioParaRascunho,
   rascunhoParaFormulario,
   tituloCompetencias,
@@ -188,7 +189,9 @@ export function RevisaoCurriculoAdaptado({
         <PainelDadosPessoais
           form={form}
           emailObrigatorio={false}
-          sugerirResumo={sugestoes.secao("PERFIL", tituloSecaoPerfil(rascunho))}
+          sugerirResumo={sugestoes.secao("PERFIL", tituloSecaoPerfil(rascunho), () =>
+            curriculoAtualDoFormulario(form.getValues()),
+          )}
           complementoResumo={elucidar({
             secao: "resumo",
             rotulo: "resumo",

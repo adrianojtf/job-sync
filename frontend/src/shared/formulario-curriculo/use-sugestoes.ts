@@ -4,6 +4,8 @@ import type { ExperienciaFormulario } from "./campos-curriculo";
 import type { SugerirComRefino } from "./SugestaoIA";
 
 type SecaoSugestao = SugerirAjusteSecaoEntrada["secao"];
+/** Experiências e competências como estão na tela agora, para a IA refazer o resumo a partir delas. */
+export type CurriculoAtual = NonNullable<SugerirAjusteSecaoEntrada["curriculo_atual"]>;
 
 /**
  * Funções de sugestão de IA para os blocos de texto do formulário de currículo (JOB-0034). Com
@@ -14,13 +16,21 @@ type SecaoSugestao = SugerirAjusteSecaoEntrada["secao"];
 export function useSugestoes(contexto?: ContextoVaga) {
   const api = useApiClient();
   return {
-    /** Sugestão para uma seção de texto (resumo, tecnologias, experiências em texto). */
+    /**
+     * Sugestão para uma seção de texto (resumo, tecnologias, experiências em texto). Com
+     * `curriculoAtual`, lido na hora do pedido, a IA parte das alterações já feitas no currículo.
+     */
     secao:
-      (tipo: SecaoSugestao["tipo"], titulo: string): SugerirComRefino<string> =>
+      (
+        tipo: SecaoSugestao["tipo"],
+        titulo: string,
+        curriculoAtual?: () => CurriculoAtual,
+      ): SugerirComRefino<string> =>
       async (conteudo, refino) => {
         const resposta = await api.sugerirAjusteSecao({
           secao: { tipo, titulo, conteudo },
           contexto_vaga: contexto,
+          ...(curriculoAtual && { curriculo_atual: curriculoAtual() }),
           refino,
         });
         return { valor: resposta.conteudo_sugerido, foco: resposta.foco };

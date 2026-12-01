@@ -510,6 +510,20 @@ describe("RevisaoCurriculoAdaptado", () => {
         corpo: {
           secao: { tipo: "PERFIL", titulo: "Perfil", conteudo: "Resumo da IA. Editado." },
           contexto_vaga: contextoVaga,
+          curriculo_atual: {
+            experiencias: [
+              {
+                cargo: "Dev",
+                empresa: "TechCorp",
+                periodo: "2024",
+                conquistas: ["Conquista da IA."],
+                contexto: "Contexto da IA.",
+                responsabilidades: [],
+                skills: [],
+              },
+            ],
+            competencias: [{ nome: "Linguagens", tags: ["Java"] }],
+          },
           refino: { tentativa: 1, sugestoes_anteriores: [] },
         },
       });
@@ -520,6 +534,46 @@ describe("RevisaoCurriculoAdaptado", () => {
       expect(screen.getByLabelText("Resumo profissional")).toHaveValue("Seção sugerida pela IA.");
       expect(screen.getByLabelText("Resumo profissional")).toHaveFocus();
       expect(screen.getByText("Alterações não confirmadas")).toBeInTheDocument();
+    });
+
+    it("refaz o resumo com as experiências e competências já alteradas na tela", async () => {
+      const usuario = userEvent.setup();
+      const pedidos = servirSugestoes();
+      renderizar();
+      await usuario.type(screen.getByLabelText("Principais realizações"), "{Enter}Nova conquista.");
+      await usuario.type(
+        within(screen.getByRole("group", { name: "Linguagens" })).getByRole("textbox", {
+          name: "Nova tag",
+        }),
+        "Kafka{Enter}",
+      );
+
+      await usuario.click(botao("resumo"));
+      await screen.findByText("Seção sugerida pela IA.");
+
+      const atual = pedidos[0]?.corpo.curriculo_atual as {
+        experiencias: { conquistas: string[] }[];
+        competencias: { nome: string; tags: string[] }[];
+      };
+      expect(atual.experiencias[0]?.conquistas).toEqual(["Conquista da IA.", "Nova conquista."]);
+      expect(atual.competencias).toEqual([{ nome: "Linguagens", tags: ["Java", "Kafka"] }]);
+    });
+
+    it("mostra o resumo de antes e o sugerido, e só troca o texto depois de aplicar", async () => {
+      const usuario = userEvent.setup();
+      servirSugestoes();
+      renderizar();
+
+      await usuario.click(botao("resumo"));
+
+      const painel = await screen.findByRole("region", { name: "Sugestão da IA para resumo" });
+      expect(within(painel).getByRole("group", { name: "Antes" })).toHaveTextContent(
+        "Resumo da IA.",
+      );
+      expect(within(painel).getByRole("group", { name: "Depois" })).toHaveTextContent(
+        "Seção sugerida pela IA.",
+      );
+      expect(screen.getByLabelText("Resumo profissional")).toHaveValue("Resumo da IA.");
     });
 
     it("sugere para as tecnologias sem alterar as outras seções", async () => {

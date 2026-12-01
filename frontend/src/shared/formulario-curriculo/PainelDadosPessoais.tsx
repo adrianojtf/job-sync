@@ -117,6 +117,7 @@ export function PainelDadosPessoais<T extends FieldValues & DadosPessoaisFormula
               campo={campo<T>("resumo_profissional")}
               rotuloBloco="resumo"
               sugerir={sugerirResumo}
+              comparar
             />
           )}
           {complementoResumo}

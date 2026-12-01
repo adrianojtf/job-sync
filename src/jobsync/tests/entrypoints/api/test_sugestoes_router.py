@@ -146,6 +146,58 @@ class TestSugestaoDeSecaoRouter:
         assert contexto.idioma_alvo == "en"
         assert contexto.analise_vaga.requisitos[0].nome == "Java"
 
+    def test_curriculo_atual_chega_ao_servico_dentro_do_contexto_da_vaga(self, client: TestClient):
+        servico = ServicoSecaoFake()
+        app.dependency_overrides[obter_service_sugerir_ajuste_secao_curriculo] = lambda: servico
+        curriculo_atual = {
+            "experiencias": [
+                {
+                    "cargo": "Engenheira",
+                    "empresa": "Starian",
+                    "periodo": "2020",
+                    "conquistas": ["Reduzi o tempo das APIs em 40%."],
+                    "skills": ["Kafka"],
+                }
+            ],
+            "competencias": [{"nome": "Backend", "tags": ["Java", "Kafka"]}],
+        }
+
+        response = client.post(
+            "/v1/secoes-curriculo/sugestoes",
+            json=_corpo_secao(contexto_vaga=CONTEXTO_VAGA, curriculo_atual=curriculo_atual),
+        )
+
+        assert response.status_code == 200
+        _, contexto = servico.chamadas[0]
+        assert contexto.experiencias_atuais[0].empresa == "Starian"
+        assert contexto.experiencias_atuais[0].skills == ("Kafka",)
+        assert contexto.competencias_atuais[0].tags == ("Java", "Kafka")
+
+    def test_sem_curriculo_atual_o_contexto_nao_traz_experiencias_nem_competencias(
+        self, client: TestClient
+    ):
+        servico = ServicoSecaoFake()
+        app.dependency_overrides[obter_service_sugerir_ajuste_secao_curriculo] = lambda: servico
+
+        client.post("/v1/secoes-curriculo/sugestoes", json=_corpo_secao(contexto_vaga=CONTEXTO_VAGA))
+
+        _, contexto = servico.chamadas[0]
+        assert contexto.experiencias_atuais == ()
+        assert contexto.competencias_atuais == ()
+
+    def test_experiencia_do_curriculo_atual_sem_cargo_devolve_422(self, client: TestClient):
+        servico = ServicoSecaoFake()
+        app.dependency_overrides[obter_service_sugerir_ajuste_secao_curriculo] = lambda: servico
+        curriculo_atual = {"experiencias": [{"cargo": "", "empresa": "Starian", "skills": ["Kafka"]}]}
+
+        response = client.post(
+            "/v1/secoes-curriculo/sugestoes",
+            json=_corpo_secao(contexto_vaga=CONTEXTO_VAGA, curriculo_atual=curriculo_atual),
+        )
+
+        assert response.status_code == 422
+        assert servico.chamadas == []
+
     def test_sem_contexto_de_vaga_chama_o_servico_sem_contexto(self, client: TestClient):
         servico = ServicoSecaoFake()
         app.dependency_overrides[obter_service_sugerir_ajuste_secao_curriculo] = lambda: servico

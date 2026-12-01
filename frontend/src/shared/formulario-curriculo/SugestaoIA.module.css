@@ -36,6 +36,21 @@
   white-space: pre-wrap;
   color: var(--ink);
 }
+.versao {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: var(--raio-lg);
+  background: #fff;
+}
+.rotuloVersao {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.versao .texto {
+  margin-bottom: 0;
+}
 .decisao {
   display: flex;
   justify-content: flex-end;

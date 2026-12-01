@@ -629,6 +629,8 @@ def sugerir_ajuste_secao(
             conteudo=body.secao.conteudo,
         )
         contexto = body.contexto_vaga.to_domain() if body.contexto_vaga else None
+        if contexto is not None and body.curriculo_atual is not None:
+            contexto = body.curriculo_atual.aplicar_ao(contexto)
         sugerida = service.executar(secao, contexto, body.refino.to_domain())
     except ValueError as erro:
         raise HTTPException(

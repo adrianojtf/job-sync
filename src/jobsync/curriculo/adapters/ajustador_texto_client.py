@@ -13,6 +13,7 @@ from jobsync.curriculo.adapters.prompt_contexto_vaga import (
     REGRA_RESPONSABILIDADES_IMPLICITAS,
     REGRA_RESUMO_ADERENTE_A_VAGA,
     bloco_conquistas_do_historico,
+    bloco_curriculo_atual,
     linha_cargo_alvo,
 )
 from jobsync.curriculo.adapters.anonimizacao_do_contexto import anonimizar_para_envio
@@ -191,7 +192,13 @@ class AjustadorTextoClient(AjustadorTextoPort):
         nome_idioma = _NOME_IDIOMA.get(idioma_alvo, idioma_alvo)
         instrucao_tecnologias_da_vaga = _instrucao_de_tecnologias_da_vaga(secao.tipo)
         bloco_tecnologias_da_vaga = f"{instrucao_tecnologias_da_vaga}\n\n" if instrucao_tecnologias_da_vaga else ""
-        bloco_conquistas = bloco_conquistas_do_historico(contexto) if secao.tipo == TipoSecao.PERFIL else ""
+        e_perfil = secao.tipo == TipoSecao.PERFIL
+        bloco_conquistas = bloco_conquistas_do_historico(contexto) if e_perfil else ""
+        bloco_atual = (
+            bloco_curriculo_atual(contexto, lambda texto: anonimizar_para_envio(texto, contexto))
+            if e_perfil
+            else ""
+        )
 
         ambiguidade = analise_vaga.ambiguidade
 
@@ -201,6 +208,7 @@ class AjustadorTextoClient(AjustadorTextoPort):
             f"{instrucao_refino}"
             f"{linha_cargo_alvo(contexto)}"
             f"{bloco_conquistas}"
+            f"{bloco_atual}"
             f"Descrição da vaga-alvo:\n{contexto.descricao_vaga}\n\n"
             f"Análise de vaga estruturada:\n"
             f"{descrever_requisitos(analise_vaga)}\n"

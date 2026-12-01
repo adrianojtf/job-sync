@@ -7,6 +7,7 @@ import type {
 } from "../../shared/formulario-curriculo/campos-curriculo";
 import { categoriasDeTexto } from "../../shared/formulario-curriculo/competencias";
 import { linhasParaTexto, textoParaLinhas } from "../../shared/formulario-curriculo/linhas";
+import type { CurriculoAtual } from "../../shared/formulario-curriculo/use-sugestoes";
 
 type SecaoRascunho = RascunhoCurriculoAdaptado["secoes"][number];
 export type TipoSecao = SecaoRascunho["tipo"];
@@ -102,6 +103,19 @@ export function tituloCompetencias(rascunho: RascunhoCurriculoAdaptado): string 
 
 function secaoTecnologias(rascunho: RascunhoCurriculoAdaptado): SecaoRascunho | undefined {
   return rascunho.secoes.find((secao) => secao.tipo === "TECNOLOGIAS");
+}
+
+/**
+ * Experiências e competências como estão no formulário, com as edições não salvas, para a IA
+ * refazer o resumo a partir delas. Categorias sem nome ou sem tags ficam de fora.
+ */
+export function curriculoAtualDoFormulario(formulario: FormularioRevisao): CurriculoAtual {
+  return {
+    experiencias: (formulario.experiencias ?? []).map(formularioParaExperienciaAdaptada),
+    competencias: (formulario.competencias ?? [])
+      .filter((categoria) => categoria.nome.trim() !== "" && categoria.tags.length > 0)
+      .map((categoria) => ({ nome: categoria.nome.trim(), tags: categoria.tags })),
+  };
 }
 
 /** Título da seção de resumo do rascunho; o padrão vale quando a IA não devolveu o resumo. */

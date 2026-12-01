@@ -489,6 +489,7 @@ describe("AjustarVagaPage", () => {
         analise_vaga: ANALISE_VAGA,
         cargo_alvo: "Senior Java",
       },
+      curriculo_atual: { experiencias: expect.any(Array), competencias: expect.any(Array) },
       refino: { tentativa: 1, sugestoes_anteriores: [] },
     });
     expect(screen.getByLabelText("Resumo profissional")).toHaveValue("Resumo sugerido.");

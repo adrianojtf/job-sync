@@ -2378,6 +2378,22 @@ export interface components {
             data_referencia?: string | null;
         };
         /**
+         * CurriculoAtualSchema
+         * @description Experiências e competências como estão na revisão, com as edições ainda não salvas.
+         */
+        CurriculoAtualSchema: {
+            /**
+             * Experiencias
+             * @description Experiências atuais, na ordem da revisão.
+             */
+            experiencias?: components["schemas"]["ExperienciaAdaptadaSchema"][];
+            /**
+             * Competencias
+             * @description Categorias de competências atuais com as suas tags.
+             */
+            competencias?: components["schemas"]["CategoriaCompetenciaSchema"][];
+        };
+        /**
          * CurriculoRevisadoResponse
          * @description PDF gerado a partir do rascunho revisado.
          */
@@ -4177,6 +4193,8 @@ export interface components {
             secao: components["schemas"]["SecaoRascunhoSchema"];
             /** @description Contexto da vaga; sem ele, a IA apenas melhora a escrita. */
             contexto_vaga?: components["schemas"]["ContextoVagaSchema"] | null;
+            /** @description Experiências e competências atuais da revisão; o resumo (PERFIL) é refeito a partir delas. Só vale junto com `contexto_vaga`. */
+            curriculo_atual?: components["schemas"]["CurriculoAtualSchema"] | null;
             /** @description Tentativa e sugestões anteriores; sem ele, vale a primeira tentativa. */
             refino?: components["schemas"]["PedidoRefinoSchema"];
         };

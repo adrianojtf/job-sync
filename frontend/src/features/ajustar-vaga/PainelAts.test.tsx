@@ -58,6 +58,22 @@ describe("PainelAts", () => {
     expect(screen.getByText(/avaliando/i)).toBeInTheDocument();
   });
 
+  it("avisa que a nota está desatualizada depois de alterações e some quando reavalia", () => {
+    const { rerender } = render(<PainelAts {...propsBase} analise={analise()} desatualizada />);
+
+    expect(screen.getByText(/depois desta avaliação/i)).toBeInTheDocument();
+
+    rerender(<PainelAts {...propsBase} analise={analise()} desatualizada={false} />);
+
+    expect(screen.queryByText(/depois desta avaliação/i)).not.toBeInTheDocument();
+  });
+
+  it("explica que a nota só muda quando o candidato manda reavaliar", () => {
+    render(<PainelAts {...propsBase} analise={analise()} />);
+
+    expect(screen.getByText(/use reavaliar para atualizar a nota/i)).toBeInTheDocument();
+  });
+
   it("falha mostra o aviso e deixa reavaliar sem perder a edição", async () => {
     const aoReavaliar = vi.fn();
     render(<PainelAts {...propsBase} analise={null} erro aoReavaliar={aoReavaliar} />);

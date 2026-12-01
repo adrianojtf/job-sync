@@ -14,6 +14,8 @@ interface Props {
   /** "Cargo - Empresa" de cada experiência do currículo, na ordem, para nomear a experiência alvo. */
   rotulosDasExperiencias: string[];
   aoReavaliar: () => void;
+  /** O currículo foi alterado depois da avaliação mostrada: a nota ainda não reflete essas alterações. */
+  desatualizada?: boolean;
   /** Quando informada, cada ponto de skill ganha o botão + de adição rápida (JOB-0050). */
   aoAdicionarSkill?: (achado: AchadoAts) => void;
 }
@@ -26,6 +28,7 @@ export function PainelAts({
   erro,
   rotulosDasExperiencias,
   aoReavaliar,
+  desatualizada = false,
   aoAdicionarSkill,
 }: Props) {
   const nota = analise?.nota ?? null;
@@ -33,7 +36,7 @@ export function PainelAts({
   return (
     <Panel
       titulo="Aderência ao ATS"
-      subtitulo="Calculada sobre o texto que você está editando."
+      subtitulo="Calculada no momento da última avaliação. Edite à vontade e use Reavaliar para atualizar a nota."
       acoes={
         <Button onClick={aoReavaliar} disabled={carregando}>
           Reavaliar
@@ -47,6 +50,12 @@ export function PainelAts({
           <Variacao nota={nota} notaAnterior={notaAnterior} />
         )}
       </div>
+      {desatualizada && (
+        <Aviso tom="alerta">
+          Você alterou o currículo depois desta avaliação. Clique em Reavaliar para atualizar a
+          nota.
+        </Aviso>
+      )}
       {erro && (
         <Aviso tom="erro">
           Não foi possível avaliar o currículo agora. Você pode continuar editando e reavaliar

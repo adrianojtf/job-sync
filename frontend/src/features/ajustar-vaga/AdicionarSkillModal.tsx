@@ -17,7 +17,7 @@ interface Props {
   form: UseFormReturn<FormularioRevisao>;
   contextoVaga: ContextoVaga;
   guiaAts: GuiaAts;
-  /** A skill foi aplicada ao formulário: quem usa reavalia o ATS. */
+  /** A skill foi aplicada ao formulário: quem usa marca a nota do ATS como desatualizada. */
   aoAplicado: () => void;
   aoFechar: () => void;
 }
@@ -319,7 +319,9 @@ export function AdicionarSkillModal({
       )}
       {etapa === "concluido" && (
         <div aria-live="polite">
-          <Aviso>{skill} adicionada ao currículo. A nota do ATS será reavaliada.</Aviso>
+          <Aviso>
+            {skill} adicionada ao currículo. Use Reavaliar para atualizar a nota do ATS.
+          </Aviso>
           {avisosDoPerfil.map((aviso) => (
             <Aviso key={aviso} tom="alerta">
               {aviso}

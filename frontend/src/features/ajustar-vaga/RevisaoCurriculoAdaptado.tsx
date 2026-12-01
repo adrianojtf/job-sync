@@ -1,6 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import type { AchadoAts, ContextoVaga, RascunhoCurriculoAdaptado } from "../../api/tipos";
+import type {
+  AchadoAts,
+  AnaliseAts,
+  ContextoVaga,
+  RascunhoCurriculoAdaptado,
+} from "../../api/tipos";
 import {
   CAMPOS_EXPERIENCIA_ADAPTADA,
   EXPERIENCIA_ADAPTADA_VAZIA,
@@ -95,6 +100,8 @@ export function RevisaoCurriculoAdaptado({
   const [confirmandoSaida, setConfirmandoSaida] = useState(false);
   // O "Voltar" já confirmado libera a saída, para o aviso de navegação não perguntar de novo.
   const saidaConfirmada = useRef(false);
+  // A análise que estava na tela quando uma melhoria foi aplicada: enquanto ela for a atual, a nota está defasada.
+  const [analiseDefasada, setAnaliseDefasada] = useState<AnaliseAts | null>(null);
   const [skillEmAdicao, setSkillEmAdicao] = useState<AchadoAts | null>(null);
   const [experienciaAvaliada, setExperienciaAvaliada] = useState<ExperienciaFormulario | null>(
     null,
@@ -129,7 +136,7 @@ export function RevisaoCurriculoAdaptado({
         form={form}
         contextoVaga={contextoVaga}
         guiaAts={guiaAts}
-        aoAplicado={ats.reavaliar}
+        aoAplicado={() => setAnaliseDefasada(ats.analise)}
       />
     );
 
@@ -171,17 +178,13 @@ export function RevisaoCurriculoAdaptado({
           erro={ats.erro}
           rotulosDasExperiencias={rotulosDasExperiencias}
           aoReavaliar={ats.reavaliar}
+          desatualizada={analiseDefasada !== null && analiseDefasada === ats.analise}
           aoAdicionarSkill={setSkillEmAdicao}
         />
       )}
 
       <AvisoAlteracoesNaoSalvas alterado={isDirty} saidaConfirmada={saidaConfirmada} />
-      <form
-        onSubmit={confirmar}
-        onBlurCapture={ats.aoSairDoCampo}
-        noValidate
-        className={estilos.secoes}
-      >
+      <form onSubmit={confirmar} noValidate className={estilos.secoes}>
         <PainelDadosPessoais
           form={form}
           emailObrigatorio={false}
@@ -311,7 +314,7 @@ export function RevisaoCurriculoAdaptado({
           form={form}
           contextoVaga={contextoVaga}
           guiaAts={guiaAts}
-          aoAplicado={ats.reavaliar}
+          aoAplicado={() => setAnaliseDefasada(ats.analise)}
           aoFechar={() => setSkillEmAdicao(null)}
         />
       )}

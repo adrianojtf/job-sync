@@ -22,7 +22,7 @@ Depende da JOB-0049 (achados do ATS, painel, aplicação no formulário e grava�
 - A skill entra nas tecnologias gerais e nas experiências escolhidas.
 - Quando houver uma responsabilidade existente em que a tecnologia caiba, o candidato a vê reescrita e aprova.
 - Nenhuma afirmação nova entra no currículo sem que o candidato a confirme.
-- A nota do ATS é reavaliada depois de cada adição.
+- A tela avisa que a nota do ATS ficou desatualizada, e o candidato a reavalia quando quiser.
 
 Como medir o sucesso (metas a confirmar na Tech Spec):
 
@@ -91,7 +91,7 @@ Requisitos funcionais:
 15. Cada reescrita aceita substitui a responsabilidade original no formulário.
 16. O que foi aplicado entra como edição ainda não salva, como qualquer outra alteração da tela.
 17. Com a gravação no perfil ligada (JOB-0049), a skill e as reescritas aceitas também são gravadas na experiência correspondente do perfil.
-18. Depois de aplicar, o ATS é reavaliado e a variação da nota aparece no painel.
+18. Depois de aplicar, o painel avisa que a nota está desatualizada. O ATS só é reavaliado quando o candidato clica em "Reavaliar", e então a variação da nota aparece no painel.
 
 ## Experiência do Usuário
 
@@ -102,7 +102,7 @@ Fluxo principal:
 3. Ele marca duas experiências e a confirmação.
 4. O sistema mostra, para cada uma, a responsabilidade atual e a proposta.
 5. O candidato aceita uma e recusa a outra.
-6. Ele aplica, e o painel mostra a nova nota.
+6. Ele aplica, e o painel avisa que a nota está desatualizada até ele clicar em "Reavaliar".
 
 Requisitos de UX:
 

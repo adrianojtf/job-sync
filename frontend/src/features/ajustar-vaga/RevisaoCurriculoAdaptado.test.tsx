@@ -910,7 +910,7 @@ describe("RevisaoCurriculoAdaptado com o ATS do rascunho", () => {
     });
   });
 
-  it("ao sair de um campo editado reavalia e mostra a variação da nota", async () => {
+  it("editar e sair do campo não reavalia sozinho; o botão Reavaliar atualiza a nota e mostra a variação", async () => {
     servirAts();
     const usuario = userEvent.setup();
     renderizar({
@@ -920,8 +920,14 @@ describe("RevisaoCurriculoAdaptado com o ATS do rascunho", () => {
 
     await usuario.type(screen.getByLabelText("Resumo profissional"), " Atuo com Kafka.");
     await usuario.tab();
+    await new Promise((resolver) => setTimeout(resolver, 1200));
 
-    expect(await screen.findByText("71", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(analisesRecebidas).toHaveLength(1);
+    expect(screen.getByText("62")).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("button", { name: "Reavaliar" }));
+
+    expect(await screen.findByText("71")).toBeInTheDocument();
     expect(screen.getByText("+9")).toBeInTheDocument();
     expect(analisesRecebidas).toHaveLength(2);
     expect(JSON.stringify(analisesRecebidas[1])).toContain("Atuo com Kafka.");
@@ -1034,7 +1040,11 @@ describe("RevisaoCurriculoAdaptado — Elucidar e melhorar", () => {
         { destino: "SKILL", texto: "Kafka" },
       ],
     });
-    expect(await screen.findByText("+1", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(pedidos.filter((p) => p.rota === "ats")).toHaveLength(1);
+    expect(screen.getByText(/depois desta avaliação/i)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Reavaliar" }));
+    expect(await screen.findByText("+1")).toBeInTheDocument();
+    expect(screen.queryByText(/depois desta avaliação/i)).not.toBeInTheDocument();
   });
 
   it("não aplica o item desmarcado e deixa trocar o destino", async () => {
@@ -1247,7 +1257,11 @@ describe("RevisaoCurriculoAdaptado — adição rápida de skill", () => {
       skill: "Docker",
       substituicoes: [{ original: PROPOSTA.original, nova: PROPOSTA.reescrita }],
     });
-    expect(await screen.findByText("+1", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(pedidos.filter((p) => p.rota === "ats")).toHaveLength(1);
+    expect(screen.getByText(/depois desta avaliação/i)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Reavaliar" }));
+    expect(await screen.findByText("+1")).toBeInTheDocument();
+    expect(screen.queryByText(/depois desta avaliação/i)).not.toBeInTheDocument();
   });
 
   it("recusar a reescrita adiciona só a skill", async () => {

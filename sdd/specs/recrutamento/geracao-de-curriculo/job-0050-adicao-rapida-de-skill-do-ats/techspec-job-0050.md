@@ -35,7 +35,7 @@ A veracidade é garantida em código: a proposta só é aceita se preservar o te
 
 **Front-end, modificados:** `PainelAts.tsx` (botão "+"), `RevisaoCurriculoAdaptado.tsx`, `ElucidarEMelhorar.tsx` (passa a usar `indice-no-perfil.ts`), `api/api-client.ts`, `api/http-api-client.ts`, `api/tipos.ts` e `api/schema.d.ts`.
 
-**Fluxo de dados:** o "+" abre o modal. Ao continuar, o front envia a skill e as experiências marcadas (com as responsabilidades atuais do formulário) ao endpoint de propostas. O modal mostra as propostas. Ao aplicar, `aplicarAdicaoDeSkill` atualiza o formulário, o front chama a gravação no perfil quando ligada, e o ATS é reavaliado.
+**Fluxo de dados:** o "+" abre o modal. Ao continuar, o front envia a skill e as experiências marcadas (com as responsabilidades atuais do formulário) ao endpoint de propostas. O modal mostra as propostas. Ao aplicar, `aplicarAdicaoDeSkill` atualiza o formulário, o front chama a gravação no perfil quando ligada, e o painel avisa que a nota está desatualizada até o candidato clicar em "Reavaliar".
 
 ## Design de Implementação
 
@@ -103,7 +103,7 @@ Os dois contratos são aditivos e não alteram nenhum endpoint existente.
 ## Pontos de Integração
 
 - **OpenAI (`ClienteOpenAI`):** um adapter novo. O prompt pede, por experiência, no máximo uma responsabilidade em que a tecnologia caiba naturalmente, a reescrita preservando as palavras do original e `null` quando nenhuma couber. O texto vai anonimizado por `anonimizar_para_envio`.
-- **Reavaliação do ATS:** reutiliza `useAtsDoRascunho` (JOB-0049) por meio de `aoAplicado`.
+- **Reavaliação do ATS:** só sob pedido, pelo botão "Reavaliar" do painel (`useAtsDoRascunho`, JOB-0049). `aoAplicado` apenas marca a nota como desatualizada.
 
 ## Abordagem de Testes
 

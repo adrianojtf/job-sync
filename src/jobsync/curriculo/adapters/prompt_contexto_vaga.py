@@ -1,6 +1,9 @@
 """Trechos de prompt comuns aos adapters de IA que recebem um ContextoVaga."""
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import replace
+
 from jobsync.curriculo.domain.contexto_vaga import ContextoVaga
 
 
@@ -21,8 +24,8 @@ REGRA_RESPONSABILIDADES_IMPLICITAS = (
 
 
 REGRA_RESUMO_ADERENTE_A_VAGA = (
-    "Reescreva o resumo profissional em um único parágrafo de até 60 palavras e até 3 frases, "
-    "na mesma voz do resumo original. Apresente o candidato na linha do cargo-alvo, com a atuação "
+    "Reescreva o resumo profissional em até 3 parágrafos curtos, separados por uma linha em branco, "
+    "cada um com até 3 frases e até 60 palavras, na mesma voz do resumo original. Apresente o candidato na linha do cargo-alvo, com a atuação "
     "típica desse cargo que o histórico do candidato sustenta, sem declarar como título um cargo "
     "que ele não exerceu. Escolha no máximo 3 temas centrais da vaga e escreva-os como ações do "
     "candidato, com frases próprias: não copie trechos da vaga, não faça listas de termos, não use "
@@ -31,7 +34,10 @@ REGRA_RESUMO_ADERENTE_A_VAGA = (
     "empresas, tecnologias, práticas nem métricas, exceto as tecnologias equivalentes indicadas "
     "nesta instrução."
 )
-"""Regra do resumo (JOB-0040): curto, no eixo do cargo-alvo, sem copiar a vaga nem inventar fatos."""
+"""Regra do resumo (JOB-0040): curto, no eixo do cargo-alvo, sem copiar a vaga nem inventar fatos.
+
+Até 3 parágrafos curtos: o limite de 60 palavras e 3 frases vale para cada parágrafo.
+"""
 
 
 REGRA_SELECAO_DE_CONQUISTAS = (
@@ -48,6 +54,29 @@ REGRA_SELECAO_DE_CONQUISTAS = (
 
 LIMITE_DE_CONQUISTAS_NO_RESUMO = 15
 """Teto das conquistas enviadas ao resumo (as primeiras, das experiências mais recentes)."""
+
+
+def bloco_curriculo_atual(contexto: ContextoVaga, anonimizar: Callable[[str], str]) -> str:
+    """Experiências e competências como estão na revisão, base para refazer o resumo; vazio sem elas."""
+    if not contexto.tem_curriculo_atual:
+        return ""
+    partes = [
+        "Atualize o resumo atual para refletir o currículo abaixo, que o candidato já revisou: "
+        "mantenha o que continua verdadeiro, ajuste o que mudou e cite as conquistas, tecnologias e "
+        "competências que aparecem nele. Use só estes fatos: não acrescente fato, tecnologia nem "
+        "métrica que não esteja neles."
+    ]
+    if contexto.experiencias_atuais:
+        # Sem o período: o resumo não declara anos, e o anonimizador confunde "(2020 - 2024)" com telefone.
+        experiencias = "\n\n".join(
+            replace(experiencia, periodo="").para_texto(contexto.idioma_alvo)
+            for experiencia in contexto.experiencias_atuais
+        )
+        partes.append(f"Experiências atuais do currículo:\n{experiencias}")
+    if contexto.competencias_atuais:
+        competencias = "\n".join(categoria.para_linha() for categoria in contexto.competencias_atuais)
+        partes.append(f"Competências atuais do currículo:\n{competencias}")
+    return anonimizar("\n\n".join(partes)) + "\n\n"
 
 
 def bloco_conquistas_do_historico(contexto: ContextoVaga) -> str:

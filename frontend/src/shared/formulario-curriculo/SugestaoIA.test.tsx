@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FocoRefino } from "../../api/tipos";
 import { SugestaoIA } from "./SugestaoIA";
@@ -24,6 +24,25 @@ function renderizar(props: Partial<Parameters<typeof SugestaoIA<string>>[0]> = {
     </QueryClientProvider>,
   );
   return { sugerir, aplicar, focarCampo };
+}
+
+/** Como `renderizar`, mas devolve uma função para mudar as props depois do primeiro pedido. */
+function renderizarComRerender(props: Partial<Parameters<typeof SugestaoIA<string>>[0]> = {}) {
+  const sugerir = vi.fn().mockResolvedValue(comFoco("Texto sugerido pela IA."));
+  const cliente = new QueryClient();
+  const montar = (extras: typeof props) => (
+    <QueryClientProvider client={cliente}>
+      <SugestaoIA
+        rotuloBloco="resumo"
+        textoAtual="Texto atual editado."
+        sugerir={sugerir}
+        aplicar={vi.fn()}
+        {...extras}
+      />
+    </QueryClientProvider>
+  );
+  const resultado = render(montar(props));
+  return { rerender: (novas: typeof props) => resultado.rerender(montar(novas)) };
 }
 
 const pedir = () =>
@@ -209,6 +228,48 @@ describe("SugestaoIA com sugestão estruturada", () => {
     );
 
     expect(aplicar).not.toHaveBeenCalled();
+  });
+});
+
+describe("SugestaoIA com comparação antes e depois", () => {
+  it("mostra o texto de antes e o de depois e só aplica quando o usuário confirma", async () => {
+    const { aplicar } = renderizar({ comparar: true });
+
+    await pedir();
+
+    const painel = await screen.findByRole("region", { name: "Sugestão da IA para resumo" });
+    const antes = within(painel).getByRole("group", { name: "Antes" });
+    const depois = within(painel).getByRole("group", { name: "Depois" });
+    expect(antes).toHaveTextContent("Texto atual editado.");
+    expect(depois).toHaveTextContent("Texto sugerido pela IA.");
+    expect(aplicar).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Aplicar sugestão em resumo" }));
+
+    expect(aplicar).toHaveBeenCalledWith("Texto sugerido pela IA.");
+  });
+
+  it("o antes é o texto enviado ao pedir, mesmo que o campo mude depois", async () => {
+    const { rerender } = renderizarComRerender({ comparar: true });
+
+    await pedir();
+    await screen.findByText("Texto sugerido pela IA.");
+    rerender({ comparar: true, textoAtual: "Outro texto digitado depois." });
+
+    const painel = screen.getByRole("region", { name: "Sugestão da IA para resumo" });
+    expect(within(painel).getByRole("group", { name: "Antes" })).toHaveTextContent(
+      "Texto atual editado.",
+    );
+  });
+
+  it("sem comparar, mostra só a sugestão", async () => {
+    renderizar();
+
+    await pedir();
+
+    await screen.findByText("Texto sugerido pela IA.");
+    expect(screen.queryByRole("group", { name: "Antes" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Depois" })).not.toBeInTheDocument();
   });
 });
 

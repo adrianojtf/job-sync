@@ -10,7 +10,15 @@ from jobsync.vaga import (
     RequisitoTecnico,
     TipoRequisitoTecnico,
 )
-from jobsync.curriculo import ContextoVaga, EquivalenciaTecnologia, PedidoRefino, SecaoCurriculo, TipoSecao
+from jobsync.curriculo import (
+    CategoriaCompetencia,
+    ContextoVaga,
+    EquivalenciaTecnologia,
+    ExperienciaAdaptada,
+    PedidoRefino,
+    SecaoCurriculo,
+    TipoSecao,
+)
 
 from jobsync.curriculo.adapters.prompt_contexto_vaga import LIMITE_DE_CONQUISTAS_NO_RESUMO
 from jobsync.curriculo.adapters.ajustador_texto_client import AjustadorTextoClient
@@ -345,11 +353,80 @@ def test_prompt_de_outras_secoes_nao_traz_a_regra_de_categorias_de_tecnologia(ti
     assert "uma categoria por linha" not in prompt
 
 
-def test_perfil_pede_resumo_de_ate_60_palavras_em_um_paragrafo_de_ate_3_frases() -> None:
+def test_perfil_pede_resumo_de_ate_3_paragrafos_curtos_de_ate_60_palavras_e_3_frases() -> None:
     prompt = _prompt_da_secao(TipoSecao.PERFIL, "pt")
 
-    assert "um único parágrafo de até 60 palavras e até 3 frases" in prompt
+    assert "até 3 parágrafos curtos" in prompt
+    assert "separados por uma linha em branco" in prompt
+    assert "cada um com até 3 frases e até 60 palavras" in prompt
     assert "mesma voz do resumo original" in prompt
+
+
+def _prompt_do_perfil_com_curriculo_atual(tipo: TipoSecao = TipoSecao.PERFIL) -> str:
+    cliente_fake = ClienteOpenAIFake({"conteudo_ajustado": "Conteúdo ajustado"})
+    contexto = ContextoVaga(
+        descricao_vaga="vaga qualquer",
+        idioma_alvo="pt",
+        analise_vaga=AnaliseVaga(requisitos=(), ambiguidade=(), texto_original="vaga qualquer"),
+        termos_pessoais=("Ana Souza", "ana@ex.com"),
+    ).com_curriculo_atual(
+        experiencias=(
+            ExperienciaAdaptada(
+                cargo="Engenheira Backend",
+                empresa="Starian",
+                periodo="2020 - 2024",
+                conquistas=("Reduzi em 40% o tempo das APIs de ana@ex.com",),
+                contexto="Plataforma de pagamentos.",
+                responsabilidades=("Projetei APIs REST",),
+                skills=("Kafka", "Python"),
+            ),
+        ),
+        competencias=(CategoriaCompetencia("Backend e APIs", ("FastAPI", "Kafka")),),
+    )
+
+    AjustadorTextoClient(cliente_openai=cliente_fake).refinar_secao(
+        SecaoCurriculo(tipo, "Seção", "Resumo atual."), contexto, PedidoRefino()
+    )
+
+    assert cliente_fake.prompt_usuario is not None
+    return cliente_fake.prompt_usuario
+
+
+def test_perfil_recebe_as_experiencias_e_competencias_atuais_como_base_do_resumo() -> None:
+    prompt = _prompt_do_perfil_com_curriculo_atual()
+
+    assert "Engenheira Backend — Starian\n" in prompt
+    assert "2020" not in prompt
+    assert "Reduzi em 40% o tempo das APIs" in prompt
+    assert "Projetei APIs REST" in prompt
+    assert "Kafka | Python" in prompt
+    assert "Backend e APIs: FastAPI, Kafka" in prompt
+
+
+def test_perfil_manda_atualizar_o_resumo_atual_com_as_alteracoes_ja_feitas() -> None:
+    prompt = _prompt_do_perfil_com_curriculo_atual()
+
+    assert "Atualize o resumo atual para refletir" in prompt
+    assert "não acrescente fato, tecnologia nem métrica que não esteja neles" in prompt
+
+
+def test_experiencias_e_competencias_atuais_vao_anonimizadas_ao_provedor() -> None:
+    prompt = _prompt_do_perfil_com_curriculo_atual()
+
+    assert "ana@ex.com" not in prompt
+
+
+def test_outras_secoes_nao_recebem_o_curriculo_atual() -> None:
+    prompt = _prompt_do_perfil_com_curriculo_atual(TipoSecao.TECNOLOGIAS)
+
+    assert "Engenheira Backend" not in prompt
+    assert "Atualize o resumo atual" not in prompt
+
+
+def test_perfil_sem_curriculo_atual_nao_traz_o_bloco() -> None:
+    prompt = _prompt_da_secao(TipoSecao.PERFIL, "pt")
+
+    assert "Atualize o resumo atual" not in prompt
 
 
 def test_perfil_usa_o_cargo_alvo_como_eixo_sem_declarar_cargo_nao_exercido() -> None:
@@ -426,7 +503,8 @@ def test_refinar_o_perfil_com_foco_de_aderencia_parte_do_texto_atual_com_a_regra
 
     assert "Foco desta versão: aderência à vaga" in usuario
     assert "Texto atual:\nResumo atual editado." in usuario
-    assert "até 60 palavras e até 3 frases" in usuario
+    assert "até 3 parágrafos curtos" in usuario
+    assert "cada um com até 3 frases e até 60 palavras" in usuario
 
 
 def test_refino_do_perfil_com_foco_palavras_chave_mantem_a_proibicao_de_copiar_a_vaga() -> None:

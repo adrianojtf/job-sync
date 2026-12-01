@@ -1006,6 +1006,25 @@ def _campo_foco():
     return Field(description="Foco usado nesta sugestão, em rodízio pela tentativa.")
 
 
+class CurriculoAtualSchema(BaseModel):
+    """Experiências e competências como estão na revisão, com as edições ainda não salvas."""
+
+    experiencias: list[ExperienciaAdaptadaSchema] = Field(
+        default_factory=list, description="Experiências atuais, na ordem da revisão."
+    )
+    competencias: list[CategoriaCompetenciaSchema] = Field(
+        default_factory=list, description="Categorias de competências atuais com as suas tags."
+    )
+
+    def aplicar_ao(self, contexto: ContextoVaga) -> ContextoVaga:
+        """Contexto com este currículo; levanta ValueError se uma experiência for inválida."""
+        categorias = (CategoriaCompetencia.revisada(c.nome, c.tags) for c in self.competencias)
+        return contexto.com_curriculo_atual(
+            experiencias=tuple(experiencia.to_domain() for experiencia in self.experiencias),
+            competencias=tuple(categoria for categoria in categorias if categoria is not None),
+        )
+
+
 class SugerirAjusteSecaoRequest(BaseModel):
     """Pedido de sugestão de IA para uma seção de texto, a partir do texto atual do campo."""
 
@@ -1021,6 +1040,13 @@ class SugerirAjusteSecaoRequest(BaseModel):
     contexto_vaga: ContextoVagaSchema | None = Field(
         default=None,
         description="Contexto da vaga; sem ele, a IA apenas melhora a escrita.",
+    )
+    curriculo_atual: CurriculoAtualSchema | None = Field(
+        default=None,
+        description=(
+            "Experiências e competências atuais da revisão; o resumo (PERFIL) é refeito a partir "
+            "delas. Só vale junto com `contexto_vaga`."
+        ),
     )
     refino: PedidoRefinoSchema = _campo_refino()
 

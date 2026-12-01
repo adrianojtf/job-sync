@@ -125,28 +125,35 @@ function Achados({
   return (
     <>
       <h3 className={estilos.subtitulo}>O que o ATS apontou</h3>
-      <ul className={estilos.lista}>
+      <ul className={estilos.achados}>
         {achados.map((achado) => {
           const experiencia =
             achado.indice_experiencia == null
               ? null
               : rotulosDasExperiencias[achado.indice_experiencia];
           return (
-            <li key={achado.requisito} aria-label={achado.requisito}>
-              <strong>{achado.requisito}</strong>
-              {" · "}
-              {achado.lacuna_real ? "Lacuna real" : "Ajuste de redação"}
-              {" · "}
-              {ROTULO_DESTINO[achado.destino]}
-              {experiencia && <> · {experiencia}</>}
+            <li key={achado.requisito} aria-label={achado.requisito} className={estilos.achado}>
+              <div className={estilos.achadoTexto}>
+                <strong>{achado.requisito}</strong>
+                <small>
+                  <span
+                    className={`${estilos.tipo} ${achado.lacuna_real ? estilos.tipoLacuna : estilos.tipoAjuste}`}
+                  >
+                    {achado.lacuna_real ? "Lacuna real" : "Ajuste de redação"}
+                  </span>
+                  {ROTULO_DESTINO[achado.destino]}
+                  {experiencia && <> · {experiencia}</>}
+                </small>
+              </div>
               {aoAdicionar && PODE_ADICIONAR.includes(achado.destino) && (
-                <Button
-                  variante="text"
+                <button
+                  type="button"
+                  className={estilos.mais}
                   aria-label={`Adicionar ${achado.requisito} ao currículo`}
                   onClick={() => aoAdicionar(achado)}
                 >
                   +
-                </Button>
+                </button>
               )}
             </li>
           );

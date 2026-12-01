@@ -26,6 +26,11 @@
   gap: 10px;
   font-size: 13px;
 }
+.linha span:last-child {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
 .barra {
   height: 6px;
   background: #edf0f3;

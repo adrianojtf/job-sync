@@ -1,0 +1,51 @@
+.linhas {
+  display: grid;
+  margin: -6px -4px 0;
+}
+.linha {
+  border-bottom: 1px solid var(--line);
+}
+.linha:last-child {
+  border-bottom: 0;
+}
+.cabeca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.cabeca:hover {
+  background: var(--surface-subtle);
+}
+.cabeca:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.resumo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chevron {
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.cabeca[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+.corpo {
+  padding: 0 8px 10px;
+}
+.corpo[hidden] {
+  display: none;
+}

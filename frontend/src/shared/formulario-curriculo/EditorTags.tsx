@@ -20,6 +20,8 @@ interface Props {
    * fazer ao soltar. `idLista` identifica esta lista como destino e `indice` a prefixa nas tags.
    */
   arrastavel?: { idLista: string; indice: number };
+  /** Campo de nova tag pequeno, com o rótulo só para leitores de tela (linhas de categoria compactas). */
+  compacto?: boolean;
 }
 
 /**
@@ -35,6 +37,7 @@ export function EditorTags({
   rotuloNovaTag = "Nova tag",
   ajuda,
   arrastavel,
+  compacto = false,
 }: Props) {
   const criar = (texto: string) => {
     const novas = adicionarTags(tags, separarTags(texto));
@@ -73,7 +76,7 @@ export function EditorTags({
           </ul>
         )
       )}
-      <CampoNovaTag rotulo={rotuloNovaTag} ajuda={ajuda} aoCriar={criar} />
+      <CampoNovaTag rotulo={rotuloNovaTag} ajuda={ajuda} aoCriar={criar} compacto={compacto} />
     </>
   );
 }
@@ -82,10 +85,12 @@ function CampoNovaTag({
   rotulo,
   ajuda,
   aoCriar,
+  compacto,
 }: {
   rotulo: string;
   ajuda?: string;
   aoCriar: (texto: string) => void;
+  compacto: boolean;
 }) {
   const [texto, setTexto] = useState("");
 
@@ -101,17 +106,19 @@ function CampoNovaTag({
     }
   };
 
-  return (
+  const campo = (
     <Field
       rotulo={rotulo}
       ajuda={ajuda}
-      placeholder="Digite e tecle Enter"
+      rotuloOculto={compacto}
+      placeholder={compacto ? "+ Nova tag" : "Digite e tecle Enter"}
       value={texto}
       onChange={(evento) => setTexto(evento.target.value)}
       onKeyDown={aoTeclar}
       onBlur={confirmar}
     />
   );
+  return compacto ? <div className={estilos.novaTagCompacta}>{campo}</div> : campo;
 }
 
 function BotaoRemover({ tag, aoRemover }: { tag: string; aoRemover: (tag: string) => void }) {

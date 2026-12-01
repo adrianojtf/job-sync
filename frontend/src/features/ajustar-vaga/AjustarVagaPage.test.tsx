@@ -949,3 +949,49 @@ describe("Ajustar para uma vaga — currículo adaptado como base", () => {
     });
   });
 });
+
+describe("Ajustar para uma vaga — layout compacto", () => {
+  it("os resultados ficam em uma lateral ao lado dos dados da vaga", async () => {
+    servirDadosBase();
+    renderizarApp({ caminho: "/ajustar-vaga", perfil: "adriano" });
+    await screen.findByLabelText("Título da vaga");
+
+    const lateral = screen.getByRole("complementary", { name: "Resultados da vaga" });
+    for (const nome of [
+      "Avaliação da vaga",
+      "Currículo adaptado",
+      "Aderência ATS",
+      "Carta de apresentação",
+    ]) {
+      expect(within(lateral).getByRole("region", { name: nome })).toBeInTheDocument();
+    }
+    expect(
+      within(lateral).queryByRole("region", { name: "Dados da vaga" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Dados da vaga" })).toBeInTheDocument();
+  });
+
+  it("as ações da vaga ficam em uma barra fixa, com o que falta para gerar", async () => {
+    servirDadosBase();
+    renderizarApp({ caminho: "/ajustar-vaga", perfil: "adriano" });
+    await screen.findByLabelText("Título da vaga");
+
+    const barra = screen.getByRole("group", { name: "Ações da vaga" });
+    expect(within(barra).getByRole("button", { name: "Analisar vaga" })).toBeInTheDocument();
+    expect(
+      within(barra).getByRole("button", { name: "Gerar currículo adaptado" }),
+    ).toBeInTheDocument();
+    expect(
+      within(barra).getByText(/Preencha o título, a empresa e a descrição/),
+    ).toBeInTheDocument();
+  });
+
+  it("com a vaga preenchida a barra diz que está pronto para gerar", async () => {
+    servirDadosBase();
+    renderizarApp({ caminho: "/ajustar-vaga", perfil: "adriano" });
+    await preencherVaga();
+
+    const barra = screen.getByRole("group", { name: "Ações da vaga" });
+    expect(within(barra).getByText("Pronto para gerar")).toBeInTheDocument();
+  });
+});

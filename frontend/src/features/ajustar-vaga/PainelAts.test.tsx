@@ -142,32 +142,49 @@ describe("PainelAts", () => {
       },
     ];
 
-    it("aparece só nos pontos de skill, com o nome da skill", () => {
+    it("aparece nos pontos de skill e de responsabilidade, não nos de conquista e contexto", () => {
+      const todos: AnaliseAts["achados"] = [
+        ...(achados ?? []),
+        {
+          requisito: "Redução de custos",
+          lacuna_real: false,
+          destino: "CONQUISTA",
+          tipo_evidencia: "RESULTADO",
+          indice_experiencia: 0,
+        },
+        {
+          requisito: "Setor de pagamentos",
+          lacuna_real: false,
+          destino: "CONTEXTO",
+          tipo_evidencia: "USO",
+          indice_experiencia: 0,
+        },
+      ];
       render(
-        <PainelAts {...propsBase} analise={analise({ achados })} aoAdicionarSkill={vi.fn()} />,
+        <PainelAts {...propsBase} analise={analise({ achados: todos })} aoAdicionar={vi.fn()} />,
       );
 
       expect(
         screen.getByRole("button", { name: "Adicionar Redis ao currículo" }),
       ).toBeInTheDocument();
       expect(
-        screen.queryByRole("button", { name: "Adicionar Code review ao currículo" }),
+        screen.getByRole("button", { name: "Adicionar Code review ao currículo" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /adicionar redução de custos/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /adicionar setor de pagamentos/i }),
       ).not.toBeInTheDocument();
     });
 
     it("avisa qual achado foi escolhido ao clicar", async () => {
-      const aoAdicionarSkill = vi.fn();
-      render(
-        <PainelAts
-          {...propsBase}
-          analise={analise({ achados })}
-          aoAdicionarSkill={aoAdicionarSkill}
-        />,
-      );
+      const aoAdicionar = vi.fn();
+      render(<PainelAts {...propsBase} analise={analise({ achados })} aoAdicionar={aoAdicionar} />);
 
       await userEvent.click(screen.getByRole("button", { name: "Adicionar Redis ao currículo" }));
 
-      expect(aoAdicionarSkill).toHaveBeenCalledWith(achados?.[0]);
+      expect(aoAdicionar).toHaveBeenCalledWith(achados?.[0]);
     });
 
     it("sem a função de adição o botão não aparece", () => {

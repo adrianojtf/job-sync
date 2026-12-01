@@ -1,6 +1,6 @@
 import type { ExperienciaAdaptadaFormulario } from "../../shared/formulario-curriculo/campos-curriculo";
 import { linhasParaTexto, textoParaLinhas } from "../../shared/formulario-curriculo/linhas";
-import { aplicarItens, comTecnologia } from "./aplicar-elucidacao";
+import { aplicarItens, comTecnologia, normalizar } from "./aplicar-elucidacao";
 import type { FormularioRevisao } from "./formulario-revisao";
 
 /** Reescrita de uma responsabilidade que o candidato aceitou na prévia. */
@@ -18,14 +18,6 @@ export interface ResultadoDaAdicaoDeSkill {
   /** Reescritas cujo texto original já não está na experiência do formulário. */
   substituicoesNaoEncontradas: SubstituicaoAceita[];
 }
-
-const normalizar = (texto: string) =>
-  texto
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
 
 /**
  * Aplica a adição rápida de uma skill do ATS (JOB-0050): a skill entra em cada experiência marcada e nas

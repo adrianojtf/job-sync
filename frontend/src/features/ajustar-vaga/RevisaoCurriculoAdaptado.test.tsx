@@ -1204,7 +1204,7 @@ describe("RevisaoCurriculoAdaptado — adição rápida de skill", () => {
     return screen.findByRole("dialog", { name: `Adicionar ${skill} ao currículo` });
   };
 
-  it("o + aparece só nos pontos de skill", async () => {
+  it("o + aparece nos pontos de skill e de responsabilidade", async () => {
     servir();
     renderizar({ rascunho, guiaAts });
     await screen.findByText("51");
@@ -1216,8 +1216,8 @@ describe("RevisaoCurriculoAdaptado — adição rápida de skill", () => {
       screen.getByRole("button", { name: "Adicionar Docker ao currículo" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Adicionar Code review ao currículo" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "Adicionar Code review ao currículo" }),
+    ).toBeInTheDocument();
   });
 
   it("ajuste de redação: a experiência apontada vem marcada; mostra antes e depois e aplica o que foi aceito", async () => {
@@ -1387,5 +1387,197 @@ describe("RevisaoCurriculoAdaptado — adição rápida de skill", () => {
     await usuario.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
 
     expect(screen.getByRole("button", { name: "Adicionar Docker ao currículo" })).toHaveFocus();
+  });
+});
+
+describe("RevisaoCurriculoAdaptado — adição rápida de responsabilidade", () => {
+  const pedidos: { rota: string; corpo: Record<string, unknown> }[] = [];
+  const guiaAts = {
+    perfilIdentificador: "ana",
+    gravarNoPerfil: true,
+    experienciasDoPerfil: [{ cargo: "Dev", empresa: "TechCorp" }],
+  };
+  const rascunho: RascunhoCurriculoAdaptado = {
+    ...rascunhoDoPerfil,
+    experiencias: [
+      {
+        cargo: "Dev",
+        empresa: "TechCorp",
+        periodo: "2024",
+        conquistas: ["Conquista da IA."],
+        contexto: "Contexto da IA.",
+        responsabilidades: ["Manter APIs de pagamento."],
+        skills: [],
+      },
+    ],
+  };
+
+  function servir() {
+    pedidos.length = 0;
+    const registrar = async (rota: string, request: Request) =>
+      pedidos.push({ rota, corpo: (await request.json()) as Record<string, unknown> });
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/curriculos/em-edicao/analises-ats`, async ({ request }) => {
+        await registrar("ats", request);
+        return HttpResponse.json({
+          nome_completo: "Ana Souza",
+          nota: 50 + pedidos.filter((p) => p.rota === "ats").length,
+          requisitos_faltantes: [],
+          sugestoes: [],
+          achados: [
+            {
+              requisito: "desenvolvimento de apis",
+              lacuna_real: false,
+              destino: "RESPONSABILIDADE",
+              tipo_evidencia: "USO",
+              indice_experiencia: 0,
+            },
+            {
+              requisito: "documentacao tecnica",
+              lacuna_real: true,
+              destino: "RESPONSABILIDADE",
+              tipo_evidencia: "USO",
+              indice_experiencia: null,
+            },
+          ],
+        });
+      }),
+      http.post(
+        `${API_TESTE}/v1/perfil-estruturado/ana/experiencias/0/elucidacoes`,
+        async ({ request }) => {
+          await registrar("perfil", request);
+          return HttpResponse.json({ perfil_identificador: "ana" });
+        },
+      ),
+    );
+  }
+
+  const abrir = async (usuario: ReturnType<typeof userEvent.setup>, requisito: string) => {
+    await screen.findByText("51");
+    await usuario.click(
+      screen.getByRole("button", { name: `Adicionar ${requisito} ao currículo` }),
+    );
+    return screen.findByRole("dialog", { name: `Adicionar ${requisito} ao currículo` });
+  };
+
+  it("ajuste de redação: a experiência apontada vem marcada e o texto vem pronto para editar", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "desenvolvimento de apis");
+
+    expect(within(dialogo).getByRole("checkbox", { name: "Dev - TechCorp" })).toBeChecked();
+    expect(within(dialogo).getByLabelText("Texto da responsabilidade")).toHaveValue(
+      "Desenvolvimento de apis.",
+    );
+  });
+
+  it("adiciona o texto editado como nova responsabilidade, grava no perfil e avisa que a nota ficou desatualizada", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "desenvolvimento de apis");
+    const texto = within(dialogo).getByLabelText("Texto da responsabilidade");
+    await usuario.clear(texto);
+    await usuario.type(texto, "Desenvolvi APIs REST para o time de pagamentos.");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Aplicar" }));
+    await usuario.click(await within(dialogo).findByRole("button", { name: "Concluir" }));
+
+    expect(screen.getByLabelText("Principais responsabilidades")).toHaveValue(
+      "Manter APIs de pagamento.\nDesenvolvi APIs REST para o time de pagamentos.",
+    );
+    expect(pedidos.find((p) => p.rota === "perfil")?.corpo).toEqual({
+      itens: [
+        { destino: "RESPONSABILIDADE", texto: "Desenvolvi APIs REST para o time de pagamentos." },
+      ],
+    });
+    expect(pedidos.filter((p) => p.rota === "ats")).toHaveLength(1);
+    expect(screen.getByText(/depois desta avaliação/i)).toBeInTheDocument();
+  });
+
+  it("lacuna real: nada vem marcado, e marcar a experiência e confirmar são obrigatórios", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "documentacao tecnica");
+    const aplicar = within(dialogo).getByRole("button", { name: "Aplicar" });
+    expect(within(dialogo).getByRole("checkbox", { name: "Dev - TechCorp" })).not.toBeChecked();
+    expect(aplicar).toBeDisabled();
+
+    await usuario.click(within(dialogo).getByRole("checkbox", { name: "Dev - TechCorp" }));
+    expect(aplicar).toBeDisabled();
+    await usuario.click(
+      within(dialogo).getByRole("checkbox", { name: /confirmo que fiz documentacao tecnica/i }),
+    );
+    expect(aplicar).toBeEnabled();
+  });
+
+  it("sem experiência marcada ou com o texto vazio não deixa aplicar", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "desenvolvimento de apis");
+    const aplicar = within(dialogo).getByRole("button", { name: "Aplicar" });
+    await usuario.click(within(dialogo).getByRole("checkbox", { name: "Dev - TechCorp" }));
+    expect(aplicar).toBeDisabled();
+
+    await usuario.click(within(dialogo).getByRole("checkbox", { name: "Dev - TechCorp" }));
+    await usuario.clear(within(dialogo).getByLabelText("Texto da responsabilidade"));
+    expect(aplicar).toBeDisabled();
+  });
+
+  it("não repete uma responsabilidade que já existe", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "desenvolvimento de apis");
+    const texto = within(dialogo).getByLabelText("Texto da responsabilidade");
+    await usuario.clear(texto);
+    await usuario.type(texto, "manter apis de pagamento");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Aplicar" }));
+    await usuario.click(await within(dialogo).findByRole("button", { name: "Concluir" }));
+
+    expect(screen.getByLabelText("Principais responsabilidades")).toHaveValue(
+      "Manter APIs de pagamento.",
+    );
+  });
+
+  it("com a gravação no perfil desligada não chama o perfil", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts: { ...guiaAts, gravarNoPerfil: false } });
+
+    const dialogo = await abrir(usuario, "desenvolvimento de apis");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Aplicar" }));
+    await usuario.click(await within(dialogo).findByRole("button", { name: "Concluir" }));
+
+    expect(pedidos.some((p) => p.rota === "perfil")).toBe(false);
+  });
+
+  it("falha ao gravar no perfil mantém o texto aplicado e avisa", async () => {
+    servir();
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/perfil-estruturado/ana/experiencias/0/elucidacoes`, () =>
+        HttpResponse.json({ title: "Erro", status: 500, detail: "falhou" }, { status: 500 }),
+      ),
+    );
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "desenvolvimento de apis");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Aplicar" }));
+
+    expect(
+      await within(dialogo).findByText(/não foi possível gravar no perfil/i),
+    ).toBeInTheDocument();
+    await usuario.click(within(dialogo).getByRole("button", { name: "Concluir" }));
+    expect(screen.getByLabelText("Principais responsabilidades")).toHaveValue(
+      "Manter APIs de pagamento.\nDesenvolvimento de apis.",
+    );
   });
 });

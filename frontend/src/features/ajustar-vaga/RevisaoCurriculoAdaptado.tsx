@@ -32,6 +32,7 @@ import { AvaliarExperienciaModal } from "../perfil/AvaliarExperienciaModal";
 import { AjusteTecnologiaLista } from "./AjusteTecnologiaLista";
 import { LacunasTecnologiaAviso } from "./LacunasTecnologiaAviso";
 import { SkillsDaExperiencia } from "./SkillsDaExperiencia";
+import { AdicionarResponsabilidadeModal } from "./AdicionarResponsabilidadeModal";
 import { AdicionarSkillModal } from "./AdicionarSkillModal";
 import { achadosDaExperiencia, achadosDasTecnologias, achadosDoResumo } from "./achados-por-secao";
 import { ElucidarEMelhorar } from "./ElucidarEMelhorar";
@@ -102,7 +103,7 @@ export function RevisaoCurriculoAdaptado({
   const saidaConfirmada = useRef(false);
   // A análise que estava na tela quando uma melhoria foi aplicada: enquanto ela for a atual, a nota está defasada.
   const [analiseDefasada, setAnaliseDefasada] = useState<AnaliseAts | null>(null);
-  const [skillEmAdicao, setSkillEmAdicao] = useState<AchadoAts | null>(null);
+  const [achadoEmAdicao, setAchadoEmAdicao] = useState<AchadoAts | null>(null);
   const [experienciaAvaliada, setExperienciaAvaliada] = useState<ExperienciaFormulario | null>(
     null,
   );
@@ -179,7 +180,7 @@ export function RevisaoCurriculoAdaptado({
           rotulosDasExperiencias={rotulosDasExperiencias}
           aoReavaliar={ats.reavaliar}
           desatualizada={analiseDefasada !== null && analiseDefasada === ats.analise}
-          aoAdicionarSkill={setSkillEmAdicao}
+          aoAdicionar={setAchadoEmAdicao}
         />
       )}
 
@@ -308,14 +309,23 @@ export function RevisaoCurriculoAdaptado({
         }}
         aoCancelar={() => setConfirmandoSaida(false)}
       />
-      {guiaAts && skillEmAdicao && (
+      {guiaAts && achadoEmAdicao?.destino === "SKILL" && (
         <AdicionarSkillModal
-          achado={skillEmAdicao}
+          achado={achadoEmAdicao}
           form={form}
           contextoVaga={contextoVaga}
           guiaAts={guiaAts}
           aoAplicado={() => setAnaliseDefasada(ats.analise)}
-          aoFechar={() => setSkillEmAdicao(null)}
+          aoFechar={() => setAchadoEmAdicao(null)}
+        />
+      )}
+      {guiaAts && achadoEmAdicao?.destino === "RESPONSABILIDADE" && (
+        <AdicionarResponsabilidadeModal
+          achado={achadoEmAdicao}
+          form={form}
+          guiaAts={guiaAts}
+          aoAplicado={() => setAnaliseDefasada(ats.analise)}
+          aoFechar={() => setAchadoEmAdicao(null)}
         />
       )}
       <AvaliarExperienciaModal

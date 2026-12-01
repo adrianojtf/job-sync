@@ -30,6 +30,8 @@ A veracidade é garantida em código: a proposta só é aceita se preservar o te
 **Front-end (`frontend/src`), novos:**
 
 - `features/ajustar-vaga/AdicionarSkillModal.tsx`: seleção das experiências, confirmação e prévia.
+- `features/ajustar-vaga/AdicionarResponsabilidadeModal.tsx`: adição de responsabilidade, sem IA (ver decisão 6).
+- `features/ajustar-vaga/SelecaoDeExperiencias.tsx`: caixas de marcação e confirmação de veracidade, compartilhadas pelos dois modais.
 - `features/ajustar-vaga/aplicar-adicao-de-skill.ts`: regra pura de aplicação ao formulário.
 - `features/ajustar-vaga/indice-no-perfil.ts`: localiza a experiência no perfil por cargo e empresa, hoje embutido em `ElucidarEMelhorar.tsx`.
 
@@ -155,6 +157,8 @@ Logging padrão, sem dados pessoais nem texto do currículo.
 3. **A IA escolhe o índice, o código fornece o original:** evita que a IA cite um texto que não existe.
 4. **Gravar a substituição no perfil, localizada pelo texto:** cumpre o requisito 17 do PRD e resiste a mudança de ordem entre a proposta e a aplicação. Alternativa rejeitada: gravar só a skill no perfil.
 5. **Endpoint próprio de perfil, em vez de estender o da JOB-0049:** substituir texto é outra operação que acrescentar, e o contrato existente fica intacto.
+
+6. **Responsabilidade sem IA e sem endpoint novo (escopo ampliado):** os pontos de destino responsabilidade ganham o "+" com um modal que reaproveita a seleção de experiências e grava pelo endpoint já existente `POST /perfil-estruturado/{id}/experiencias/{indice}/elucidacoes` (JOB-0049). O texto parte do requisito do ATS e é editado pelo candidato, então não há guarda nem proposta de reescrita. A comparação de duplicatas do front passou a ignorar acento e pontuação, como o back-end (`normalizar_texto`).
 
 ### Riscos Conhecidos
 

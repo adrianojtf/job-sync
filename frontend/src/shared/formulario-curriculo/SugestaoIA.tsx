@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { FocoRefino, PedidoRefino } from "../../api/tipos";
 import { Aviso } from "../ui/Aviso";
 import { Button } from "../ui/Button";
@@ -98,12 +98,13 @@ export function SugestaoIA<S = string>({
       },
     });
   };
-  // O efeito roda duas vezes no StrictMode; a referência garante um único pedido automático.
-  const pediuSozinha = useRef(false);
+  // No StrictMode o React monta, desmonta e remonta o bloco. Um pedido feito na primeira montagem perde o
+  // observador da requisição e a resposta nunca chega à tela; por isso o pedido é adiado e cancelado na
+  // desmontagem, e só a montagem definitiva o dispara.
   useEffect(() => {
-    if (!automatica || vazio || pediuSozinha.current) return;
-    pediuSozinha.current = true;
-    pedirSugestao();
+    if (!automatica || vazio) return;
+    const agendado = setTimeout(pedirSugestao, 0);
+    return () => clearTimeout(agendado);
     // Só na primeira vez em que o bloco aparece: depois disso, quem pede é o botão.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

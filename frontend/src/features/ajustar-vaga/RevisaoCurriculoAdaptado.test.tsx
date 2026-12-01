@@ -302,6 +302,7 @@ describe("RevisaoCurriculoAdaptado", () => {
   it("permite adicionar e remover experiências no rascunho", async () => {
     const usuario = userEvent.setup();
     const { aoConfirmar } = renderizar();
+    await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
     await usuario.click(screen.getByRole("button", { name: "Remover experiência 1" }));
     await usuario.click(screen.getByRole("button", { name: "Adicionar experiência" }));
@@ -453,6 +454,7 @@ describe("RevisaoCurriculoAdaptado", () => {
       }),
     );
     renderizar();
+    await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
     await usuario.type(
       screen.getByLabelText("Principais realizações"),
       "{Enter}Segunda conquista.",
@@ -479,8 +481,9 @@ describe("RevisaoCurriculoAdaptado", () => {
     const botao = (rotulo: string) =>
       screen.getByRole("button", { name: `Sugestões de IA para ${rotulo}` });
 
-    it("oferece sugestão no resumo, nas tecnologias e em cada experiência, mas não na formação", () => {
+    it("oferece sugestão no resumo, nas tecnologias e em cada experiência, mas não na formação", async () => {
       renderizar();
+      await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
       expect(botao("resumo")).toBeInTheDocument();
       expect(botao("tecnologias")).toBeInTheDocument();
@@ -601,6 +604,7 @@ describe("RevisaoCurriculoAdaptado", () => {
       const usuario = userEvent.setup();
       const pedidos = servirSugestoes();
       renderizar();
+      await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
       await usuario.type(screen.getByLabelText("Principais realizações"), " Editada.");
       await usuario.type(screen.getByLabelText("Contexto"), " Editado.");
 
@@ -650,6 +654,7 @@ describe("RevisaoCurriculoAdaptado", () => {
       const usuario = userEvent.setup();
       servirSugestoes();
       renderizar();
+      await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
       await usuario.click(botao("experiência 1"));
       await usuario.click(
@@ -663,6 +668,7 @@ describe("RevisaoCurriculoAdaptado", () => {
     it("a sugestão da experiência fica desabilitada sem conquistas nem contexto", async () => {
       const usuario = userEvent.setup();
       renderizar();
+      await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
       await usuario.clear(screen.getByLabelText("Principais realizações"));
       await usuario.clear(screen.getByLabelText("Contexto"));
@@ -681,6 +687,7 @@ describe("RevisaoCurriculoAdaptado", () => {
         ),
       );
       renderizar();
+      await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
       await usuario.click(botao("experiência 1"));
 
@@ -725,8 +732,9 @@ describe("RevisaoCurriculoAdaptado — quatro blocos", () => {
   };
   const skills = () => within(screen.getByRole("group", { name: "Skills da experiência 1" }));
 
-  it("mostra contexto, responsabilidades, realizações e skills da experiência", () => {
+  it("mostra contexto, responsabilidades, realizações e skills da experiência", async () => {
     renderizar({ rascunho: rascunhoComBlocos });
+    await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
     expect(screen.getByLabelText("Contexto")).toHaveValue("ERP financeiro.");
     expect(screen.getByLabelText("Principais responsabilidades")).toHaveValue(
@@ -740,6 +748,7 @@ describe("RevisaoCurriculoAdaptado — quatro blocos", () => {
   it("edita responsabilidades e skills e confirma com os quatro blocos", async () => {
     const usuario = userEvent.setup();
     const { aoConfirmar } = renderizar({ rascunho: rascunhoComBlocos });
+    await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
     await usuario.type(
       screen.getByLabelText("Principais responsabilidades"),
@@ -779,6 +788,7 @@ describe("RevisaoCurriculoAdaptado — quatro blocos", () => {
       }),
     );
     renderizar({ rascunho: rascunhoComBlocos });
+    await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
     await usuario.click(screen.getByRole("button", { name: "Avaliar experiência 1" }));
     const dialogo = screen.getByRole("dialog", { name: "Avaliar experiência" });
@@ -810,6 +820,7 @@ describe("RevisaoCurriculoAdaptado — quatro blocos", () => {
       }),
     );
     renderizar({ rascunho: rascunhoComBlocos });
+    await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
     await usuario.click(screen.getByRole("button", { name: "Sugestões de IA para experiência 1" }));
     const painel = await screen.findByRole("region", { name: "Sugestão da IA para experiência 1" });
@@ -836,8 +847,9 @@ describe("RevisaoCurriculoAdaptado — quatro blocos", () => {
     expect(skills().queryByText("SQL")).not.toBeInTheDocument();
   });
 
-  it("rascunho salvo antes dos novos blocos abre com responsabilidades e skills vazias", () => {
+  it("rascunho salvo antes dos novos blocos abre com responsabilidades e skills vazias", async () => {
     renderizar();
+    await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
     expect(screen.getByLabelText("Principais responsabilidades")).toHaveValue("");
     expect(skills().queryByRole("list")).not.toBeInTheDocument();
@@ -1066,6 +1078,7 @@ describe("RevisaoCurriculoAdaptado — Elucidar e melhorar", () => {
     servirElucidacao();
     const usuario = userEvent.setup();
     renderizar({ guiaAts });
+    await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
     const dialogo = await abrirEResponder(usuario);
     expect(await within(dialogo).findByLabelText("Texto do item 1")).toHaveValue(
@@ -1105,6 +1118,7 @@ describe("RevisaoCurriculoAdaptado — Elucidar e melhorar", () => {
     servirElucidacao();
     const usuario = userEvent.setup();
     renderizar({ guiaAts: { ...guiaAts, gravarNoPerfil: false } });
+    await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
     const dialogo = await abrirEResponder(usuario);
     await within(dialogo).findByLabelText("Texto do item 1");
@@ -1124,6 +1138,7 @@ describe("RevisaoCurriculoAdaptado — Elucidar e melhorar", () => {
     servirElucidacao({ falhaPerfil: true });
     const usuario = userEvent.setup();
     renderizar({ guiaAts });
+    await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
     const dialogo = await abrirEResponder(usuario);
     await within(dialogo).findByLabelText("Texto do item 1");
@@ -1142,6 +1157,7 @@ describe("RevisaoCurriculoAdaptado — Elucidar e melhorar", () => {
     servirElucidacao();
     const usuario = userEvent.setup();
     renderizar({ guiaAts });
+    await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
     await screen.findByText("61");
 
     await usuario.click(screen.getByRole("button", { name: "Elucidar e melhorar experiência 1" }));
@@ -1278,6 +1294,7 @@ describe("RevisaoCurriculoAdaptado — adição rápida de skill", () => {
     servir();
     const usuario = userEvent.setup();
     renderizar({ rascunho, guiaAts });
+    await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
     const dialogo = await abrir(usuario, "Docker");
     expect(within(dialogo).getByRole("checkbox", { name: "Dev - TechCorp" })).toBeChecked();
@@ -1322,6 +1339,7 @@ describe("RevisaoCurriculoAdaptado — adição rápida de skill", () => {
     servir();
     const usuario = userEvent.setup();
     renderizar({ rascunho, guiaAts });
+    await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
     const dialogo = await abrir(usuario, "Docker");
     await usuario.click(within(dialogo).getByRole("button", { name: "Ver propostas" }));
@@ -1387,6 +1405,7 @@ describe("RevisaoCurriculoAdaptado — adição rápida de skill", () => {
     servir({ falhaIa: true });
     const usuario = userEvent.setup();
     renderizar({ rascunho, guiaAts });
+    await userEvent.click(screen.getByRole("button", { name: "Expandir todas" }));
 
     const dialogo = await abrir(usuario, "Docker");
     await usuario.click(within(dialogo).getByRole("button", { name: "Ver propostas" }));
@@ -1740,5 +1759,147 @@ describe("RevisaoCurriculoAdaptado — adição rápida de responsabilidade", ()
     expect(screen.getByLabelText("Principais responsabilidades")).toHaveValue(
       "Manter APIs de pagamento.\nDesenvolvimento de apis.",
     );
+  });
+});
+
+describe("RevisaoCurriculoAdaptado — layout compacto", () => {
+  const rascunho: RascunhoCurriculoAdaptado = {
+    ...rascunhoDoPerfil,
+    lacunas_tecnologia: ["Kafka"],
+    ajustes_tecnologia: [
+      {
+        indice_experiencia: 0,
+        cargo: "Dev",
+        empresa: "TechCorp",
+        original: "React",
+        alvo: "Angular",
+      },
+    ],
+    experiencias: [
+      {
+        cargo: "Dev",
+        empresa: "TechCorp",
+        periodo: "2024",
+        conquistas: ["Conquista da IA.", "Outra conquista."],
+        contexto: "Contexto da IA.",
+        responsabilidades: ["Manter APIs."],
+        skills: ["Java", "Kafka", "SQL"],
+      },
+    ],
+  };
+
+  it("reúne os avisos em um bloco recolhido que diz quantos pontos conferir", () => {
+    renderizar({ rascunho });
+
+    const resumo = screen.getByText(/3 pontos para conferir antes de gerar o PDF/);
+    const bloco = resumo.closest("details");
+    expect(bloco).not.toBeNull();
+    expect(bloco).not.toHaveAttribute("open");
+    expect(
+      within(bloco!).getByText(/A IA pode ter estimado métricas e volumes/),
+    ).toBeInTheDocument();
+    expect(within(bloco!).getByRole("list", { name: "Ajustes de tecnologia" })).toBeInTheDocument();
+    expect(within(bloco!).getByText(/Kafka/)).toBeInTheDocument();
+  });
+
+  it("não mostra o bloco de avisos quando não há nada a conferir", () => {
+    renderizar({ rascunho: rascunhoDePdf });
+
+    expect(screen.queryByText(/para conferir antes de gerar o PDF/)).not.toBeInTheDocument();
+  });
+
+  it("as experiências vêm em cartões recolhidos, com a empresa, o período e a contagem dos blocos", async () => {
+    const usuario = userEvent.setup();
+    renderizar({ rascunho });
+
+    const cartao = screen.getByRole("group", { name: "Experiência 1" });
+    expect(within(cartao).getByText("TechCorp")).toBeInTheDocument();
+    expect(within(cartao).getByText("2024")).toBeInTheDocument();
+    expect(within(cartao).getByText("1 responsabilidade")).toBeInTheDocument();
+    expect(within(cartao).getByText("2 realizações")).toBeInTheDocument();
+    expect(within(cartao).getByText("3 skills")).toBeInTheDocument();
+    const abrir = within(cartao).getByRole("button", { name: "Editar Dev" });
+    expect(abrir).toHaveAttribute("aria-expanded", "false");
+
+    await usuario.click(abrir);
+
+    expect(abrir).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Recolher todas" })).toBeInTheDocument();
+  });
+
+  it("o cartão da experiência mostra quantos pontos do ATS apontam para ela", async () => {
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/curriculos/em-edicao/analises-ats`, () =>
+        HttpResponse.json({
+          nome_completo: "Ana Souza",
+          nota: 61,
+          requisitos_faltantes: [],
+          sugestoes: [],
+          achados: [
+            {
+              requisito: "code reviews",
+              lacuna_real: false,
+              destino: "RESPONSABILIDADE",
+              tipo_evidencia: "USO",
+              indice_experiencia: 0,
+            },
+            {
+              requisito: "kafka",
+              lacuna_real: false,
+              destino: "SKILL",
+              tipo_evidencia: "USO",
+              indice_experiencia: 0,
+            },
+          ],
+        }),
+      ),
+    );
+    renderizar({
+      rascunho,
+      guiaAts: { perfilIdentificador: "ana", gravarNoPerfil: false, experienciasDoPerfil: [] },
+    });
+
+    const cartao = screen.getByRole("group", { name: "Experiência 1" });
+    expect(await within(cartao).findByText("2 pontos do ATS")).toBeInTheDocument();
+  });
+
+  it("os dados pessoais ficam recolhidos e o resumo continua à vista", async () => {
+    const usuario = userEvent.setup();
+    renderizar({ rascunho });
+
+    expect(screen.getByText("Ana Souza · ana@ex.com")).toBeInTheDocument();
+    expect(screen.getByLabelText("Resumo profissional")).toBeVisible();
+    expect(screen.getByLabelText("Nome completo")).not.toBeVisible();
+
+    await usuario.click(screen.getByRole("button", { name: "Editar" }));
+
+    expect(screen.getByLabelText("Nome completo")).toBeVisible();
+  });
+
+  it("com a edição guiada por ATS, a nota fica em uma lateral própria", async () => {
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/curriculos/em-edicao/analises-ats`, () =>
+        HttpResponse.json({
+          nome_completo: "Ana Souza",
+          nota: 61,
+          requisitos_faltantes: [],
+          sugestoes: [],
+          achados: [],
+        }),
+      ),
+    );
+    renderizar({
+      rascunho,
+      guiaAts: { perfilIdentificador: "ana", gravarNoPerfil: false, experienciasDoPerfil: [] },
+    });
+
+    const lateral = screen.getByRole("complementary", { name: "Painel do ATS" });
+    expect(await within(lateral).findByText("61")).toBeInTheDocument();
+  });
+
+  it("sem a edição guiada por ATS, não há lateral", () => {
+    renderizar({ rascunho });
+
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
 });

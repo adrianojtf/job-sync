@@ -55,7 +55,7 @@ interface Props<T extends FieldValues, N extends ArrayPath<T>> {
    * editável por item, sem abrir (`resumoDoItem` só nomeia o item para os leitores de tela).
    */
   modo?: "formulario" | "cartao" | "linha";
-  resumoDoItem?: (valores: FieldArray<T, N>) => ResumoDoItem;
+  resumoDoItem?: (valores: FieldArray<T, N>, indice: number) => ResumoDoItem;
   /** Lembra os cartões abertos no navegador: chave do `localStorage` e a chave de cada item pelo conteúdo. */
   armazenamento?: { chave: string; chaveDoItem: (valores: FieldArray<T, N>) => string };
   /** Só no modo cartão: alça de arrasto e botões de mover. */
@@ -189,7 +189,7 @@ export function ListaItensCurriculo<T extends FieldValues, N extends ArrayPath<T
 
   const resumos = (): ResumoDoItem[] =>
     fields.map((_, indice) => {
-      const resumo = resumoDoItem?.(valoresDoItem(indice));
+      const resumo = resumoDoItem?.(valoresDoItem(indice), indice);
       return { ...resumo, titulo: resumo?.titulo ?? "" };
     });
   const tituloDe = (indice: number) =>

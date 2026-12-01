@@ -2,7 +2,7 @@ import estilos from "./ChipsDaExperiencia.module.css";
 import { ehLegada, type ExperienciaPerfilFormulario } from "./formulario-perfil";
 import { textoParaLinhas } from "../../shared/formulario-curriculo/linhas";
 
-function Contagem({
+export function Contagem({
   n,
   um,
   varios,

@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { avisoDeStatus, entrar, novoPerfil, semearPerfilCompleto, violacoesGraves } from "./apoio";
+import {
+  avisoDeStatus,
+  entrar,
+  novoPerfil,
+  semearPerfilCompleto,
+  violacoesGraves,
+  expandirExperiencias,
+} from "./apoio";
 
 /** Link como chega de um e-mail do LinkedIn, com parâmetros de rastreamento. */
 const LINK_COM_RASTREAMENTO =
@@ -35,6 +42,7 @@ test.describe("leitura de vaga por link", () => {
     await expect(page.getByRole("meter", { name: "Relevância" })).toBeVisible();
     await page.getByRole("button", { name: "Gerar currículo adaptado" }).click();
     await expect(page.getByRole("heading", { name: "Revise o currículo adaptado" })).toBeVisible();
+    await expandirExperiencias(page);
   });
 
   test("Ajustar vaga: com o site bloqueado, mostra o motivo e continua pelo texto colado", async ({

@@ -9,6 +9,7 @@ import {
   PDF_MINIMO,
   SAUDACAO,
   semearPerfilCompleto,
+  expandirExperiencias,
 } from "./apoio";
 
 test("primeiro acesso: entrar, ver a Visão geral vazia e salvar o currículo mestre", async ({
@@ -98,6 +99,7 @@ test("ajustar para uma vaga, revisar, baixar o PDF, criar a candidatura e mover 
   );
   await page.getByRole("button", { name: "Gerar currículo adaptado" }).click();
   await expect(page.getByRole("heading", { name: "Revise o currículo adaptado" })).toBeVisible();
+  await expandirExperiencias(page);
   await expect(page.getByRole("button", { name: "Baixar PDF" })).toBeHidden();
   const revisada = page.getByRole("group", { name: "Experiência 1" });
   await expect(page.getByText(/A IA pode ter estimado métricas e volumes/)).toBeVisible();
@@ -157,6 +159,7 @@ test("confirmar candidatura na tela de ajuste: Aplicado no board, PDF no detalhe
     .fill("Staff Platform Engineer\nGo, Kubernetes e Kafka.");
   await page.getByRole("button", { name: "Gerar currículo adaptado" }).click();
   await expect(page.getByRole("heading", { name: "Revise o currículo adaptado" })).toBeVisible();
+  await expandirExperiencias(page);
   await expect(page.getByRole("button", { name: "Confirmar candidatura" })).toBeHidden();
   await page.getByRole("button", { name: "Confirmar e gerar PDF" }).click();
   await expect(page.getByRole("button", { name: "Baixar PDF" })).toBeVisible();
@@ -219,6 +222,7 @@ test("revisão do currículo adaptado: pede, aplica uma sugestão de IA e gera o
   await page.getByLabel("Descrição da vaga").fill("Python, FastAPI e Kafka.");
   await page.getByRole("button", { name: "Gerar currículo adaptado" }).click();
   await expect(page.getByRole("heading", { name: "Revise o currículo adaptado" })).toBeVisible();
+  await expandirExperiencias(page);
 
   const experiencia = page.getByRole("group", { name: "Experiência 1" });
   await experiencia.getByLabel("Principais realizações").fill("APIs em Python e Kafka.");
@@ -285,6 +289,7 @@ test("revisão mostra a troca de tecnologia equivalente pedida pela vaga só na 
   await page.getByLabel("Descrição da vaga").fill("Java e Angular.");
   await page.getByRole("button", { name: "Gerar currículo adaptado" }).click();
   await expect(page.getByRole("heading", { name: "Revise o currículo adaptado" })).toBeVisible();
+  await expandirExperiencias(page);
 
   const ajustes = page.getByRole("list", { name: "Ajustes de tecnologia" });
   await expect(ajustes.getByRole("listitem")).toHaveCount(1);
@@ -308,6 +313,7 @@ test("pedidos seguidos de sugestão na revisão mudam o foco da IA", async ({ pa
   await page.getByLabel("Descrição da vaga").fill("Python, FastAPI e Kafka.");
   await page.getByRole("button", { name: "Gerar currículo adaptado" }).click();
   await expect(page.getByRole("heading", { name: "Revise o currículo adaptado" })).toBeVisible();
+  await expandirExperiencias(page);
   const sugestao = page.getByRole("region", { name: "Sugestão da IA para resumo" });
 
   await page.getByRole("button", { name: "Sugestões de IA para resumo" }).click();
@@ -334,6 +340,7 @@ test("competências em tags e currículo adaptado: editar na revisão, reabrir d
     .fill("Staff Platform Engineer\nGo, Kubernetes e Kafka.");
   await page.getByRole("button", { name: "Gerar currículo adaptado" }).click();
   await expect(page.getByRole("heading", { name: "Revise o currículo adaptado" })).toBeVisible();
+  await expandirExperiencias(page);
 
   const tecnologias = page.getByRole("group", { name: "Tecnologias", exact: true });
   await expect(tecnologias.getByText("Python")).toBeVisible();
@@ -358,6 +365,7 @@ test("competências em tags e currículo adaptado: editar na revisão, reabrir d
 
   await page.getByRole("button", { name: "Editar currículo" }).click();
   await expect(page.getByRole("heading", { name: "Edite o currículo adaptado" })).toBeVisible();
+  await expandirExperiencias(page);
   const emEdicao = page.getByRole("group", { name: "Tecnologias", exact: true });
   await expect(emEdicao.getByText("Kafka")).toBeVisible();
   await emEdicao.getByRole("button", { name: "Remover Python" }).click();
@@ -375,6 +383,7 @@ test("competências em tags e currículo adaptado: editar na revisão, reabrir d
   await expect(adaptados).toContainText("Staff Platform Engineer · Initech");
   await adaptados.getByRole("link", { name: /^Editar / }).click();
   await expect(page.getByRole("heading", { name: "Edite o currículo adaptado" })).toBeVisible();
+  await expandirExperiencias(page);
   const reaberto = page.getByRole("group", { name: "Tecnologias", exact: true });
   await expect(reaberto.getByText("Kafka")).toBeVisible();
   await expect(reaberto.getByText("Python")).toHaveCount(0);
@@ -403,6 +412,7 @@ test("competências em tags e currículo adaptado: editar na revisão, reabrir d
   await base.selectOption(valorDaBase!);
   await page.getByRole("button", { name: "Gerar currículo adaptado" }).click();
   await expect(page.getByRole("heading", { name: "Revise o currículo adaptado" })).toBeVisible();
+  await expandirExperiencias(page);
   const daBase = page.getByRole("group", { name: "Tecnologias", exact: true });
   await expect(daBase.getByText("Kafka")).toBeVisible();
   await expect(daBase.getByText("Python")).toHaveCount(0);
@@ -436,6 +446,7 @@ test("competências por evidência: a tecnologia da vaga sem evidência fica de 
     .fill("Staff Platform Engineer\nPython, FastAPI, Kafka e Docker.");
   await page.getByRole("button", { name: "Gerar currículo adaptado" }).click();
   await expect(page.getByRole("heading", { name: "Revise o currículo adaptado" })).toBeVisible();
+  await expandirExperiencias(page);
 
   const competencias = page.getByRole("region", { name: "Competências", exact: true });
   await expect(competencias.getByText("Python")).toBeVisible();
@@ -460,6 +471,7 @@ test("competências por evidência: a tecnologia da vaga sem evidência fica de 
   await expect(page.getByRole("button", { name: "Baixar PDF" })).toBeVisible();
   await page.getByRole("button", { name: "Editar currículo" }).click();
   await expect(page.getByRole("heading", { name: "Edite o currículo adaptado" })).toBeVisible();
+  await expandirExperiencias(page);
   await expect(
     page.getByRole("region", { name: "Tecnologias da vaga fora das competências" }),
   ).toHaveCount(0);

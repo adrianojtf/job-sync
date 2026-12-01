@@ -21,7 +21,12 @@ interface Props<T extends FieldValues & DadosPessoaisFormulario> {
    * Mostra os dados como um cartão recolhível, com nome e e-mail no resumo (JOB-0046). O estado
    * aberto é lembrado na chave informada; abre sozinho se o envio acusar erro nos campos.
    */
-  recolhivel?: { chaveDeArmazenamento?: string; abertoPorPadrao?: boolean };
+  recolhivel?: {
+    chaveDeArmazenamento?: string;
+    abertoPorPadrao?: boolean;
+    /** Recolhe só nome, e-mail e LinkedIn: o resumo profissional continua à vista. */
+    resumoSempreVisivel?: boolean;
+  };
 }
 
 const ID_DO_CARTAO = "dados";
@@ -65,6 +70,27 @@ export function PainelDadosPessoais<T extends FieldValues & DadosPessoaisFormula
     .filter(Boolean)
     .join(" · ");
 
+  const blocoResumo = (
+    <div className={estilos.larguraTotal}>
+      <Field
+        tipoCampo="textarea"
+        rotulo="Resumo profissional"
+        {...form.register(campo<T>("resumo_profissional"))}
+      />
+      {sugerirResumo && (
+        <SugestaoCampo
+          form={form}
+          campo={campo<T>("resumo_profissional")}
+          rotuloBloco="resumo"
+          sugerir={sugerirResumo}
+          comparar
+        />
+      )}
+      {complementoResumo}
+    </div>
+  );
+  const resumoSeparado = Boolean(recolhivel?.resumoSempreVisivel);
+
   return (
     <Panel
       titulo={recolhivel ? "Dados pessoais e resumo" : "Dados pessoais"}
@@ -105,24 +131,9 @@ export function PainelDadosPessoais<T extends FieldValues & DadosPessoaisFormula
             {...form.register(campo<T>("linkedin"))}
           />
         </div>
-        <div className={estilos.larguraTotal}>
-          <Field
-            tipoCampo="textarea"
-            rotulo="Resumo profissional"
-            {...form.register(campo<T>("resumo_profissional"))}
-          />
-          {sugerirResumo && (
-            <SugestaoCampo
-              form={form}
-              campo={campo<T>("resumo_profissional")}
-              rotuloBloco="resumo"
-              sugerir={sugerirResumo}
-              comparar
-            />
-          )}
-          {complementoResumo}
-        </div>
+        {!resumoSeparado && blocoResumo}
       </div>
+      {resumoSeparado && <div className={estilos.grade}>{blocoResumo}</div>}
     </Panel>
   );
 }

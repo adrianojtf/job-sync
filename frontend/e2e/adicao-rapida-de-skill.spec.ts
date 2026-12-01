@@ -1,5 +1,11 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { entrar, novoPerfil, semearPerfilCompleto, violacoesGraves } from "./apoio";
+import {
+  entrar,
+  expandirExperiencias,
+  novoPerfil,
+  semearPerfilCompleto,
+  violacoesGraves,
+} from "./apoio";
 
 /** Dá ao perfil semeado uma responsabilidade na experiência, onde a skill pode ser encaixada. */
 async function semearComResponsabilidade(request: APIRequestContext, perfil: string) {
@@ -18,6 +24,7 @@ async function abrirEdicao(page: Page, perfil: string) {
   await page.getByLabel("Descrição da vaga").fill("Senior Python Engineer\nPython, Kafka e AWS.");
   await page.getByRole("button", { name: "Gerar currículo adaptado" }).click();
   await expect(page.getByRole("region", { name: "Aderência ao ATS" })).toContainText("Kafka");
+  await expandirExperiencias(page);
 }
 
 test("adição rápida: marca a experiência, vê o antes e o depois, aceita e grava no perfil", async ({
@@ -126,6 +133,7 @@ test("adição rápida de responsabilidade: edita o texto, adiciona na experiên
   await page.getByLabel("Descrição da vaga").fill("Senior Python Engineer\nPython e Docker.");
   await page.getByRole("button", { name: "Gerar currículo adaptado" }).click();
   await expect(page.getByRole("region", { name: "Aderência ao ATS" })).toContainText("Docker");
+  await expandirExperiencias(page);
 
   await page.getByRole("button", { name: "Adicionar Docker ao currículo" }).click();
   const dialogo = page.getByRole("dialog", { name: "Adicionar Docker ao currículo" });

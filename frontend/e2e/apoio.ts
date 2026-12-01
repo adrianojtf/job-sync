@@ -211,3 +211,12 @@ export async function violacoesGraves(page: Page) {
       elementos: violacao.nodes.map((no) => no.target.join(" ")),
     }));
 }
+
+/**
+ * Expande os cartões das experiências da revisão do currículo adaptado, que abrem recolhidos.
+ * Sem experiências estruturadas (fonte PDF) não há botão e nada acontece.
+ */
+export async function expandirExperiencias(page: Page) {
+  const expandir = page.getByRole("button", { name: "Expandir todas" });
+  if ((await expandir.count()) > 0) await expandir.click();
+}

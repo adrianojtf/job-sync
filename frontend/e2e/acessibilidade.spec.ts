@@ -7,6 +7,7 @@ import {
   semearCandidaturas,
   semearPerfilCompleto,
   violacoesGraves,
+  expandirExperiencias,
 } from "./apoio";
 
 const TELAS = [
@@ -55,6 +56,7 @@ test.describe("telas autenticadas", () => {
     await page.getByLabel("Descrição da vaga").fill("Python, FastAPI e Kafka.");
     await page.getByRole("button", { name: "Gerar currículo adaptado" }).click();
     await expect(page.getByRole("heading", { name: "Revise o currículo adaptado" })).toBeFocused();
+    await expandirExperiencias(page);
 
     expect(await violacoesGraves(page)).toEqual([]);
   });

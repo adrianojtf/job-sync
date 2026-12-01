@@ -1,5 +1,12 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { abrirExperiencia, avisoDeStatus, entrar, novoPerfil, semearPerfilCompleto } from "./apoio";
+import {
+  abrirExperiencia,
+  avisoDeStatus,
+  entrar,
+  novoPerfil,
+  semearPerfilCompleto,
+  expandirExperiencias,
+} from "./apoio";
 
 /** Arrasta com passos intermediários: o sensor do dnd-kit só ativa depois de alguns pixels. */
 async function arrastar(page: Page, origem: Locator, destino: Locator) {
@@ -94,6 +101,7 @@ test("currículo adaptado: mostra os quatro blocos e move uma tag para outra cat
   await page.getByLabel("Descrição da vaga").fill("Python e FastAPI.");
   await page.getByRole("button", { name: "Gerar currículo adaptado" }).click();
   await expect(page.getByRole("heading", { name: "Revise o currículo adaptado" })).toBeVisible();
+  await expandirExperiencias(page);
 
   const experiencia = page.getByRole("group", { name: "Experiência 1" });
   await expect(experiencia.getByLabel("Principais responsabilidades")).toHaveValue("Projetar APIs");

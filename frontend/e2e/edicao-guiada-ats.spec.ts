@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { entrar, novoPerfil, semearPerfilCompleto, violacoesGraves } from "./apoio";
+import {
+  entrar,
+  novoPerfil,
+  semearPerfilCompleto,
+  violacoesGraves,
+  expandirExperiencias,
+} from "./apoio";
 
 test("edição guiada por ATS: abre direto, elucida uma experiência, grava no perfil e reavalia", async ({
   page,
@@ -18,6 +24,8 @@ test("edição guiada por ATS: abre direto, elucida uma experiência, grava no p
   await page.getByRole("button", { name: "Gerar currículo adaptado" }).click();
 
   await expect(page.getByRole("heading", { name: "Revise o currículo adaptado" })).toBeVisible();
+
+  await expandirExperiencias(page);
   await expect(page.getByText(/perguntas sobre a vaga/i)).toHaveCount(0);
   const painel = page.getByRole("region", { name: "Aderência ao ATS" });
   await expect(painel).toContainText("O que o ATS apontou");

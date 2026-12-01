@@ -11,7 +11,7 @@ import {
   EXPERIENCIA_ADAPTADA_VAZIA,
   type ExperienciaFormulario,
 } from "../../shared/formulario-curriculo/campos-curriculo";
-import estilos from "../../shared/formulario-curriculo/FormularioCurriculo.module.css";
+import estilosDoFormulario from "../../shared/formulario-curriculo/FormularioCurriculo.module.css";
 import {
   categoriasDeTexto,
   categoriasParaTexto,
@@ -30,6 +30,9 @@ import { Field } from "../../shared/ui/Field";
 import { Panel } from "../../shared/ui/Panel";
 import { AvaliarExperienciaModal } from "../perfil/AvaliarExperienciaModal";
 import { AjusteTecnologiaLista } from "./AjusteTecnologiaLista";
+import { ChipsDaExperienciaAdaptada } from "./ChipsDaExperienciaAdaptada";
+import { PontosParaConferir } from "./PontosParaConferir";
+import estilos from "./RevisaoCurriculoAdaptado.module.css";
 import { LacunasTecnologiaAviso } from "./LacunasTecnologiaAviso";
 import { SkillsDaExperiencia } from "./SkillsDaExperiencia";
 import { AdicionarResponsabilidadeModal } from "./AdicionarResponsabilidadeModal";
@@ -147,159 +150,196 @@ export function RevisaoCurriculoAdaptado({
   );
   const voltar = () => (isDirty ? setConfirmandoSaida(true) : aoVoltar());
 
+  const ajustesDeTecnologia = rascunho.ajustes_tecnologia ?? [];
+  const lacunas = emEdicao
+    ? []
+    : lacunasPendentes(rascunho.lacunas_tecnologia ?? [], competenciasAtuais);
+  const pontosParaConferir =
+    Number(experienciasEstruturadas) +
+    Number(ajustesDeTecnologia.length > 0) +
+    Number(lacunas.length > 0);
+
   return (
     <section aria-labelledby={idTitulo}>
-      <h2 id={idTitulo} ref={titulo} tabIndex={-1}>
-        {emEdicao ? "Edite o currículo adaptado" : "Revise o currículo adaptado"}
-      </h2>
-      <Aviso>
-        {emEdicao
-          ? "Ao salvar, o PDF é gerado de novo com o conteúdo editado."
-          : "Revise o conteúdo sugerido pela IA. O PDF só será gerado quando você confirmar."}
-      </Aviso>
-      {experienciasEstruturadas && (
-        <Aviso tom="alerta">
-          A IA pode ter estimado métricas e volumes nas experiências, trocado tecnologias por
-          equivalentes pedidas na vaga e citado atividades comuns ao seu cargo. Confirme que os
-          números são verdadeiros e que você consegue defender em entrevista o que a IA ajustou
-          antes de gerar o PDF.
-        </Aviso>
-      )}
-      <AjusteTecnologiaLista ajustes={rascunho.ajustes_tecnologia ?? []} />
-      {!emEdicao && (
-        <LacunasTecnologiaAviso
-          lacunas={lacunasPendentes(rascunho.lacunas_tecnologia ?? [], competenciasAtuais)}
-        />
-      )}
+      <div className={estilos.cabecalho}>
+        <h2 id={idTitulo} ref={titulo} tabIndex={-1}>
+          {emEdicao ? "Edite o currículo adaptado" : "Revise o currículo adaptado"}
+        </h2>
+        <p>
+          {emEdicao
+            ? "Ao salvar, o PDF é gerado de novo com o conteúdo editado."
+            : "Revise o conteúdo sugerido pela IA. O PDF só será gerado quando você confirmar."}
+        </p>
+      </div>
 
-      {guiaAts && (
-        <PainelAts
-          analise={ats.analise}
-          notaAnterior={ats.notaAnterior}
-          carregando={ats.carregando}
-          erro={ats.erro}
-          rotulosDasExperiencias={rotulosDasExperiencias}
-          aoReavaliar={ats.reavaliar}
-          desatualizada={analiseDefasada !== null && analiseDefasada === ats.analise}
-          aoAdicionar={setAchadoEmAdicao}
-        />
-      )}
-
-      <AvisoAlteracoesNaoSalvas alterado={isDirty} saidaConfirmada={saidaConfirmada} />
-      <form onSubmit={confirmar} noValidate className={estilos.secoes}>
-        <PainelDadosPessoais
-          form={form}
-          emailObrigatorio={false}
-          sugerirResumo={sugestoes.secao("PERFIL", tituloSecaoPerfil(rascunho), () =>
-            curriculoAtualDoFormulario(form.getValues()),
-          )}
-          complementoResumo={elucidar({
-            secao: "resumo",
-            rotulo: "resumo",
-            achados: achadosDoResumo(achados),
-          })}
-        />
-
-        {experienciasEstruturadas && (
-          <ListaItensCurriculo
-            form={form}
-            nome="experiencias"
-            titulo="Experiências profissionais"
-            subtitulo="Da mais recente para a mais antiga"
-            rotuloItem="Experiência"
-            itemVazio={EXPERIENCIA_ADAPTADA_VAZIA}
-            campos={CAMPOS_EXPERIENCIA_ADAPTADA}
-            complementoItem={(indice) => (
-              <>
-                <SkillsDaExperiencia form={form} indice={indice} />
-                <SugestaoExperienciaAdaptada
-                  form={form}
-                  indice={indice}
-                  contextoVaga={contextoVaga}
-                />
-                {elucidar({
-                  secao: "experiencia",
-                  indiceExperiencia: indice,
-                  rotulo: `experiência ${indice + 1}`,
-                  achados: achadosDaExperiencia(achados, indice),
-                })}
-              </>
+      <div className={`${estilos.pagina} ${guiaAts ? estilos.comLateral : ""}`}>
+        <div className={estilos.principal}>
+          <PontosParaConferir quantidade={pontosParaConferir}>
+            {experienciasEstruturadas && (
+              <Aviso tom="alerta">
+                A IA pode ter estimado métricas e volumes nas experiências, trocado tecnologias por
+                equivalentes pedidas na vaga e citado atividades comuns ao seu cargo. Confirme que
+                os números são verdadeiros e que você consegue defender em entrevista o que a IA
+                ajustou antes de gerar o PDF.
+              </Aviso>
             )}
-            acoesItem={(indice) => (
-              <Button
-                aria-label={`Avaliar experiência ${indice + 1}`}
-                onClick={() =>
-                  setExperienciaAvaliada(
-                    experienciaAdaptadaParaAvaliacao(form.getValues(`experiencias.${indice}`)),
-                  )
-                }
-              >
-                Avaliar
-              </Button>
-            )}
-          />
-        )}
+            <AjusteTecnologiaLista ajustes={ajustesDeTecnologia} />
+            <LacunasTecnologiaAviso lacunas={lacunas} />
+          </PontosParaConferir>
 
-        <Controller
-          control={form.control}
-          name="competencias"
-          render={({ field }) => (
-            <EditorCompetencias
-              valor={field.value}
-              aoMudar={field.onChange}
-              titulo="Competências"
-              complemento={
-                <>
-                  <SugestaoIA
-                    rotuloBloco="tecnologias"
-                    textoAtual={categoriasParaTexto(field.value)}
-                    sugerir={sugestoes.secao("TECNOLOGIAS", tituloCompetencias(rascunho))}
-                    aplicar={(texto) => field.onChange(categoriasDeTexto(texto))}
-                  />
-                  {elucidar({
-                    secao: "tecnologias",
-                    rotulo: "tecnologias",
-                    achados: achadosDasTecnologias(achados),
-                  })}
-                </>
-              }
+          <AvisoAlteracoesNaoSalvas alterado={isDirty} saidaConfirmada={saidaConfirmada} />
+          <form onSubmit={confirmar} noValidate className={estilosDoFormulario.secoes}>
+            <PainelDadosPessoais
+              form={form}
+              emailObrigatorio={false}
+              recolhivel={{ resumoSempreVisivel: true }}
+              sugerirResumo={sugestoes.secao("PERFIL", tituloSecaoPerfil(rascunho), () =>
+                curriculoAtualDoFormulario(form.getValues()),
+              )}
+              complementoResumo={elucidar({
+                secao: "resumo",
+                rotulo: "resumo",
+                achados: achadosDoResumo(achados),
+              })}
             />
-          )}
-        />
 
-        {valoresIniciais.secoes.map((secao, indice) => {
-          const bloco = SECOES_TEXTO[secao.tipo];
-          if (!bloco) return null;
-          return (
-            <Panel key={secao.tipo} titulo={bloco.titulo}>
-              <Field
-                tipoCampo="textarea"
-                rotulo={bloco.rotulo}
-                ajuda={bloco.ajuda}
-                {...form.register(`secoes.${indice}.conteudo`)}
+            {experienciasEstruturadas && (
+              <ListaItensCurriculo
+                form={form}
+                nome="experiencias"
+                titulo="Experiências profissionais"
+                subtitulo="Da mais recente para a mais antiga. Abra um cartão para editar."
+                rotuloItem="Experiência"
+                itemVazio={EXPERIENCIA_ADAPTADA_VAZIA}
+                campos={CAMPOS_EXPERIENCIA_ADAPTADA}
+                modo="cartao"
+                resumoDoItem={(experiencia, indice) => ({
+                  titulo: experiencia.cargo,
+                  subtitulo: experiencia.empresa,
+                  meta: experiencia.periodo,
+                  inicial: experiencia.empresa,
+                  chips: (
+                    <ChipsDaExperienciaAdaptada
+                      experiencia={experiencia}
+                      pontosDoAts={achadosDaExperiencia(achados, indice).length}
+                    />
+                  ),
+                })}
+                complementoItem={(indice) => (
+                  <>
+                    <SkillsDaExperiencia form={form} indice={indice} />
+                    <SugestaoExperienciaAdaptada
+                      form={form}
+                      indice={indice}
+                      contextoVaga={contextoVaga}
+                    />
+                    {elucidar({
+                      secao: "experiencia",
+                      indiceExperiencia: indice,
+                      rotulo: `experiência ${indice + 1}`,
+                      achados: achadosDaExperiencia(achados, indice),
+                    })}
+                  </>
+                )}
+                acoesItem={(indice) => (
+                  <Button
+                    aria-label={`Avaliar experiência ${indice + 1}`}
+                    onClick={() =>
+                      setExperienciaAvaliada(
+                        experienciaAdaptadaParaAvaliacao(form.getValues(`experiencias.${indice}`)),
+                      )
+                    }
+                  >
+                    Avaliar
+                  </Button>
+                )}
               />
-              {bloco.sugerir && (
-                <SugestaoCampo
-                  form={form}
-                  campo={`secoes.${indice}.conteudo`}
-                  rotuloBloco={bloco.rotulo.toLowerCase()}
-                  sugerir={sugestoes.secao(secao.tipo, secao.titulo)}
+            )}
+
+            <Controller
+              control={form.control}
+              name="competencias"
+              render={({ field }) => (
+                <EditorCompetencias
+                  valor={field.value}
+                  aoMudar={field.onChange}
+                  titulo="Competências"
+                  complemento={
+                    <>
+                      <SugestaoIA
+                        rotuloBloco="tecnologias"
+                        textoAtual={categoriasParaTexto(field.value)}
+                        sugerir={sugestoes.secao("TECNOLOGIAS", tituloCompetencias(rascunho))}
+                        aplicar={(texto) => field.onChange(categoriasDeTexto(texto))}
+                      />
+                      {elucidar({
+                        secao: "tecnologias",
+                        rotulo: "tecnologias",
+                        achados: achadosDasTecnologias(achados),
+                      })}
+                    </>
+                  }
                 />
               )}
-            </Panel>
-          );
-        })}
+            />
 
-        {erro && <Aviso tom="erro">Não foi possível gerar o PDF: {erro}</Aviso>}
+            {valoresIniciais.secoes.map((secao, indice) => {
+              const bloco = SECOES_TEXTO[secao.tipo];
+              if (!bloco) return null;
+              return (
+                <Panel key={secao.tipo} titulo={bloco.titulo}>
+                  <Field
+                    tipoCampo="textarea"
+                    rotulo={bloco.rotulo}
+                    ajuda={bloco.ajuda}
+                    {...form.register(`secoes.${indice}.conteudo`)}
+                  />
+                  {bloco.sugerir && (
+                    <SugestaoCampo
+                      form={form}
+                      campo={`secoes.${indice}.conteudo`}
+                      rotuloBloco={bloco.rotulo.toLowerCase()}
+                      sugerir={sugestoes.secao(secao.tipo, secao.titulo)}
+                    />
+                  )}
+                </Panel>
+              );
+            })}
 
-        <div className={estilos.rodape}>
-          {isDirty && <span className={estilos.pendente}>Alterações não confirmadas</span>}
-          <Button onClick={voltar}>{emEdicao ? "Voltar" : "Voltar para a vaga"}</Button>
-          <Button type="submit" variante="primary" carregando={gerando}>
-            {gerando ? "Gerando PDF…" : emEdicao ? "Salvar alterações" : "Confirmar e gerar PDF"}
-          </Button>
+            {erro && <Aviso tom="erro">Não foi possível gerar o PDF: {erro}</Aviso>}
+
+            <div className={`${estilos.barra} ${isDirty ? estilos.pendente : ""}`}>
+              <span className={estilos.estado}>
+                <span className={estilos.ponto} aria-hidden="true" />
+                {isDirty ? "Alterações não confirmadas" : "Sem alterações"}
+              </span>
+              <Button onClick={voltar}>{emEdicao ? "Voltar" : "Voltar para a vaga"}</Button>
+              <Button type="submit" variante="primary" carregando={gerando}>
+                {gerando
+                  ? "Gerando PDF…"
+                  : emEdicao
+                    ? "Salvar alterações"
+                    : "Confirmar e gerar PDF"}
+              </Button>
+            </div>
+          </form>
         </div>
-      </form>
+
+        {guiaAts && (
+          <aside className={estilos.lateral} aria-label="Painel do ATS">
+            <PainelAts
+              analise={ats.analise}
+              notaAnterior={ats.notaAnterior}
+              carregando={ats.carregando}
+              erro={ats.erro}
+              rotulosDasExperiencias={rotulosDasExperiencias}
+              aoReavaliar={ats.reavaliar}
+              desatualizada={analiseDefasada !== null && analiseDefasada === ats.analise}
+              aoAdicionar={setAchadoEmAdicao}
+            />
+          </aside>
+        )}
+      </div>
 
       <ConfirmacaoModal
         aberto={confirmandoSaida}

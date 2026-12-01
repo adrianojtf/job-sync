@@ -8,7 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from jobsync.curriculo.domain.achado_ats import AchadoAts, DestinoDoConteudo, TipoDeEvidencia
 from jobsync.curriculo.domain.contexto_vaga import ContextoVaga
 from jobsync.curriculo.domain.elucidacao import ItemElucidado, PerguntaDeElucidacao, RespostaDoCandidato
-from jobsync.entrypoints.api.schemas.curriculo import ExperienciaAdaptadaSchema
+from jobsync.curriculo.domain.refino import FocoRefino
+from jobsync.entrypoints.api.schemas.curriculo import ExperienciaAdaptadaSchema, PedidoRefinoSchema
 from jobsync.vaga import AnaliseVaga
 
 DestinoLiteral = Literal["CONQUISTA", "RESPONSABILIDADE", "CONTEXTO", "SKILL"]
@@ -124,3 +125,25 @@ class ItensElucidadosResponse(BaseModel):
     @classmethod
     def from_dto(cls, itens: tuple[ItemElucidado, ...]) -> ItensElucidadosResponse:
         return cls(itens=[ItemElucidadoResponse(destino=i.destino.name, texto=i.texto) for i in itens])
+
+
+class SugerirTextoDeItemRequest(ContextoDaVagaRequest):
+    """O texto que o candidato escreveu para uma responsabilidade ou conquista, para a IA melhorar."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    destino: Literal["RESPONSABILIDADE", "CONQUISTA"] = Field(description="Tipo do item que está sendo escrito.")
+    texto: str = Field(description="Texto atual do candidato; no primeiro pedido, o requisito do ATS como rascunho.")
+    requisito: str = Field(description="Requisito do ATS a que o item se refere.")
+    experiencia: ExperienciaAdaptadaSchema | None = Field(
+        default=None, description="Experiência em edição, para a IA conhecer o contexto e as skills."
+    )
+    refino: PedidoRefinoSchema = Field(
+        default_factory=PedidoRefinoSchema,
+        description="Tentativa e sugestões anteriores; sem ele, vale a primeira tentativa.",
+    )
+
+
+class SugerirTextoDeItemResponse(BaseModel):
+    texto_sugerido: str = Field(description="Texto melhorado; nada foi salvo.")
+    foco: FocoRefino = Field(description="Foco usado nesta sugestão, em rodízio pela tentativa.")

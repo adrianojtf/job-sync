@@ -466,6 +466,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/curriculos/itens/sugestoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sugerir o texto de uma responsabilidade ou conquista
+         * @description Melhora, via IA, o texto que o candidato escreveu para uma responsabilidade ou conquista, usando só o que ele informou e o que a experiência já mostra: sugestão com número que ele não informou é recusada. Não persiste nada: o candidato revisa e decide.
+         */
+        post: operations["sugerir_texto_de_item_v1_curriculos_itens_sugestoes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/curriculos/encaixes-de-skill": {
         parameters: {
             query?: never;
@@ -4212,6 +4232,77 @@ export interface components {
             foco: components["schemas"]["FocoRefino"];
         };
         /**
+         * SugerirTextoDeItemRequest
+         * @description O texto que o candidato escreveu para uma responsabilidade ou conquista, para a IA melhorar.
+         */
+        SugerirTextoDeItemRequest: {
+            /**
+             * Descricao Vaga
+             * @description Texto completo da descrição da vaga.
+             */
+            descricao_vaga: string;
+            /**
+             * Cargo Alvo
+             * @description Título da vaga (cargo-alvo).
+             * @default
+             */
+            cargo_alvo?: string;
+            /**
+             * Idioma Alvo
+             * @description Idioma de destino do currículo.
+             * @default pt
+             */
+            idioma_alvo?: string;
+            /**
+             * Nome Completo
+             * @description Nome do candidato, removido do texto antes de ir à IA.
+             * @default
+             */
+            nome_completo?: string;
+            /**
+             * Email
+             * @description E-mail do candidato, removido do texto antes de ir à IA.
+             * @default
+             */
+            email?: string;
+            /**
+             * Linkedin
+             * @description LinkedIn do candidato, removido do texto antes de ir à IA.
+             * @default
+             */
+            linkedin?: string;
+            /**
+             * Destino
+             * @description Tipo do item que está sendo escrito.
+             * @enum {string}
+             */
+            destino: "RESPONSABILIDADE" | "CONQUISTA";
+            /**
+             * Texto
+             * @description Texto atual do candidato; no primeiro pedido, o requisito do ATS como rascunho.
+             */
+            texto: string;
+            /**
+             * Requisito
+             * @description Requisito do ATS a que o item se refere.
+             */
+            requisito: string;
+            /** @description Experiência em edição, para a IA conhecer o contexto e as skills. */
+            experiencia?: components["schemas"]["ExperienciaAdaptadaSchema"] | null;
+            /** @description Tentativa e sugestões anteriores; sem ele, vale a primeira tentativa. */
+            refino?: components["schemas"]["PedidoRefinoSchema"];
+        };
+        /** SugerirTextoDeItemResponse */
+        SugerirTextoDeItemResponse: {
+            /**
+             * Texto Sugerido
+             * @description Texto melhorado; nada foi salvo.
+             */
+            texto_sugerido: string;
+            /** @description Foco usado nesta sugestão, em rodízio pela tentativa. */
+            foco: components["schemas"]["FocoRefino"];
+        };
+        /**
          * TokenCapturaCriarRequest
          * @description Payload para gerar um novo token de captura para um perfil.
          * @example {
@@ -5371,6 +5462,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItensElucidadosResponse"];
+                };
+            };
+            /** @description Vaga, achado, experiência ou respostas inválidos. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description IA indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
+    sugerir_texto_de_item_v1_curriculos_itens_sugestoes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SugerirTextoDeItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SugerirTextoDeItemResponse"];
                 };
             };
             /** @description Vaga, achado, experiência ou respostas inválidos. */

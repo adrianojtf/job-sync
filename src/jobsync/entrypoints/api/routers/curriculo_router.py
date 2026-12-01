@@ -19,9 +19,11 @@ from jobsync.curriculo.service_layer.gerar_pdf_curriculo_revisado import (
     GerarPdfCurriculoRevisadoInputDto,
     GerarPdfCurriculoRevisadoOutputDto,
 )
+from jobsync.curriculo.domain.achado_ats import DestinoDoConteudo
 from jobsync.curriculo.domain.lacuna_da_vaga import LacunaDaVaga
 from jobsync.curriculo.service_layer.gerar_perguntas_de_elucidacao import GerarPerguntasDeElucidacaoInputDto
 from jobsync.curriculo.service_layer.redigir_elucidacao import RedigirElucidacaoInputDto
+from jobsync.curriculo.service_layer.sugerir_texto_de_item import SugerirTextoDeItemInputDto
 from jobsync.curriculo.service_layer.identificar_lacunas_da_vaga import (
     IdentificarLacunasDaVagaInputDto,
 )
@@ -57,6 +59,7 @@ from jobsync.entrypoints.api.dependencies import (
     ServiceSugerirAjusteExperienciaAdaptadaDep,
     ServiceSugerirAjusteExperienciaDep,
     ServiceSugerirAjusteSecaoCurriculoDep,
+    ServiceSugerirTextoDeItemDep,
 )
 from jobsync.entrypoints.api.schemas.curriculo import (
     AdaptarCurriculoRequest,
@@ -86,6 +89,8 @@ from jobsync.entrypoints.api.schemas.elucidacao import (
     ItensElucidadosResponse,
     PerguntasDeElucidacaoResponse,
     RedigirElucidacaoRequest,
+    SugerirTextoDeItemRequest,
+    SugerirTextoDeItemResponse,
 )
 from jobsync.entrypoints.api.schemas.encaixe_de_skill import EncaixeDeSkillRequest, PropostasDeEncaixeResponse
 from jobsync.entrypoints.api.schemas.erro import ProblemaResponse
@@ -487,6 +492,38 @@ def redigir_elucidacao(body: RedigirElucidacaoRequest, service: ServiceRedigirEl
     except ValueError as erro:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro))
     return ItensElucidadosResponse.from_dto(itens)
+
+
+@router.post(
+    "/curriculos/itens/sugestoes",
+    response_model=SugerirTextoDeItemResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Sugerir o texto de uma responsabilidade ou conquista",
+    description=(
+        "Melhora, via IA, o texto que o candidato escreveu para uma responsabilidade ou conquista, "
+        "usando só o que ele informou e o que a experiência já mostra: sugestão com número que ele não "
+        "informou é recusada. Não persiste nada: o candidato revisa e decide."
+    ),
+    responses=_RESPOSTAS_ELUCIDACAO,
+)
+def sugerir_texto_de_item(
+    body: SugerirTextoDeItemRequest, service: ServiceSugerirTextoDeItemDep
+) -> SugerirTextoDeItemResponse:
+    """Devolve o texto melhorado e o foco usado, para o candidato conferir antes de aplicar."""
+    try:
+        sugerida = service.executar(
+            SugerirTextoDeItemInputDto(
+                destino=DestinoDoConteudo[body.destino],
+                texto=body.texto,
+                requisito=body.requisito,
+                experiencia=body.experiencia.to_domain() if body.experiencia is not None else None,
+                contexto=body.contexto_da_vaga(),
+                refino=body.refino.to_domain(),
+            )
+        )
+    except ValueError as erro:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro))
+    return SugerirTextoDeItemResponse(texto_sugerido=sugerida.valor, foco=sugerida.foco)
 
 
 @router.post(

@@ -33,6 +33,7 @@ from jobsync.curriculo.adapters.gerador_de_perguntas_de_elucidacao_openai_client
 )
 from jobsync.curriculo.adapters.encaixador_de_skill_openai_client import EncaixadorDeSkillOpenAIClient
 from jobsync.curriculo.adapters.redator_conquista_openai_client import RedatorConquistaOpenAIClient
+from jobsync.curriculo.adapters.melhorador_de_item_openai_client import MelhoradorDeItemOpenAIClient
 from jobsync.curriculo.adapters.redator_de_elucidacao_openai_client import RedatorDeElucidacaoOpenAIClient
 from jobsync.curriculo.adapters.identificador_equivalencias_openai_client import (
     IdentificadorEquivalenciasOpenAIClient,
@@ -51,6 +52,7 @@ from jobsync.curriculo.service_layer.gerar_perguntas_de_elucidacao import GerarP
 from jobsync.curriculo.service_layer.propor_encaixe_de_skill import ProporEncaixeDeSkill
 from jobsync.curriculo.service_layer.redigir_conquista_de_lacuna import RedigirConquistaDeLacuna
 from jobsync.curriculo.service_layer.redigir_elucidacao import RedigirElucidacao
+from jobsync.curriculo.service_layer.sugerir_texto_de_item import SugerirTextoDeItem
 from jobsync.curriculo.service_layer.gerar_pdf_curriculo_revisado import (
     GerarPdfCurriculoRevisado,
 )
@@ -345,6 +347,14 @@ def obter_service_redigir_elucidacao() -> RedigirElucidacao:
 
 
 ServiceRedigirElucidacaoDep = Annotated[RedigirElucidacao, Depends(obter_service_redigir_elucidacao)]
+
+
+def obter_service_sugerir_texto_de_item() -> SugerirTextoDeItem:
+    """Monta o caso de uso que melhora o texto de uma responsabilidade ou conquista do candidato."""
+    return SugerirTextoDeItem(melhorador=MelhoradorDeItemOpenAIClient())
+
+
+ServiceSugerirTextoDeItemDep = Annotated[SugerirTextoDeItem, Depends(obter_service_sugerir_texto_de_item)]
 
 
 def obter_service_propor_encaixe_de_skill() -> ProporEncaixeDeSkill:

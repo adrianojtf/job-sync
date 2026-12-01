@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revisão do currículo adaptado — layout compacto (protótipo)</title>
+<style>
+:root{--bg:#f7f8fa;--surface:#fff;--subtle:#f3f4f7;--ink:#182230;--ink-soft:#344054;--muted:#667085;--line:#e8ebef;--line-strong:#d5dae1;--accent:#635bdb;--accent-hover:#5149c5;--accent-soft:#f0efff;--accent-ring:#635bdb2e;--green:#127a52;--green-soft:#eaf7f0;--amber:#8a5a0f;--amber-soft:#fff5e4;--amber-line:#f1d9a6;--red:#b42318;--red-soft:#fef3f2;--shadow:0 1px 2px rgba(16,24,40,.05);--shadow-lift:0 12px 28px rgba(16,24,40,.18)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
+.page{max-width:1240px;margin:0 auto;padding:20px 24px 96px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.crumb{grid-column:1/-1;color:var(--muted);font-size:13px} .crumb b{color:var(--ink)}
+.cabeca{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 16px}
+h1{margin:2px 0 4px;font-size:22px;letter-spacing:-.01em}
+.meta-vaga{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--muted);font-size:13px}
+.pilula{display:inline-flex;align-items:center;gap:5px;padding:1px 9px;border-radius:999px;background:var(--subtle);color:#475467;font-size:12px;white-space:nowrap}
+.pilula.acento{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.pilula.ok{background:var(--green-soft);color:var(--green);font-weight:600}
+.pilula.alerta{background:var(--amber-soft);color:var(--amber);font-weight:600}
+
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+.painel{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.painel-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:11px 16px;border-bottom:1px solid var(--line)}
+.painel-topo h2{margin:0;font-size:15px}
+.painel-topo p{margin:0;color:var(--muted);font-size:12.5px}
+.painel-corpo{padding:14px 16px}
+.ferramentas{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+
+.btn{border:1px solid var(--line-strong);background:var(--surface);border-radius:8px;padding:5px 11px;font-weight:600;font-size:13px;line-height:1.4;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--subtle)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-hover)}
+.btn.texto{border-color:transparent;background:transparent;color:var(--accent)}
+.btn.texto:hover{background:var(--accent-soft)}
+.btn.pequeno{padding:3px 9px;font-size:12.5px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.icone{display:inline-grid;place-items:center;width:28px;height:28px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);font-size:15px;line-height:1}
+.icone:hover{background:var(--subtle);color:var(--ink)}
+.faisca::before{content:"✦";font-size:12px}
+
+/* Campos */
+label.campo{display:grid;gap:3px;font-size:12px;font-weight:700;color:var(--ink-soft)}
+.in{width:100%;border:1px solid var(--line-strong);border-radius:8px;padding:6px 9px;background:#fff;font-weight:400;color:var(--ink);outline:none}
+.in:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
+textarea.in{resize:vertical;min-height:62px;line-height:1.45}
+.dica{margin:0;color:var(--muted);font-size:12px;font-weight:400}
+.grade-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+
+/* Avisos recolhidos */
+details.atencao{background:var(--amber-soft);border:1px solid var(--amber-line);border-radius:12px;color:#6b4408}
+details.atencao>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:9px 14px;cursor:pointer;font-weight:600;font-size:13px}
+details.atencao>summary::-webkit-details-marker{display:none}
+details.atencao>summary .chev{margin-left:auto;transition:transform .15s}
+details.atencao[open]>summary .chev{transform:rotate(180deg)}
+details.atencao .conteudo{padding:0 14px 12px;display:grid;gap:8px;font-size:13px}
+details.atencao ul{margin:0;padding-left:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:1px 9px;border-radius:999px;background:#fff;border:1px solid var(--line-strong);color:#475467;font-size:12px}
+.chip.tag button{border:0;background:transparent;color:var(--muted);width:18px;height:18px;border-radius:50%;line-height:1;padding:0}
+.chip.tag button:hover{background:var(--red-soft);color:var(--red)}
+.chip.lacuna{background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber)}
+
+/* Resumo */
+.resumo-rodape{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-top:6px}
+.contagem{font-size:12px;color:var(--muted)} .contagem.excede{color:var(--red);font-weight:600}
+.sugestao{margin-top:10px;border:1px solid #e0defb;background:var(--accent-soft);border-radius:12px;padding:10px 12px}
+.sugestao h4{margin:0 0 6px;font-size:12.5px;color:var(--accent-hover);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sugestao h4 small{font-weight:400;color:var(--muted)}
+.versoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.versao{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;white-space:pre-wrap}
+.versao b{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
+.versao.depois{border-color:#c9c5f5}
+.decisao{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+.carregando{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;padding:6px 2px}
+.giro{width:14px;height:14px;border:2px solid var(--line-strong);border-top-color:var(--accent);border-radius:50%;animation:gira .7s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+
+/* Experiências: cartões recolhíveis */
+.lista{list-style:none;margin:0;padding:10px;display:grid;gap:6px}
+.cartao{background:var(--surface);border:1px solid var(--line);border-radius:10px;transition:border-color .15s,box-shadow .15s}
+.cartao:hover{border-color:var(--line-strong)}
+.cartao.aberto{border-color:#cfcbf7;box-shadow:0 0 0 3px var(--accent-soft)}
+.linha{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:7px 8px 7px 4px;min-height:50px}
+.alca{display:grid;place-items:center;width:24px;height:32px;border:0;border-radius:6px;background:transparent;color:#a3acb9;cursor:grab;font-size:15px;letter-spacing:-2px}
+.alca:hover{background:var(--subtle);color:var(--ink)}
+.avatar{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:12px}
+.titulo{min-width:0;text-align:left;border:0;background:transparent;padding:0}
+.titulo strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.titulo small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+.contagens{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.acoes{display:flex;align-items:center;gap:2px}
+.chevron{transition:transform .15s}
+.cartao.aberto .chevron{transform:rotate(180deg)}
+.corpo{display:none;border-top:1px solid var(--line);padding:12px 14px 14px;gap:12px}
+.cartao.aberto .corpo{display:grid}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bloco{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fcfcfd;display:grid;gap:5px;align-content:start}
+.bloco h4{margin:0;font-size:12.5px}
+.rodape-corpo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.novo-tag{border:1px dashed var(--line-strong);border-radius:999px;padding:1px 9px;font-size:12px;width:118px;outline:none;background:#fff}
+.novo-tag:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
+
+/* Competências */
+.categorias{padding:6px 16px 12px;display:grid}
+.categoria{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:start;padding:9px 0;border-bottom:1px solid var(--line)}
+.categoria:last-child{border-bottom:0}
+.categoria .nome{font-weight:700;font-size:13px;padding-top:2px}
+
+/* Outras seções */
+.secao-linha{border-bottom:1px solid var(--line)}
+.secao-linha:last-child{border-bottom:0}
+.secao-linha>button.cabeca-linha{width:100%;display:flex;align-items:center;gap:10px;padding:10px 16px;border:0;background:transparent;text-align:left}
+.secao-linha>button.cabeca-linha:hover{background:var(--subtle)}
+.secao-linha .resumo{color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.secao-linha .corpo-linha{padding:0 16px 12px}
+
+/* ATS */
+aside{position:sticky;top:12px;display:grid;gap:12px;min-width:0}
+.ats{padding:14px 16px}
+.ats-nota{display:flex;align-items:center;gap:14px}
+.anel{--p:69;width:68px;height:68px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex:none}
+.anel span{width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:21px;font-weight:700}
+.ats-nota .leg{display:grid;gap:3px}
+.ats-nota .leg small{color:var(--muted);font-size:12px;line-height:1.3}
+.aviso-defasada{margin:10px 0 0;padding:7px 10px;border-radius:8px;background:var(--amber-soft);color:var(--amber);font-size:12.5px}
+.ats h3,.notas h3{margin:14px 0 6px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.achados{list-style:none;margin:0;padding:0;display:grid}
+.achado{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.achado:first-child{border-top:0}
+.achado strong{display:block;font-size:13px}
+.achado small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+.achado.feito strong{text-decoration:line-through;color:var(--muted)}
+.achado .mais{width:28px;height:28px;border-radius:8px;border:1px solid var(--line-strong);background:#fff;color:var(--accent);font-size:17px;line-height:1;font-weight:600}
+.achado .mais:hover{background:var(--accent-soft);border-color:var(--accent)}
+.achado.feito .mais{display:none}
+.tipo{display:inline-block;padding:0 6px;border-radius:5px;font-size:11px;font-weight:700;margin-right:4px}
+.tipo.lacuna{background:var(--amber-soft);color:var(--amber)} .tipo.ajuste{background:var(--green-soft);color:var(--green)}
+
+.notas{padding:12px 14px}
+.notas>summary{cursor:pointer;list-style:none}.notas>summary::-webkit-details-marker{display:none}
+.notas .selo{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-size:11px;font-weight:700}
+.notas ul{margin:6px 0 0;padding-left:18px;display:grid;gap:5px;font-size:12.5px}
+
+/* Barra de ações fixa */
+.barra{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none;padding:0 16px 14px;z-index:20}
+.barra-in{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;background:#182230;color:#fff;border-radius:12px;padding:8px 10px 8px 16px;box-shadow:var(--shadow-lift);max-width:100%}
+.barra-in .estado{font-size:13px;color:#d0d5dd;display:flex;align-items:center;gap:8px}
+.barra-in .ponto{width:8px;height:8px;border-radius:50%;background:#98a2b3}
+.barra-in.sujo .ponto{background:#f5a623}
+.barra-in .btn{border-color:#475467;background:transparent;color:#fff}
+.barra-in .btn:hover{background:#344054}
+.barra-in .btn.primary{background:var(--accent);border-color:var(--accent)}
+
+/* Modal */
+.fundo{position:fixed;inset:0;background:#17203366;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;border-radius:16px;padding:20px 22px;box-shadow:0 20px 70px #10182835}
+.modal-topo{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.modal h2{margin:0;font-size:17px}
+.modal .sub{margin:4px 0 12px;color:var(--muted);font-size:13px}
+.legenda{font-size:12px;font-weight:700;color:var(--ink-soft);margin:0 0 6px}
+.exps{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:5px}
+.exp{display:flex;align-items:center;gap:10px;padding:7px 11px;border:1px solid var(--line-strong);border-radius:8px;cursor:pointer;font-size:13px}
+.exp:hover{border-color:var(--accent)}
+.exp:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.exp input,.confirma input{accent-color:var(--accent);width:16px;height:16px;margin:0;flex:none}
+.confirma{display:flex;gap:10px;align-items:flex-start;padding:8px 11px;margin-bottom:10px;border-radius:8px;background:var(--amber-soft);color:var(--amber);font-size:13px;cursor:pointer}
+.modal-rodape{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#fff;border:1px solid var(--line-strong);border-radius:10px;padding:8px 14px;box-shadow:var(--shadow-lift);z-index:40;font-size:13px}
+
+@media(max-width:1000px){.page{grid-template-columns:minmax(0,1fr)}.crumb,.cabeca{order:-2}aside{position:static;order:-1}}
+@media(max-width:640px){
+  .page{padding:14px 12px 110px}
+  .linha{grid-template-columns:auto minmax(0,1fr) auto}
+  .linha .avatar,.linha .contagens{display:none}
+  .duas,.versoes,.grade-3{grid-template-columns:1fr}
+  .categoria{grid-template-columns:1fr;gap:4px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="crumb">job-sync / Ajustar para uma vaga / <b>Revisão</b></div>
+
+  <div class="cabeca">
+    <div>
+      <h1>Revise o currículo adaptado</h1>
+      <div class="meta-vaga">
+        <span class="pilula acento">Forward Deployed Engineer</span>
+        <span class="pilula">Idioma: português</span>
+        <span>O PDF só é gerado quando você confirmar.</span>
+      </div>
+    </div>
+    <div class="ferramentas">
+      <button class="btn texto" id="expandir">Expandir experiências</button>
+      <button class="btn texto" id="recolher">Recolher</button>
+    </div>
+  </div>
+
+  <main>
+    <details class="atencao" id="atencao">
+      <summary>
+        <span aria-hidden="true">⚠</span>
+        <span>3 pontos para conferir antes de gerar o PDF</span>
+        <span class="chev" aria-hidden="true">▾</span>
+      </summary>
+      <div class="conteudo">
+        <div><b>Números e métricas.</b> A IA pode ter estimado métricas e volumes nas experiências e citado atividades comuns ao seu cargo. Confirme que consegue defender cada um em entrevista.</div>
+        <div><b>Ajustes de tecnologia.</b>
+          <ul>
+            <li>FastAPI → Quarkus em Forward Deployed Engineer</li>
+            <li>NestJS → Quarkus em Forward Deployed Engineer</li>
+            <li>React → React.js em Forward Deployed Engineer</li>
+          </ul>
+        </div>
+        <div><b>A vaga pede e o currículo não tem:</b>
+          <div class="chips" style="margin-top:4px"><span class="chip lacuna">Kubernetes</span><span class="chip lacuna">Terraform</span></div>
+        </div>
+      </div>
+    </details>
+
+    <!-- Dados pessoais e resumo -->
+    <section class="painel" aria-labelledby="t-resumo">
+      <div class="painel-topo">
+        <div>
+          <h2 id="t-resumo">Resumo profissional</h2>
+          <p id="resumo-dados">Adriano João Teixeira Filho · adriano@exemplo.com</p>
+        </div>
+        <div class="ferramentas"><button class="btn pequeno" id="editar-dados" aria-expanded="false">Editar dados pessoais</button></div>
+      </div>
+      <div class="painel-corpo">
+        <div class="grade-3" id="dados" hidden style="margin-bottom:12px">
+          <label class="campo">Nome completo<input class="in" id="nome" value="Adriano João Teixeira Filho"></label>
+          <label class="campo">E-mail<input class="in" id="email" type="email" value="adriano@exemplo.com"></label>
+          <label class="campo">LinkedIn<input class="in" id="linkedin" value="linkedin.com/in/adriano-joao-teixeira-filho"></label>
+        </div>
+        <label class="campo" for="resumo">Resumo
+          <textarea class="in" id="resumo" rows="5">Engenheiro de software com atuação em aplicações de LLM e integrações para clientes, do desenho à entrega em produção.
+
+Trabalho com APIs e serviços de backend em Java e Python, com foco em confiabilidade e em apoiar o time com revisões de código e documentação.</textarea>
+        </label>
+        <div class="resumo-rodape">
+          <span class="contagem" id="contagem" aria-live="polite"></span>
+          <button class="btn texto pequeno faisca" id="sugerir-resumo" aria-label="Sugestões de IA para resumo">&nbsp;Sugestões de IA</button>
+        </div>
+        <div id="area-resumo" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Experiências -->
+    <section class="painel" aria-labelledby="t-exp">
+      <div class="painel-topo">
+        <div><h2 id="t-exp">Experiências profissionais</h2><p>Da mais recente para a mais antiga. Abra um cartão para editar.</p></div>
+      </div>
+      <ul class="lista" id="lista-exp"></ul>
+    </section>
+
+    <!-- Competências -->
+    <section class="painel" aria-labelledby="t-comp">
+      <div class="painel-topo">
+        <div><h2 id="t-comp">Competências</h2><p>Agrupadas por categoria. Arraste para reordenar.</p></div>
+        <div class="ferramentas"><button class="btn texto pequeno faisca" aria-label="Sugestões de IA para tecnologias">&nbsp;Sugestões de IA</button></div>
+      </div>
+      <div class="categorias" id="categorias"></div>
+    </section>
+
+    <!-- Outras seções -->
+    <section class="painel" aria-labelledby="t-outras">
+      <div class="painel-topo"><div><h2 id="t-outras">Formação, certificações e idiomas</h2></div></div>
+      <div id="outras"></div>
+    </section>
+  </main>
+
+  <aside aria-label="Aderência ao ATS">
+    <section class="painel ats">
+      <div class="ats-nota">
+        <div class="anel" id="anel" role="img" aria-label="Nota do ATS: 69 de 100"><span id="nota">69</span></div>
+        <div class="leg">
+          <strong>Aderência ao ATS</strong>
+          <small id="legenda-nota">Calculada na última avaliação.</small>
+          <button class="btn pequeno" id="reavaliar" style="width:max-content;margin-top:2px">Reavaliar</button>
+        </div>
+      </div>
+      <p class="aviso-defasada" id="defasada" hidden>Você alterou o currículo depois desta avaliação. Reavalie para atualizar a nota.</p>
+      <h3>O que o ATS apontou</h3>
+      <ul class="achados" id="achados"></ul>
+    </section>
+
+    <details class="painel notas" id="notas" open>
+      <summary><span class="selo">PROTÓTIPO</span> <b style="font-size:13px">Notas</b></summary>
+      <h3 style="margin-top:8px">O que mudou na tela</h3>
+      <ul>
+        <li>Uma coluna longa virou <b>duas</b>: edição à esquerda, ATS fixo à direita (a nota e os pontos ficam sempre à vista).</li>
+        <li>Experiências em <b>cartões recolhíveis</b>, como no Meu perfil, com contagem de blocos e pontos do ATS.</li>
+        <li>Quatro avisos viraram <b>um</b>, recolhido.</li>
+        <li>Competências em <b>linhas por categoria</b>; formação, certificações e idiomas em <b>linhas recolhíveis</b>.</li>
+        <li>Barra de ações <b>fixa</b> embaixo, sempre acessível.</li>
+        <li>Dados de exemplo: nomes, datas e textos são ilustrativos.</li>
+      </ul>
+      <h3>Como testar</h3>
+      <ul>
+        <li>Abra e feche os cartões de experiência.</li>
+        <li>Clique em <b>Sugestões de IA</b> no resumo (antes e depois).</li>
+        <li>Clique no <b>+</b> de um ponto do ATS para abrir a adição rápida.</li>
+      </ul>
+    </details>
+  </aside>
+</div>
+
+<div class="barra" role="region" aria-label="Ações do currículo">
+  <div class="barra-in" id="barra">
+    <span class="estado"><span class="ponto"></span><span id="estado-texto">Sem alterações</span></span>
+    <button class="btn">Voltar para a vaga</button>
+    <button class="btn primary" id="confirmar">Confirmar e gerar PDF</button>
+  </div>
+</div>
+
+<div id="modal-raiz"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+const escapar = (t) => String(t).replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const iniciais = (cargo) => cargo.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
+
+const estado = {
+  sujo: false,
+  defasada: false,
+  nota: 69,
+  abertos: new Set([2]),
+  experiencias: [
+    { cargo: "Forward Deployed Engineer", empresa: "LLM Applications · Independent Projects", periodo: "2024 – atual",
+      contexto: "Projetos independentes de aplicações com LLM para clientes, do protótipo à produção.",
+      responsabilidades: ["Integrar modelos de linguagem a sistemas dos clientes", "Desenhar APIs e fluxos de avaliação de respostas"],
+      realizacoes: ["Entreguei 3 aplicações com LLM em produção"], skills: ["Python", "Quarkus", "OpenAI"] },
+    { cargo: "Software Engineer", empresa: "Starian", periodo: "2022 – 2024",
+      contexto: "Plataforma de serviços financeiros com times distribuídos.",
+      responsabilidades: ["Manter APIs de pagamento", "Revisar código do time"],
+      realizacoes: ["Reduzi em 40% o tempo de resposta das APIs principais"], skills: ["Java", "Spring", "PostgreSQL"] },
+    { cargo: "Software Engineer", empresa: "SIPPulse - High-Performance NGN SIP Solutions", periodo: "2020 – 2022",
+      contexto: "Soluções SIP de alta performance para operadoras de telecomunicações.",
+      responsabilidades: ["Desenvolver serviços de signaling em C++ e Java", "Manter a plataforma de alta disponibilidade", "Apoiar o suporte de segundo nível"],
+      realizacoes: ["Implementei o monitoramento que reduziu incidentes em produção", "Documentei os fluxos de chamada para o time"],
+      skills: ["Java", "C++", "SIP", "Linux", "Docker"] },
+    { cargo: "Junior Software Developer", empresa: "SIPPulse - High-Performance NGN SIP Solutions", periodo: "2019 – 2020",
+      contexto: "", responsabilidades: ["Corrigir defeitos e escrever testes"], realizacoes: [], skills: ["Java"] },
+    { cargo: "Technical Support Specialist", empresa: "SIPPulse - High-Performance NGN SIP Solutions", periodo: "2018 – 2019",
+      contexto: "", responsabilidades: ["Atender incidentes de clientes"], realizacoes: [], skills: ["Linux"] },
+    { cargo: "Technical Support Specialist", empresa: "Dígitro Tecnologia", periodo: "2016 – 2018",
+      contexto: "", responsabilidades: ["Suporte técnico a soluções de telefonia"], realizacoes: [], skills: [] },
+  ],
+  categorias: [
+    { nome: "Linguagens", tags: ["Java", "Python", "C++", "TypeScript"] },
+    { nome: "Backend e APIs", tags: ["Quarkus", "Spring", "FastAPI", "REST"] },
+    { nome: "IA no desenvolvimento", tags: ["OpenAI", "RAG", "Prompt engineering"] },
+    { nome: "Bancos de dados", tags: ["PostgreSQL", "Redis"] },
+    { nome: "Ferramentas", tags: ["Docker", "Git", "Linux"] },
+  ],
+  outras: [
+    { titulo: "Formação", texto: "Tecnologia em Análise e Desenvolvimento de Sistemas — Estácio", aberto: false },
+    { titulo: "Certificações", texto: "AWS Certified Cloud Practitioner", aberto: false },
+    { titulo: "Idiomas", texto: "Português (nativo) · Inglês (avançado)", aberto: false },
+  ],
+  achados: [
+    { id: 1, requisito: "sistemas distribuídos", lacuna: true, destino: "Responsabilidade", exp: null, feito: false },
+    { id: 2, requisito: "arquitetura de sistemas", lacuna: false, destino: "Responsabilidade", exp: 2, feito: false },
+    { id: 3, requisito: "code reviews", lacuna: false, destino: "Responsabilidade", exp: 1, feito: false },
+    { id: 4, requisito: "documentação técnica", lacuna: true, destino: "Responsabilidade", exp: null, feito: false },
+  ],
+};
+
+const $ = (s, r = document) => r.querySelector(s);
+const marcarAlterado = () => { estado.sujo = true; renderBarra(); };
+const marcarDefasada = () => { estado.defasada = true; $("#defasada").hidden = false; $("#legenda-nota").textContent = "Desatualizada: o currículo mudou."; };
+
+function renderBarra() {
+  $("#barra").classList.toggle("sujo", estado.sujo);
+  $("#estado-texto").textContent = estado.sujo ? "Alterações não confirmadas" : "Sem alterações";
+}
+
+function toast(texto) {
+  const t = $("#toast"); t.textContent = texto; t.hidden = false;
+  clearTimeout(toast.id); toast.id = setTimeout(() => (t.hidden = true), 2600);
+}
+
+/* ---------- Resumo ---------- */
+function contarResumo() {
+  const texto = $("#resumo").value.trim();
+  const paragrafos = texto ? texto.split(/\n\s*\n/).filter((p) => p.trim()).length : 0;
+  const palavras = texto ? texto.split(/\s+/).length : 0;
+  const el = $("#contagem");
+  el.textContent = `${paragrafos} de 3 parágrafos · ${palavras} palavras`;
+  el.classList.toggle("excede", paragrafos > 3);
+}
+$("#resumo").addEventListener("input", () => { contarResumo(); marcarAlterado(); });
+contarResumo();
+
+$("#editar-dados").addEventListener("click", (e) => {
+  const aberto = $("#dados").hidden;
+  $("#dados").hidden = !aberto;
+  e.currentTarget.setAttribute("aria-expanded", String(aberto));
+  e.currentTarget.textContent = aberto ? "Concluir" : "Editar dados pessoais";
+  $("#resumo-dados").textContent = `${$("#nome").value} · ${$("#email").value}`;
+});
+["#nome", "#email", "#linkedin"].forEach((s) => $(s).addEventListener("input", marcarAlterado));
+
+const sugestoesResumo = [
+  "Engenheiro de software com atuação em aplicações de LLM e integrações para clientes, do desenho à entrega em produção.\n\nProjeto e mantenho serviços distribuídos de alta disponibilidade em Java, C++ e Python, com decisões de arquitetura documentadas.\n\nRevisão de código e documentação técnica fazem parte da minha rotina de entrega.",
+  "Engenheiro de software que leva aplicações de LLM do protótipo à produção, junto aos clientes.\n\nTenho base em sistemas distribuídos de telecomunicações e em APIs de pagamento em Java e Python.",
+];
+let tentativaResumo = 0;
+$("#sugerir-resumo").addEventListener("click", () => {
+  const area = $("#area-resumo");
+  const antes = $("#resumo").value;
+  area.innerHTML = `<div class="carregando"><span class="giro"></span>Gerando sugestão…</div>`;
+  $("#sugerir-resumo").disabled = true;
+  setTimeout(() => {
+    const depois = sugestoesResumo[tentativaResumo++ % sugestoesResumo.length];
+    $("#sugerir-resumo").disabled = false;
+    area.innerHTML = `
+      <section class="sugestao" aria-label="Sugestão da IA para resumo">
+        <h4>Sugestão da IA <small>Foco: aderência à vaga · parte do texto atual e das suas alterações em experiências e competências</small></h4>
+        <div class="versoes">
+          <div class="versao" role="group" aria-label="Antes"><b>Antes</b>${escapar(antes)}</div>
+          <div class="versao depois" role="group" aria-label="Depois"><b>Depois</b>${escapar(depois)}</div>
+        </div>
+        <div class="decisao">
+          <button class="btn pequeno" data-acao="descartar">Descartar</button>
+          <button class="btn pequeno primary" data-acao="aplicar">Aplicar</button>
+        </div>
+      </section>`;
+    area.querySelector('[data-acao="descartar"]').onclick = () => (area.innerHTML = "");
+    area.querySelector('[data-acao="aplicar"]').onclick = () => {
+      $("#resumo").value = depois; contarResumo(); marcarAlterado(); area.innerHTML = ""; $("#resumo").focus();
+    };
+  }, 900);
+});
+
+/* ---------- Experiências ---------- */
+function pontosDoAts(indice) {
+  return estado.achados.filter((a) => a.exp === indice && !a.feito).length;
+}
+function renderExperiencias() {
+  const lista = $("#lista-exp");
+  lista.innerHTML = estado.experiencias.map((e, i) => {
+    const aberto = estado.abertos.has(i);
+    const pontos = pontosDoAts(i);
+    return `
+    <li class="cartao ${aberto ? "aberto" : ""}" data-i="${i}">
+      <div class="linha">
+        <button class="alca" aria-label="Reordenar experiência ${i + 1}" tabindex="-1">⋮⋮</button>
+        <span class="avatar" aria-hidden="true">${escapar(iniciais(e.cargo))}</span>
+        <button class="titulo" data-alternar="${i}" aria-expanded="${aberto}" aria-label="${aberto ? "Recolher" : "Editar"} experiência ${i + 1}: ${escapar(e.cargo)}">
+          <strong>${escapar(e.cargo)}</strong>
+          <small>${escapar(e.empresa)} · ${escapar(e.periodo)}</small>
+        </button>
+        <span class="contagens">
+          ${pontos ? `<span class="pilula alerta">${pontos} ponto${pontos > 1 ? "s" : ""} do ATS</span>` : ""}
+          <span class="pilula">${e.responsabilidades.length} resp.</span>
+          <span class="pilula">${e.realizacoes.length} realiz.</span>
+          <span class="pilula">${e.skills.length} ${e.skills.length === 1 ? "skill" : "skills"}</span>
+        </span>
+        <span class="acoes"><button class="icone chevron" data-alternar="${i}" aria-hidden="true" tabindex="-1">▾</button></span>
+      </div>
+      <div class="corpo">
+        <label class="campo">Contexto<textarea class="in" rows="2" data-campo="contexto" data-i="${i}">${escapar(e.contexto)}</textarea>
+          <span class="dica">Empresa, área e seu papel, em poucas frases.</span></label>
+        <div class="duas">
+          <div class="bloco"><h4>Principais responsabilidades</h4>
+            <textarea class="in" rows="4" data-campo="responsabilidades" data-i="${i}" aria-label="Principais responsabilidades">${escapar(e.responsabilidades.join("\n"))}</textarea>
+            <span class="dica">Uma por linha.</span></div>
+          <div class="bloco"><h4>Principais realizações</h4>
+            <textarea class="in" rows="4" data-campo="realizacoes" data-i="${i}" aria-label="Principais realizações">${escapar(e.realizacoes.join("\n"))}</textarea>
+            <span class="dica">Uma por linha, com o resultado quando houver.</span></div>
+        </div>
+        <div class="bloco"><h4>Skills</h4>
+          <div class="chips">
+            ${e.skills.map((s, k) => `<span class="chip tag">${escapar(s)}<button aria-label="Remover skill ${escapar(s)}" data-remover-skill="${i}:${k}">×</button></span>`).join("")}
+            <input class="novo-tag" placeholder="+ Nova skill" aria-label="Nova skill" data-nova-skill="${i}">
+          </div>
+        </div>
+        <div class="rodape-corpo">
+          <button class="btn texto pequeno faisca" aria-label="Sugestões de IA para experiência ${i + 1}">&nbsp;Sugestões de IA</button>
+          <button class="btn pequeno" aria-label="Avaliar experiência ${i + 1}">Avaliar</button>
+        </div>
+      </div>
+    </li>`;
+  }).join("");
+}
+$("#lista-exp").addEventListener("click", (ev) => {
+  const alternar = ev.target.closest("[data-alternar]");
+  if (alternar) {
+    const i = Number(alternar.dataset.alternar);
+    estado.abertos.has(i) ? estado.abertos.delete(i) : estado.abertos.add(i);
+    renderExperiencias(); return;
+  }
+  const remover = ev.target.closest("[data-remover-skill]");
+  if (remover) {
+    const [i, k] = remover.dataset.removerSkill.split(":").map(Number);
+    estado.experiencias[i].skills.splice(k, 1); marcarAlterado(); marcarDefasada(); renderExperiencias();
+  }
+});
+$("#lista-exp").addEventListener("keydown", (ev) => {
+  const campo = ev.target.closest("[data-nova-skill]");
+  if (campo && ev.key === "Enter" && campo.value.trim()) {
+    ev.preventDefault();
+    const i = Number(campo.dataset.novaSkill);
+    estado.experiencias[i].skills.push(campo.value.trim()); marcarAlterado(); marcarDefasada(); renderExperiencias();
+    document.querySelector(`[data-nova-skill="${i}"]`).focus();
+  }
+});
+$("#lista-exp").addEventListener("input", (ev) => {
+  const c = ev.target.closest("[data-campo]");
+  if (!c) return;
+  const e = estado.experiencias[Number(c.dataset.i)];
+  const linhas = c.value.split("\n").map((l) => l.trim()).filter(Boolean);
+  if (c.dataset.campo === "contexto") e.contexto = c.value;
+  else e[c.dataset.campo] = linhas;
+  marcarAlterado(); marcarDefasada();
+});
+$("#expandir").onclick = () => { estado.experiencias.forEach((_, i) => estado.abertos.add(i)); renderExperiencias(); };
+$("#recolher").onclick = () => { estado.abertos.clear(); renderExperiencias(); };
+
+/* ---------- Competências e outras seções ---------- */
+function renderCategorias() {
+  $("#categorias").innerHTML = estado.categorias.map((c, i) => `
+    <div class="categoria" role="group" aria-label="${escapar(c.nome)}">
+      <div class="nome">${escapar(c.nome)}</div>
+      <div class="chips">
+        ${c.tags.map((t, k) => `<span class="chip tag">${escapar(t)}<button aria-label="Remover ${escapar(t)}" data-rem-tag="${i}:${k}">×</button></span>`).join("")}
+        <input class="novo-tag" placeholder="+ Nova tag" aria-label="Nova tag" data-nova-tag="${i}">
+      </div>
+    </div>`).join("");
+}
+$("#categorias").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-rem-tag]");
+  if (!b) return;
+  const [i, k] = b.dataset.remTag.split(":").map(Number);
+  estado.categorias[i].tags.splice(k, 1); marcarAlterado(); marcarDefasada(); renderCategorias();
+});
+$("#categorias").addEventListener("keydown", (ev) => {
+  const c = ev.target.closest("[data-nova-tag]");
+  if (c && ev.key === "Enter" && c.value.trim()) {
+    ev.preventDefault();
+    const i = Number(c.dataset.novaTag);
+    estado.categorias[i].tags.push(c.value.trim()); marcarAlterado(); marcarDefasada(); renderCategorias();
+    document.querySelector(`[data-nova-tag="${i}"]`).focus();
+  }
+});
+function renderOutras() {
+  $("#outras").innerHTML = estado.outras.map((o, i) => `
+    <div class="secao-linha">
+      <button class="cabeca-linha" data-outra="${i}" aria-expanded="${o.aberto}">
+        <strong>${escapar(o.titulo)}</strong><span class="resumo">${escapar(o.texto.split("\n")[0])}</span><span aria-hidden="true">${o.aberto ? "▴" : "▾"}</span>
+      </button>
+      ${o.aberto ? `<div class="corpo-linha"><textarea class="in" rows="3" aria-label="${escapar(o.titulo)}" data-outra-texto="${i}">${escapar(o.texto)}</textarea></div>` : ""}
+    </div>`).join("");
+}
+$("#outras").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-outra]");
+  if (!b) return;
+  const o = estado.outras[Number(b.dataset.outra)]; o.aberto = !o.aberto; renderOutras();
+});
+$("#outras").addEventListener("input", (ev) => {
+  const t = ev.target.closest("[data-outra-texto]");
+  if (t) { estado.outras[Number(t.dataset.outraTexto)].texto = t.value; marcarAlterado(); }
+});
+
+/* ---------- ATS ---------- */
+function renderAts() {
+  $("#nota").textContent = estado.nota;
+  $("#anel").style.setProperty("--p", estado.nota);
+  $("#anel").setAttribute("aria-label", `Nota do ATS: ${estado.nota} de 100`);
+  $("#achados").innerHTML = estado.achados.map((a) => {
+    const exp = a.exp != null ? estado.experiencias[a.exp] : null;
+    return `<li class="achado ${a.feito ? "feito" : ""}" aria-label="${escapar(a.requisito)}">
+      <div><strong>${escapar(a.requisito)}</strong>
+        <small><span class="tipo ${a.lacuna ? "lacuna" : "ajuste"}">${a.lacuna ? "Lacuna real" : "Ajuste de redação"}</span>${escapar(a.destino)}${exp ? ` · ${escapar(exp.cargo)} - ${escapar(exp.empresa.split(" - ")[0])}` : ""}${a.feito ? " · adicionado" : ""}</small></div>
+      <button class="mais" aria-label="Adicionar ${escapar(a.requisito)} ao currículo" data-adicionar="${a.id}">+</button>
+    </li>`;
+  }).join("");
+}
+$("#achados").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-adicionar]");
+  if (b) abrirModal(estado.achados.find((a) => a.id === Number(b.dataset.adicionar)), b);
+});
+$("#reavaliar").addEventListener("click", () => {
+  const botao = $("#reavaliar"); botao.disabled = true; botao.textContent = "Avaliando…";
+  setTimeout(() => {
+    const feitos = estado.achados.filter((a) => a.feito).length;
+    estado.nota = Math.min(98, 69 + feitos * 6); estado.defasada = false;
+    $("#defasada").hidden = true; $("#legenda-nota").textContent = "Avaliada agora.";
+    botao.disabled = false; botao.textContent = "Reavaliar"; renderAts();
+  }, 900);
+});
+
+/* ---------- Modal de adição rápida (com sugestão automática de IA) ---------- */
+function frase(requisito) { const t = requisito.trim(); const c = t[0].toUpperCase() + t.slice(1); return /[.!?]$/.test(c) ? c : c + "."; }
+const sugestaoPorRequisito = {
+  "sistemas distribuídos": ["Projetei e mantive serviços distribuídos de alta disponibilidade para operadoras de telecomunicações.", "Atuei em sistemas distribuídos de signaling, cuidando de disponibilidade e recuperação de falhas."],
+  "arquitetura de sistemas": ["Participei das decisões de arquitetura dos serviços, documentando as escolhas técnicas.", "Desenhei a arquitetura de serviços de backend e registrei as decisões técnicas."],
+  "code reviews": ["Revisei o código do time, apontando melhorias de qualidade e legibilidade.", "Conduzi revisões de código e apoiei colegas com feedback técnico."],
+  "documentação técnica": ["Escrevi a documentação técnica dos fluxos e serviços que mantive.", "Documentei APIs e fluxos de chamada para facilitar o trabalho do time."],
+};
+function abrirModal(achado, gatilho) {
+  const marcadas = new Set(!achado.lacuna && achado.exp != null ? [achado.exp] : []);
+  let texto = frase(achado.requisito), confirmou = false, tentativa = 0, sugestao = null, carregando = false;
+  const raiz = $("#modal-raiz");
+
+  function pedir() {
+    carregando = true; sugestao = null; desenhar();
+    const base = sugestaoPorRequisito[achado.requisito] || [frase(achado.requisito)];
+    const antes = texto;
+    setTimeout(() => { sugestao = { antes, depois: base[tentativa++ % base.length] }; carregando = false; desenhar(); }, 900);
+  }
+  function liberado() { return (!achado.lacuna || confirmou) && marcadas.size > 0 && texto.trim() !== ""; }
+  function desenhar() {
+    const foco = document.activeElement && document.activeElement.id;
+    raiz.innerHTML = `
+    <div class="fundo"><div class="modal" role="dialog" aria-modal="true" aria-label="Adicionar ${escapar(achado.requisito)} ao currículo">
+      <div class="modal-topo"><h2>Adicionar ${escapar(achado.requisito)} ao currículo</h2><button class="icone" id="x" aria-label="Fechar">×</button></div>
+      <p class="sub">Marque só as experiências em que você realmente fez isto e revise o texto.</p>
+      ${achado.lacuna ? `<div class="confirma"><input type="checkbox" id="confirmo" ${confirmou ? "checked" : ""}><label for="confirmo">O ATS não encontrou nada sobre ${escapar(achado.requisito)} no seu currículo. Confirmo que fiz isto nas experiências marcadas.</label></div>` : ""}
+      <p class="legenda" id="leg-exps">Experiências em que você fez ${escapar(achado.requisito)}</p>
+      <ul class="exps" aria-labelledby="leg-exps">
+        ${estado.experiencias.map((e, i) => `<li><label class="exp"><input type="checkbox" data-exp="${i}" ${marcadas.has(i) ? "checked" : ""}><span>${escapar(e.cargo)} - ${escapar(e.empresa)}</span></label></li>`).join("")}
+      </ul>
+      <label class="campo">Texto da responsabilidade
+        <textarea class="in" id="texto" rows="3">${escapar(texto)}</textarea>
+        <span class="dica">Entra como uma nova responsabilidade em cada experiência marcada. Descreva só o que você fez.</span></label>
+      <div class="resumo-rodape"><span></span><button class="btn texto pequeno faisca" id="pedir" ${carregando ? "disabled" : ""} aria-label="Sugestões de IA para responsabilidade">&nbsp;${carregando ? "Gerando sugestão…" : "Sugestões de IA"}</button></div>
+      <div aria-live="polite">
+        ${carregando ? `<div class="carregando"><span class="giro"></span>Gerando sugestão…</div>` : ""}
+        ${sugestao ? `<section class="sugestao" aria-label="Sugestão da IA para responsabilidade">
+          <h4>Sugestão da IA</h4>
+          <div class="versoes">
+            <div class="versao" role="group" aria-label="Antes"><b>Antes</b>${escapar(sugestao.antes)}</div>
+            <div class="versao depois" role="group" aria-label="Depois"><b>Depois</b>${escapar(sugestao.depois)}</div>
+          </div>
+          <div class="decisao"><button class="btn pequeno" id="descartar">Descartar</button><button class="btn pequeno primary" id="aplicar-sugestao">Aplicar sugestão</button></div>
+        </section>` : ""}
+      </div>
+      <p class="dica" style="margin-top:8px">${marcadas.size === 0 ? "Marque ao menos uma experiência." : `${marcadas.size} experiência(s) marcada(s).`}</p>
+      <div class="modal-rodape"><button class="btn" id="cancelar">Cancelar</button><button class="btn primary" id="aplicar" ${liberado() ? "" : "disabled"}>Aplicar</button></div>
+    </div></div>`;
+    $("#x").onclick = $("#cancelar").onclick = fechar;
+    $("#pedir").onclick = pedir;
+    const conf = $("#confirmo"); if (conf) conf.onchange = () => { confirmou = conf.checked; desenhar(); };
+    raiz.querySelectorAll("[data-exp]").forEach((c) => (c.onchange = () => { c.checked ? marcadas.add(Number(c.dataset.exp)) : marcadas.delete(Number(c.dataset.exp)); desenhar(); }));
+    $("#texto").oninput = (e) => { texto = e.target.value; $("#aplicar").disabled = !liberado(); };
+    const ap = $("#aplicar-sugestao"); if (ap) ap.onclick = () => { texto = sugestao.depois; sugestao = null; desenhar(); $("#texto").focus(); };
+    const de = $("#descartar"); if (de) de.onclick = () => { sugestao = null; desenhar(); };
+    $("#aplicar").onclick = () => {
+      marcadas.forEach((i) => estado.experiencias[i].responsabilidades.push(texto.trim()));
+      achado.feito = true; marcarAlterado(); marcarDefasada();
+      estado.abertos = new Set([...estado.abertos, ...marcadas]);
+      fechar(); renderExperiencias(); renderAts();
+      toast(`Responsabilidade adicionada em ${marcadas.size} experiência(s). Reavalie para atualizar a nota.`);
+    };
+    if (foco && document.getElementById(foco)) document.getElementById(foco).focus();
+  }
+  function fechar() { raiz.innerHTML = ""; document.removeEventListener("keydown", esc); gatilho && gatilho.focus(); }
+  const esc = (e) => { if (e.key === "Escape") fechar(); };
+  document.addEventListener("keydown", esc);
+  desenhar();
+  pedir(); // primeira sugestão sempre vem da IA, sozinha
+}
+
+$("#confirmar").onclick = () => toast("Protótipo: aqui o PDF seria gerado com o conteúdo revisado.");
+renderExperiencias(); renderCategorias(); renderOutras(); renderAts(); renderBarra();
+if (innerWidth < 1000) $("#notas").open = false;
+</script>
+</body>
+</html>

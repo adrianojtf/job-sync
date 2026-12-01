@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FocoRefino, PedidoRefino } from "../../api/tipos";
 import { Aviso } from "../ui/Aviso";
 import { Button } from "../ui/Button";
@@ -39,6 +39,8 @@ interface PropsComuns<S> {
   focarCampo?: () => void;
   /** Mostra o texto de antes (o enviado ao pedir) e o de depois, para o usuário conferir antes de aplicar. */
   comparar?: boolean;
+  /** Pede a primeira sugestão sozinha ao aparecer, a partir do texto atual; os pedidos seguintes são pelo botão. */
+  automatica?: boolean;
 }
 
 /**
@@ -64,6 +66,7 @@ export function SugestaoIA<S = string>({
   aplicar,
   focarCampo,
   comparar = false,
+  automatica = false,
   descrever = String,
 }: Props<S>) {
   const idDica = useId();
@@ -95,6 +98,15 @@ export function SugestaoIA<S = string>({
       },
     });
   };
+  // O efeito roda duas vezes no StrictMode; a referência garante um único pedido automático.
+  const pediuSozinha = useRef(false);
+  useEffect(() => {
+    if (!automatica || vazio || pediuSozinha.current) return;
+    pediuSozinha.current = true;
+    pedirSugestao();
+    // Só na primeira vez em que o bloco aparece: depois disso, quem pede é o botão.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const decidir = (aplicando: boolean) => {
     if (aplicando && sugestao !== null) aplicar(sugestao.valor);
     setSugestao(null);

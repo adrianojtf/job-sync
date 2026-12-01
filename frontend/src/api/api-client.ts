@@ -11,6 +11,8 @@ import type {
   ItemElucidadoAprovado,
   PerguntaDeElucidacao,
   RedigirElucidacaoEntrada,
+  SugerirTextoDeItemEntrada,
+  SugestaoTextoDeItem,
   AtualizarCurriculoAdaptadoEntrada,
   AvaliacaoDescricaoVaga,
   AvaliacaoExperiencia,
@@ -99,6 +101,8 @@ export interface ApiClient {
   gerarPerguntasDeElucidacao(dados: ElucidacaoEntrada): Promise<PerguntaDeElucidacao[]>;
   /** Itens do currículo redigidos a partir das respostas, para revisão; não salva nada (JOB-0049). */
   redigirElucidacao(dados: RedigirElucidacaoEntrada): Promise<ItemElucidado[]>;
+  /** Melhora o texto de uma responsabilidade ou conquista que o usuário está escrevendo. */
+  sugerirTextoDeItem(dados: SugerirTextoDeItemEntrada): Promise<SugestaoTextoDeItem>;
   /** Grava na experiência do perfil os itens aprovados, se o perfil permitir (JOB-0049). */
   aplicarElucidacaoNoPerfil(
     perfil: string,

@@ -1503,6 +1503,13 @@ describe("RevisaoCurriculoAdaptado — adição rápida de responsabilidade", ()
           return HttpResponse.json({ perfil_identificador: "ana" });
         },
       ),
+      http.post(`${API_TESTE}/v1/curriculos/itens/sugestoes`, async ({ request }) => {
+        await registrar("item", request);
+        return HttpResponse.json({
+          texto_sugerido: "Desenvolvi APIs REST para o time de pagamentos.",
+          foco: "aderencia_vaga",
+        });
+      }),
     );
   }
 
@@ -1525,6 +1532,106 @@ describe("RevisaoCurriculoAdaptado — adição rápida de responsabilidade", ()
     expect(within(dialogo).getByLabelText("Texto da responsabilidade")).toHaveValue(
       "Desenvolvimento de apis.",
     );
+  });
+
+  it("a primeira sugestão da IA vem sozinha, com antes e depois, e só entra no texto ao aplicar", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "desenvolvimento de apis");
+
+    const painel = await within(dialogo).findByRole("region", {
+      name: "Sugestão da IA para responsabilidade",
+    });
+    expect(within(painel).getByRole("group", { name: "Antes" })).toHaveTextContent(
+      "Desenvolvimento de apis.",
+    );
+    expect(within(painel).getByRole("group", { name: "Depois" })).toHaveTextContent(
+      "Desenvolvi APIs REST para o time de pagamentos.",
+    );
+    expect(within(dialogo).getByLabelText("Texto da responsabilidade")).toHaveValue(
+      "Desenvolvimento de apis.",
+    );
+    expect(pedidos.find((p) => p.rota === "item")?.corpo).toMatchObject({
+      destino: "RESPONSABILIDADE",
+      texto: "Desenvolvimento de apis.",
+      requisito: "desenvolvimento de apis",
+      descricao_vaga: contextoVaga.descricao_vaga,
+      idioma_alvo: "en",
+      nome_completo: "Ana Souza",
+      experiencia: {
+        cargo: "Dev",
+        empresa: "TechCorp",
+        responsabilidades: ["Manter APIs de pagamento."],
+      },
+      refino: { tentativa: 1, sugestoes_anteriores: [] },
+    });
+
+    await usuario.click(
+      within(dialogo).getByRole("button", { name: "Aplicar sugestão em responsabilidade" }),
+    );
+
+    expect(within(dialogo).getByLabelText("Texto da responsabilidade")).toHaveValue(
+      "Desenvolvi APIs REST para o time de pagamentos.",
+    );
+  });
+
+  it("o botão melhora o que o usuário escreveu, na tentativa seguinte", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+    const dialogo = await abrir(usuario, "desenvolvimento de apis");
+    await within(dialogo).findByRole("region", { name: "Sugestão da IA para responsabilidade" });
+    const texto = within(dialogo).getByLabelText("Texto da responsabilidade");
+    await usuario.clear(texto);
+    await usuario.type(texto, "Fiz APIs");
+
+    await usuario.click(
+      within(dialogo).getByRole("button", { name: "Sugestões de IA para responsabilidade" }),
+    );
+
+    await waitFor(() => expect(pedidos.filter((p) => p.rota === "item")).toHaveLength(2));
+    expect(pedidos.filter((p) => p.rota === "item")[1]?.corpo).toMatchObject({
+      texto: "Fiz APIs",
+      refino: {
+        tentativa: 2,
+        sugestoes_anteriores: ["Desenvolvi APIs REST para o time de pagamentos."],
+      },
+    });
+  });
+
+  it("se a IA falhar, avisa e o usuário continua podendo escrever e aplicar", async () => {
+    servir();
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/curriculos/itens/sugestoes`, () =>
+        HttpResponse.json(
+          { title: "Erro", status: 502, detail: "IA fora do ar." },
+          { status: 502 },
+        ),
+      ),
+    );
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "desenvolvimento de apis");
+
+    expect(
+      await within(dialogo).findByText(/Não foi possível gerar a sugestão/),
+    ).toBeInTheDocument();
+    expect(within(dialogo).getByRole("button", { name: "Aplicar" })).toBeEnabled();
+  });
+
+  it("mostra as experiências uma por linha", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ rascunho, guiaAts });
+
+    const dialogo = await abrir(usuario, "desenvolvimento de apis");
+
+    const lista = within(dialogo).getByRole("list", { name: /Experiências em que você fiz/ });
+    expect(within(lista).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(lista).getByRole("checkbox", { name: "Dev - TechCorp" })).toBeChecked();
   });
 
   it("adiciona o texto editado como nova responsabilidade, grava no perfil e avisa que a nota ficou desatualizada", async () => {

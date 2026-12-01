@@ -324,6 +324,7 @@ export function RevisaoCurriculoAdaptado({
       )}
       {guiaAts && achadoEmAdicao?.destino === "RESPONSABILIDADE" && (
         <AdicionarResponsabilidadeModal
+          contextoVaga={contextoVaga}
           achado={achadoEmAdicao}
           form={form}
           guiaAts={guiaAts}

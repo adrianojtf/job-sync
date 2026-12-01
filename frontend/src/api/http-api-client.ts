@@ -13,6 +13,8 @@ import type {
   ItemElucidadoAprovado,
   PerguntaDeElucidacao,
   RedigirElucidacaoEntrada,
+  SugerirTextoDeItemEntrada,
+  SugestaoTextoDeItem,
   AtualizarCurriculoAdaptadoEntrada,
   AvaliacaoDescricaoVaga,
   AvaliacaoExperiencia,
@@ -224,6 +226,13 @@ export class HttpApiClient implements ApiClient {
       { corpo: dados, ia: true },
     );
     return resposta.perguntas;
+  }
+
+  sugerirTextoDeItem(dados: SugerirTextoDeItemEntrada): Promise<SugestaoTextoDeItem> {
+    return this.requisitar<SugestaoTextoDeItem>("POST", "/v1/curriculos/itens/sugestoes", {
+      corpo: dados,
+      ia: true,
+    });
   }
 
   async redigirElucidacao(dados: RedigirElucidacaoEntrada): Promise<ItemElucidado[]> {

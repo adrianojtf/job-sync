@@ -11,6 +11,7 @@ import { aplicarAdicaoDeSkill } from "./aplicar-adicao-de-skill";
 import type { FormularioRevisao } from "./formulario-revisao";
 import type { GuiaAts } from "./guia-ats";
 import { indiceNoPerfil } from "./indice-no-perfil";
+import { SelecaoDeExperiencias } from "./SelecaoDeExperiencias";
 
 interface Props {
   achado: AchadoAts;
@@ -221,35 +222,16 @@ export function AdicionarSkillModal({
     >
       {etapa === "escolher" && (
         <div>
-          {achado.lacuna_real && (
-            <Aviso tom="alerta">
-              O ATS não encontrou nada sobre {skill} no seu currículo. Confirme que você usou antes
-              de adicionar.
-            </Aviso>
-          )}
-          <fieldset>
-            <legend>Experiências em que você usou {skill}</legend>
-            {experiencias.map((experiencia, indice) => (
-              <label key={indice}>
-                <input
-                  type="checkbox"
-                  checked={marcadas.includes(indice)}
-                  onChange={() => alternar(indice)}
-                />{" "}
-                {`${experiencia.cargo} - ${experiencia.empresa}`}
-              </label>
-            ))}
-          </fieldset>
-          {achado.lacuna_real && (
-            <label>
-              <input
-                type="checkbox"
-                checked={confirmou}
-                onChange={(e) => setConfirmou(e.target.checked)}
-              />{" "}
-              Confirmo que usei {skill} nas experiências selecionadas
-            </label>
-          )}
+          <SelecaoDeExperiencias
+            assunto={skill}
+            verbo="usei"
+            experiencias={experiencias}
+            marcadas={marcadas}
+            aoAlternar={alternar}
+            lacunaReal={achado.lacuna_real}
+            confirmou={confirmou}
+            aoConfirmar={setConfirmou}
+          />
           <p aria-live="polite">
             {ordenadas.length === 0
               ? "Nenhuma experiência marcada: a skill entra só nas tecnologias gerais."

@@ -112,3 +112,39 @@ test("o modal da adição rápida não tem violações graves e devolve o foco a
   await expect(dialogo).toBeHidden();
   await expect(botao).toBeFocused();
 });
+
+test("adição rápida de responsabilidade: edita o texto, adiciona na experiência e grava no perfil", async ({
+  page,
+  request,
+}) => {
+  const perfil = novoPerfil("e2e-resp-rapida");
+  await semearComResponsabilidade(request, perfil);
+  await entrar(page, perfil);
+  await page.goto("/ajustar-vaga");
+  await page.getByLabel("Título da vaga").fill("Senior Python Engineer");
+  await page.getByLabel("Empresa").fill("Globex");
+  await page.getByLabel("Descrição da vaga").fill("Senior Python Engineer\nPython e Docker.");
+  await page.getByRole("button", { name: "Gerar currículo adaptado" }).click();
+  await expect(page.getByRole("region", { name: "Aderência ao ATS" })).toContainText("Docker");
+
+  await page.getByRole("button", { name: "Adicionar Docker ao currículo" }).click();
+  const dialogo = page.getByRole("dialog", { name: "Adicionar Docker ao currículo" });
+  await expect(dialogo.getByRole("checkbox", { name: /Backend - Olist/ })).toBeChecked();
+  await dialogo
+    .getByLabel("Texto da responsabilidade")
+    .fill("Empacotei os serviços de pagamento com Docker.");
+  await dialogo.getByRole("button", { name: "Aplicar" }).click();
+  await expect(dialogo.getByText(/Responsabilidade adicionada ao currículo/)).toBeVisible();
+  await dialogo.getByRole("button", { name: "Concluir" }).click();
+
+  await expect(
+    page.getByRole("group", { name: "Experiência 1" }).getByLabel("Principais responsabilidades"),
+  ).toHaveValue("Manter APIs de pagamento.\nEmpacotei os serviços de pagamento com Docker.");
+  await expect(page.getByText(/depois desta avaliação/i)).toBeVisible();
+
+  const salvo = await (await request.get(`/v1/perfil-estruturado/${perfil}`)).json();
+  expect(salvo.experiencias[0].responsabilidades).toEqual([
+    "Manter APIs de pagamento.",
+    "Empacotei os serviços de pagamento com Docker.",
+  ]);
+});

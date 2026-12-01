@@ -14,8 +14,16 @@ export interface AlteracoesDaElucidacao {
   competencias?: FormularioRevisao["competencias"];
 }
 
-export const mesmoTexto = (a: string, b: string) =>
-  a.trim().toLowerCase() === b.trim().toLowerCase();
+/** Sem caixa, acento nem pontuação, como a comparação do back-end (`normalizar_texto`). */
+export const normalizar = (texto: string) =>
+  texto
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+export const mesmoTexto = (a: string, b: string) => normalizar(a) === normalizar(b);
 
 function acrescentarLinha(linhas: string, texto: string): string {
   const existentes = textoParaLinhas(linhas);

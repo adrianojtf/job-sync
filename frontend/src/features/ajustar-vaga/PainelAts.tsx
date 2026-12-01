@@ -5,6 +5,9 @@ import { Panel } from "../../shared/ui/Panel";
 import { ROTULO_DESTINO } from "./destinos";
 import estilos from "./Resultados.module.css";
 
+/** Destinos com adição rápida: conquista pede um resultado e contexto é um parágrafo único, ficam no "Elucidar e melhorar". */
+const PODE_ADICIONAR: AchadoAts["destino"][] = ["SKILL", "RESPONSABILIDADE"];
+
 interface Props {
   analise: AnaliseAts | null;
   /** Nota da análise anterior: com ela o painel mostra a variação depois de cada melhoria. */
@@ -16,8 +19,8 @@ interface Props {
   aoReavaliar: () => void;
   /** O currículo foi alterado depois da avaliação mostrada: a nota ainda não reflete essas alterações. */
   desatualizada?: boolean;
-  /** Quando informada, cada ponto de skill ganha o botão + de adição rápida (JOB-0050). */
-  aoAdicionarSkill?: (achado: AchadoAts) => void;
+  /** Quando informada, cada ponto de skill ou de responsabilidade ganha o botão + de adição rápida (JOB-0050). */
+  aoAdicionar?: (achado: AchadoAts) => void;
 }
 
 /** Nota do ATS sobre o currículo em edição e os achados que guiam as melhorias (JOB-0049). */
@@ -29,7 +32,7 @@ export function PainelAts({
   rotulosDasExperiencias,
   aoReavaliar,
   desatualizada = false,
-  aoAdicionarSkill,
+  aoAdicionar,
 }: Props) {
   const nota = analise?.nota ?? null;
   const achados = analise?.achados ?? [];
@@ -66,7 +69,7 @@ export function PainelAts({
         <Achados
           achados={achados}
           rotulosDasExperiencias={rotulosDasExperiencias}
-          aoAdicionarSkill={aoAdicionarSkill}
+          aoAdicionar={aoAdicionar}
         />
       )}
     </Panel>
@@ -110,11 +113,11 @@ function Variacao({ nota, notaAnterior }: { nota: number; notaAnterior: number }
 function Achados({
   achados,
   rotulosDasExperiencias,
-  aoAdicionarSkill,
+  aoAdicionar,
 }: {
   achados: AchadoAts[];
   rotulosDasExperiencias: string[];
-  aoAdicionarSkill?: (achado: AchadoAts) => void;
+  aoAdicionar?: (achado: AchadoAts) => void;
 }) {
   if (achados.length === 0) {
     return <p className={estilos.texto}>Nenhum ponto a elucidar para esta vaga.</p>;
@@ -136,11 +139,11 @@ function Achados({
               {" · "}
               {ROTULO_DESTINO[achado.destino]}
               {experiencia && <> · {experiencia}</>}
-              {aoAdicionarSkill && achado.destino === "SKILL" && (
+              {aoAdicionar && PODE_ADICIONAR.includes(achado.destino) && (
                 <Button
                   variante="text"
                   aria-label={`Adicionar ${achado.requisito} ao currículo`}
-                  onClick={() => aoAdicionarSkill(achado)}
+                  onClick={() => aoAdicionar(achado)}
                 >
                   +
                 </Button>

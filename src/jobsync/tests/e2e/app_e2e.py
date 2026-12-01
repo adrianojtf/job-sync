@@ -300,13 +300,13 @@ class GeradorSugestoesE2E(GerarSugestoesAtsPort):
         resultado_ats: ResultadoAtsScore,
         experiencias: tuple[str, ...] = (),
     ) -> SugestoesAts:
-        """Cada requisito faltante é uma skill. AWS é lacuna real, sem experiência apontada; os demais são ajuste
-        de redação na primeira experiência."""
+        """Cada requisito faltante é uma skill, exceto Docker, que é uma responsabilidade. AWS é lacuna real, sem
+        experiência apontada; os demais são ajuste de redação na primeira experiência."""
         achados = tuple(
             AchadoAts(
                 requisito.nome,
                 requisito.nome == "AWS",
-                DestinoDoConteudo.SKILL,
+                DestinoDoConteudo.RESPONSABILIDADE if requisito.nome == "Docker" else DestinoDoConteudo.SKILL,
                 TipoDeEvidencia.USO,
                 None if requisito.nome == "AWS" or not experiencias else 0,
             )

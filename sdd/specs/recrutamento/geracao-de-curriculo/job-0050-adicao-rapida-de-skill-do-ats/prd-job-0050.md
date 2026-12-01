@@ -60,7 +60,7 @@ Casos extremos:
 Requisitos funcionais:
 
 1. Cada ponto do ATS cujo destino é skill deve ter um botão "+" com nome acessível "Adicionar [skill] ao currículo".
-2. Pontos de destino conquista, responsabilidade ou contexto não têm o "+" nesta versão.
+2. Pontos de destino skill ou responsabilidade têm o "+". Pontos de destino conquista ou contexto não têm: a conquista pede um resultado que só o candidato conhece e o contexto é um parágrafo único, e ambos ficam no "Elucidar e melhorar". *Escopo ampliado depois da primeira versão, que só previa o "+" para skill.*
 3. O botão abre o modal de adição daquela skill.
 
 ### 2. Modal de adição
@@ -93,6 +93,18 @@ Requisitos funcionais:
 17. Com a gravação no perfil ligada (JOB-0049), a skill e as reescritas aceitas também são gravadas na experiência correspondente do perfil.
 18. Depois de aplicar, o painel avisa que a nota está desatualizada. O ATS só é reavaliado quando o candidato clica em "Reavaliar", e então a variação da nota aparece no painel.
 
+### 5. Adição de responsabilidade
+
+Para os pontos de destino responsabilidade (por exemplo "desenvolvimento de APIs" ou "documentação técnica"), o "+" abre um modal mais curto, sem reescrita por IA: a responsabilidade nova é um texto do próprio candidato.
+
+Requisitos funcionais:
+
+19. O modal lista as experiências com caixas de marcação, com a mesma regra de marcação e de confirmação da skill: em ajuste de redação a experiência apontada vem marcada; em lacuna real nenhuma vem marcada e a confirmação "Confirmo que fiz [responsabilidade] nas experiências selecionadas" é obrigatória.
+20. O modal traz um campo de texto já preenchido com o requisito do ATS escrito como frase, para o candidato editar. O texto não passa pela IA.
+21. Ao aplicar, o texto entra como uma nova responsabilidade em cada experiência marcada, sem repetir uma já existente (a comparação ignora caixa, acento e pontuação).
+22. Só é possível aplicar com ao menos uma experiência marcada, texto não vazio e, na lacuna real, a confirmação marcada.
+23. Com a gravação no perfil ligada, a responsabilidade também é gravada na experiência correspondente do perfil. O painel avisa que a nota está desatualizada, como na skill.
+
 ## Experiência do Usuário
 
 Fluxo principal:
@@ -120,7 +132,7 @@ Requisitos de UX:
 
 ## Fora de Escopo
 
-- Botão "+" para pontos de destino conquista, responsabilidade ou contexto.
+- Botão "+" para pontos de destino conquista ou contexto.
 - Criar uma responsabilidade nova para encaixar a tecnologia.
 - Adicionar várias skills de uma vez.
 - Escolher o destino da skill (ela entra sempre em skills e nas tecnologias gerais).

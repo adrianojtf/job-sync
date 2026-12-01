@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import userEvent from "@testing-library/user-event";
 import type { FocoRefino } from "../../api/tipos";
 import { SugestaoIA } from "./SugestaoIA";
@@ -294,6 +295,27 @@ describe("SugestaoIA automática", () => {
       tentativa: 2,
       sugestoes_anteriores: ["Texto sugerido pela IA."],
     });
+  });
+
+  it("no StrictMode (montagem dupla) pede uma só vez e mostra a sugestão em vez de ficar gerando", async () => {
+    const sugerir = vi.fn().mockResolvedValue(comFoco("Texto sugerido pela IA."));
+    render(
+      <StrictMode>
+        <QueryClientProvider client={new QueryClient()}>
+          <SugestaoIA
+            rotuloBloco="resumo"
+            textoAtual="Texto atual editado."
+            sugerir={sugerir}
+            aplicar={vi.fn()}
+            automatica
+          />
+        </QueryClientProvider>
+      </StrictMode>,
+    );
+
+    expect(await screen.findByText("Texto sugerido pela IA.")).toBeInTheDocument();
+    expect(sugerir).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Gerando sugestão…")).not.toBeInTheDocument();
   });
 
   it("com o campo vazio não pede nada sozinha", () => {

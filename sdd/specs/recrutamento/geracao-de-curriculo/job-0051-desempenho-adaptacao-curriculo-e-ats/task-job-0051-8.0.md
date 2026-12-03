@@ -18,9 +18,9 @@
 
 ## Subtarefas
 
-- [ ] 8.1 Testes vermelhos: dentro do limiar, uma chamada; acima, lotes de 7; alternativas no mesmo lote; união sem duplicar nem perder; lote 0 desliga; falha de um lote falha o conjunto; ordem original preservada.
-- [ ] 8.2 Implementar os lotes no adapter (green), injetando o executor.
-- [ ] 8.3 Ligar o executor na composição; atualizar `.env.example`; refatorar e rodar a suíte.
+- [x] 8.1 Testes vermelhos: dentro do limiar, uma chamada; acima, lotes de 7; alternativas no mesmo lote; união sem duplicar nem perder; lote 0 desliga; falha de um lote falha o conjunto; ordem original preservada.
+- [x] 8.2 Implementar os lotes no adapter (green), injetando o executor.
+- [x] 8.3 Ligar o executor na composição; atualizar `.env.example`; refatorar e rodar a suíte.
 
 ## Detalhes de Implementação
 
@@ -35,8 +35,8 @@ Complexidade: high. Dependências: 4.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes de `GerarSugestoesAtsClient` (lotes).
-- [ ] Regressão: `tests/curriculo` (`test_gerar_sugestoes_ats_client.py`) e `AnalisarAtsVaga`.
+- [x] Testes de `GerarSugestoesAtsClient` (lotes).
+- [x] Regressão: `tests/curriculo` (`test_gerar_sugestoes_ats_client.py`) e `AnalisarAtsVaga`.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

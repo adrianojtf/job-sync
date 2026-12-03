@@ -38,7 +38,11 @@ from jobsync.curriculo.adapters.redator_de_elucidacao_openai_client import Redat
 from jobsync.curriculo.adapters.identificador_equivalencias_openai_client import (
     IdentificadorEquivalenciasOpenAIClient,
 )
-from jobsync.curriculo.adapters.gerar_sugestoes_ats_client import GerarSugestoesAtsClient
+from jobsync.curriculo.adapters.gerar_sugestoes_ats_client import (
+    LIMIAR_LOTES_PADRAO,
+    TAMANHO_LOTE_PADRAO,
+    GerarSugestoesAtsClient,
+)
 from jobsync.curriculo.adapters.melhorador_texto_curriculo_openai_client import (
     MelhoradorTextoCurriculoOpenAIClient,
 )
@@ -448,7 +452,14 @@ def obter_service_analisar_ats_vaga() -> AnalisarAtsVaga:
         extrator=ExtratorCurriculoClient(cliente_openai=obter_cliente_openai()),
         analisador_vaga=_obter_analisador_de_vaga(),
         calcular_ats_score=_obter_calcular_ats_score(),
-        gerador_sugestoes=GerarSugestoesAtsClient(cliente_openai=obter_cliente_openai()),
+        gerador_sugestoes=GerarSugestoesAtsClient(
+            cliente_openai=obter_cliente_openai(),
+            executor=obter_executor_de_tarefas(),
+            tamanho_lote=ler_inteiro(
+                os.environ, "ATS_SUGESTOES_TAMANHO_LOTE", padrao=TAMANHO_LOTE_PADRAO, minimo=0
+            ),
+            limiar_lotes=ler_inteiro(os.environ, "ATS_SUGESTOES_LIMIAR_LOTES", padrao=LIMIAR_LOTES_PADRAO),
+        ),
     )
 
 

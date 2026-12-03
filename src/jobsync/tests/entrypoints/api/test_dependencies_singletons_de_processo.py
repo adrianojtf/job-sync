@@ -194,6 +194,45 @@ class TestCasosDeUsoCompartilhamOCache:
         assert adaptacao._avaliador_experiencia is None
 
 
+class TestSugestoesAtsEmLotesDeProcesso:
+    @pytest.fixture
+    def ambiente_com_chaves(self):
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "chave-de-teste", "TYPESAFE_API_KEY": "chave-de-teste"}):
+            os.environ.pop("ATS_SUGESTOES_TAMANHO_LOTE", None)
+            os.environ.pop("ATS_SUGESTOES_LIMIAR_LOTES", None)
+            yield
+
+    def test_o_gerador_usa_o_executor_de_processo(self, ambiente_com_chaves):
+        ats = dependencies.obter_service_analisar_ats_vaga()
+
+        assert ats._gerador_sugestoes._executor is dependencies.obter_executor_de_tarefas()
+
+    def test_usa_lotes_de_7_a_partir_de_9_requisitos_por_padrao(self, ambiente_com_chaves):
+        ats = dependencies.obter_service_analisar_ats_vaga()
+
+        assert ats._gerador_sugestoes._tamanho_lote == 7
+        assert ats._gerador_sugestoes._limiar_lotes == 8
+
+    def test_le_tamanho_e_limiar_do_ambiente(self, ambiente_com_chaves):
+        with patch.dict(os.environ, {"ATS_SUGESTOES_TAMANHO_LOTE": "5", "ATS_SUGESTOES_LIMIAR_LOTES": "10"}):
+            ats = dependencies.obter_service_analisar_ats_vaga()
+
+        assert ats._gerador_sugestoes._tamanho_lote == 5
+        assert ats._gerador_sugestoes._limiar_lotes == 10
+
+    def test_tamanho_zero_desliga_os_lotes(self, ambiente_com_chaves):
+        with patch.dict(os.environ, {"ATS_SUGESTOES_TAMANHO_LOTE": "0"}):
+            ats = dependencies.obter_service_analisar_ats_vaga()
+
+        assert ats._gerador_sugestoes._tamanho_lote == 0
+
+    @pytest.mark.parametrize("nome", ["ATS_SUGESTOES_TAMANHO_LOTE", "ATS_SUGESTOES_LIMIAR_LOTES"])
+    def test_valor_invalido_gera_erro_que_nomeia_a_variavel(self, ambiente_com_chaves, nome):
+        with patch.dict(os.environ, {nome: "muitos"}):
+            with pytest.raises(ValueError, match=nome):
+                dependencies.obter_service_analisar_ats_vaga()
+
+
 class TestConfiguracaoDeLog:
     def test_configura_o_log_raiz_em_info_com_o_nome_da_thread(self):
         with patch.object(logging, "basicConfig") as configurar:

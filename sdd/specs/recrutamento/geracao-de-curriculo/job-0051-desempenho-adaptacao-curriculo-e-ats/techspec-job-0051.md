@@ -7,7 +7,7 @@
 
 A solução ataca as duas causas medidas da lentidão: trabalho repetido e trabalho independente executado em fila. Um **Decorator** sobre o analisador de vaga guarda a análise por hash da descrição (com chamada única por vaga). Um **executor de tarefas** (porta em `shared_kernel/domain`, adapter com pool de threads e teto global) permite paralelizar seções, experiências e avaliações sem que o serviço conheça threads. Um endpoint de **pré-análise** aquece o cache enquanto o candidato revisa a vaga. Sugestões de ATS em lotes e a investigação dos 55 s ficam em fases próprias, atrás de configuração.
 
-Tudo parte de medições reais e de duas verificações no código: `AnaliseVaga` é `@dataclass(frozen=True)` (seguro para cachear) e só as seções PERFIL e TECNOLOGIAS usam as equivalências do plano (`ajustador_texto_client.py`), então as demais seções não dependem do plano. O que depende de comportamento externo (SDK do Jev ser thread-safe, aceitar `reasoning` no modelo) está marcado como **a verificar**.
+Tudo parte de medições reais e de duas verificações no código: `AnaliseVaga` é `@dataclass(frozen=True)` (seguro para cachear) e só as seções PERFIL e TECNOLOGIAS usam as equivalências do plano (`ajustador_texto_client.py`), então as demais seções não dependem do plano. A thread-safety do SDK do Jev foi **verificada** (documentação oficial, código e teste; ver Pontos de Integração). Resta **a verificar** se o modelo da OpenAI aceita o parâmetro `reasoning` (spike da fase 2).
 
 ## Arquitetura do Sistema
 
@@ -59,7 +59,7 @@ class ExecutorSequencial:  # padrão: mesmo comportamento de hoje
 ```python
 # vaga/adapters/analisador_de_vaga_com_cache.py
 class AnalisadorDeVagaComCache(JobDescriptionAnalyzerPort):
-    def __init__(self, delegado, validade_s=3600, maximo=128, relogio=time.monotonic): ...
+    def __init__(self, delegado, validade_s=1200, maximo=128, relogio=time.monotonic): ...
     def analisar(self, descricao_vaga: str) -> AnaliseVaga: ...
 ```
 
@@ -78,7 +78,7 @@ resultados = self._executor.executar_todas(tarefas)  # ordem preservada: seçõe
 
 Sem mudança de modelo de domínio nem de banco. Novos tipos:
 
-- Configuração por variável de ambiente (padrões entre parênteses): `JOBSYNC_MAX_CHAMADAS_IA` (6), `JOBSYNC_CACHE_ANALISE_VAGA_TTL_S` (3600), `JOBSYNC_CACHE_ANALISE_VAGA_MAX` (128), `OPENAI_TIMEOUT_S` (120), `OPENAI_MAX_RETRIES` (2), `ATS_SUGESTOES_TAMANHO_LOTE` (0 = sem lotes).
+- Configuração por variável de ambiente (padrões entre parênteses): `JOBSYNC_MAX_CHAMADAS_IA` (6), `JOBSYNC_CACHE_ANALISE_VAGA_TTL_S` (1200, ou 20 minutos), `JOBSYNC_CACHE_ANALISE_VAGA_MAX` (128), `OPENAI_TIMEOUT_S` (120), `OPENAI_MAX_RETRIES` (2), `ATS_SUGESTOES_TAMANHO_LOTE` (7; 0 = sem lotes) e `ATS_SUGESTOES_LIMIAR_LOTES` (8: abaixo ou igual a isso, uma chamada só).
 - DTOs de `PreAnalisarVaga`: entrada `descricao_vaga: str` e `perfil_identificador: str`; sem saída além de "aceito".
 
 ### Endpoints de API
@@ -89,7 +89,7 @@ Sem mudança de modelo de domínio nem de banco. Novos tipos:
 ## Pontos de Integração
 
 - **OpenAI**: o `OpenAI()` passa a ser criado uma vez por processo, com `timeout` e `max_retries` explícitos. O SDK da OpenAI é thread-safe, então a mesma instância atende as threads do executor.
-- **Jev (`typesafe_sdk`)**: **a verificar** se `TypeSafeClient` é thread-safe antes de compartilhar a instância. O ATS já o usa em 8 threads, mas com uma instância por requisição que não é compartilhada entre requisições. Se não for seguro, mantém-se um cliente por tarefa ou por thread.
+- **Jev (`typesafe_sdk`)**: **verificado**. A documentação oficial do SDK Python diz que o `TypeSafeClient` "can be shared between threads" e manda reutilizar a instância (`https://docs.typesafe.ai/sdk/python/usage/advanced.md`, seções "Reuse clients" e "Create a client per thread"). O cliente por thread só é recomendado sob carga alta (centenas de requisições por segundo), e o pool padrão tem até 100 conexões; com no máximo 6 chamadas simultâneas, uma instância por processo basta. Confirmação adicional no código do `typesafe-sdk` 0.6.0 (versão fixada no projeto): o estado de cada chamada é local e a política de retry é copiada a cada chamada. Um teste com 64 threads e 512 requisições sobre uma instância compartilhada, usando transporte simulado, teve 0 erros e nenhuma mistura de respostas. Hoje o ATS já compartilha uma instância entre 8 threads em produção. Ressalva: a página da documentação descreve versões recentes (0.7.x); a fixada é a 0.6.0, e a verificação dela é a do código e do teste. Valor padrão de timeout por operação HTTP: 10 s.
 - **Tratamento de erros**: `RuntimeError` e `ValueError` das portas mantêm a semântica atual. As avaliações Jev continuam capturadas por tarefa e viram `INDISPONIVEL`. As demais falhas cancelam as pendentes e sobem o mesmo erro de hoje.
 - **Limite de taxa**: o semáforo global do executor limita chamadas simultâneas por processo, somando requisições concorrentes de vários usuários. Excedido o teto, as tarefas esperam na fila, nunca falham por isso.
 
@@ -119,13 +119,13 @@ Seguindo TDD (teste vermelho antes de cada componente):
 2. **Fase 2: spike da análise de 55 s** (prazo: 1 dia, em paralelo à fase 3). Script fora do código de produção compara esforço de raciocínio, tamanho do prompt e da saída e modelos, em 3 vagas reais. Saída: tabela de tempo e de qualidade (requisitos extraídos iguais aos atuais) e uma decisão registrada neste documento.
 3. **Fase 3: executor e paralelização da adaptação.** Porta e adapter primeiro, depois as ondas no serviço.
 4. **Fase 4: pré-análise** (endpoint, caso de uso e frontend). Depende do cache e da chamada única da fase 1.
-5. **Fase 5: sugestões em lotes**, só se a validação de qualidade aprovar (PRD, questão 5).
+5. **Fase 5: sugestões em lotes** (lotes de 7 requisitos, só acima de 8 requisitos faltantes). Entra em produção depois da comparação lado a lado descrita em Decisões Principais.
 
 Cada fase termina com a suíte verde, import-linter verde e comparação dos logs de medição.
 
 ### Dependências Técnicas
 
-- Respostas às questões em aberto do PRD, principalmente limites de taxa (OpenAI e Jev) e metas.
+- Respostas às questões em aberto do PRD, principalmente limites de taxa (OpenAI e Jev) e metas. Decididos: cache de 20 minutos e teto de 6 chamadas simultâneas.
 - Chaves reais da OpenAI e do Jev para o spike e para a validação manual.
 
 ## Monitoramento e Observabilidade
@@ -144,15 +144,15 @@ Cada fase termina com a suíte verde, import-linter verde e comparação dos log
 - **Threads e não `asyncio`**: o código e os SDKs são síncronos, os endpoints são `def` e o projeto já usa `ThreadPoolExecutor`. Migrar para async seria uma reescrita sem ganho para chamadas de rede.
 - **Teto global (semáforo) e não pool por requisição**: evita multiplicar chamadas com vários usuários e protege contra limites de taxa.
 - **Avaliações Jev em onda própria**, sem encadear com a experiência: o ganho do encadeamento seria ~0,3 s e exigiria provar que `com_skills_nas_competencias` não altera as experiências (hoje só toca `competencias`).
+- **Sugestões em lotes (decidido a partir do código).** Em `GerarSugestoesAtsClient.gerar_separadas` há uma chamada só, com todos os requisitos faltantes no prompt (21 em 24 s). O prompt já pede que cada requisito apareça em exatamente uma lista, sem depender dos outros, então dividir os requisitos em grupos e concatenar as respostas na ordem original é seguro. Decisão: lotes de 7, só quando há mais de 8 requisitos; abaixo disso uma chamada, porque o ganho não compensa o custo. Trade-offs: o currículo e a vaga são reenviados em cada lote (tokens de entrada multiplicados pelo número de lotes) e o modelo deixa de ver os outros requisitos ao redigir (por exemplo, alternativas como "Terraform ou CloudFormation" podem cair em lotes diferentes; mitigação: agrupar requisitos do mesmo grupo no mesmo lote). Que o tempo é proporcional ao tamanho da saída é hipótese, a confirmar medindo um lote de 7 sozinho. Validação antes de ligar: mesmas entradas com e sem lote, cada requisito faltante exatamente uma vez, mesma contagem de ajustes e lacunas, leitura lado a lado.
 - **Pré-análise em segundo plano com `202`**: evita bloquear a tela; a chamada única do cache garante que a adaptação não repita a análise em andamento.
 
 ### Riscos Conhecidos
 
 - **Limite de taxa (429) da OpenAI com mais paralelismo.** Mitigação: teto configurável, retries do SDK, valor inicial baixo.
-- **Thread-safety do SDK do Jev.** A verificar; mitigação: cliente por tarefa.
 - **Cache por processo e vários workers.** Cada processo teria o seu. Mitigação: hoje há um processo; cache compartilhado fica fora de escopo.
 - **Custo por abuso da pré-análise.** Mitigação: autenticação e limite por pessoa.
-- **Sugestões em lotes podem repetir ou fragmentar o texto.** Mitigação: fase final, atrás de configuração, com validação lado a lado.
+- **Sugestões em lotes podem repetir ou fragmentar o texto e multiplicam os tokens de entrada.** Mitigação: só acima de 8 requisitos, atrás de configuração, com validação lado a lado.
 - **A análise de 55 s pode não ter correção simples.** Se o spike não achar ganho, o piso da primeira adaptação fica em ~71 s, e a meta de 75 s só se sustenta se a análise ficar no caminho crítico.
 - **Resultado não determinístico da IA**: o paralelismo não muda o conteúdo (cada chamada é independente), mas os testes de regressão comparam estrutura e ordem, não texto exato.
 

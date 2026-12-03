@@ -77,10 +77,10 @@ Persona principal: **candidato** que cola ou captura uma vaga e quer o currícul
 - RF11. Falha ou lentidão desse preparo não aparece ao candidato; a adaptação segue o fluxo normal.
 - RF12. O preparo respeita limite de uso por pessoa, para não gerar custo indevido.
 
-**F4. Sugestões de ATS em lotes paralelos (fase final, condicionada à validação).**
+**F4. Sugestões de ATS em lotes paralelos.** Hoje uma única chamada de IA gera as sugestões de todos os requisitos faltantes (24 s para 21 requisitos). A funcionalidade divide esses requisitos em grupos pequenos, gera cada grupo ao mesmo tempo e reúne as respostas. Cada requisito já é tratado de forma independente no prompt atual, então o resultado reunido tem o mesmo formato. A fase final só vai a produção depois de uma comparação lado a lado com o resultado atual.
 
-- RF13. As sugestões para muitos requisitos faltantes podem ser geradas em lotes simultâneos e reunidas em uma só resposta.
-- RF14. O resultado reunido tem o mesmo formato de hoje: ajustes de redação, lacunas e achados, sem requisito duplicado ou perdido.
+- RF13. Quando há mais de 8 requisitos faltantes, as sugestões são geradas em lotes simultâneos de até 7 requisitos e reunidas em uma só resposta. Com 8 ou menos, continua uma única chamada.
+- RF14. O resultado reunido tem o mesmo formato de hoje: ajustes de redação, lacunas e achados, com cada requisito faltante aparecendo exatamente uma vez.
 - RF15. O tamanho do lote é configurável; o valor "sem lotes" restaura o comportamento atual.
 
 **F5. Investigar a lentidão da própria análise da vaga.** A chamada isolada leva 55 a 59 s, e a causa é desconhecida.
@@ -106,6 +106,7 @@ Persona principal: **candidato** que cola ou captura uma vaga e quer o currícul
 - O limite do proxy (nginx) é de 180 s. Hoje a adaptação usa 120 s; nenhuma mudança pode aproximá-la desse limite.
 - Privacidade: texto de vaga e currículo não entram em logs; chaves de cache não expõem o texto.
 - Hoje o serviço roda em um único processo. Cache e limites valem por processo.
+- Validade do cache da análise da vaga: 20 minutos. Teto de 6 chamadas de IA simultâneas por processo.
 - A arquitetura hexagonal e as regras de dependência entre domínios do projeto continuam valendo.
 
 ## Fora de Escopo
@@ -120,12 +121,13 @@ Persona principal: **candidato** que cola ou captura uma vaga e quer o currícul
 
 ## Questões em Aberto
 
-Não houve respostas às perguntas de clarificação; as premissas abaixo foram adotadas e precisam de confirmação.
+Decididas nesta revisão: validade do cache em **20 minutos**; teto de **6 chamadas simultâneas**; sugestões em lotes aprovadas como fase final (F4, regras em RF13 a RF15).
+
+Ainda pendentes, com a premissa adotada:
 
 1. Código Jira real (premissa: `JOB-0051`).
 2. As metas de tempo da tabela estão certas, ou o negócio exige outras?
-3. Validade do cache de 1 hora e limite de 128 vagas servem?
-4. Teto inicial de 6 chamadas de IA simultâneas por processo serve? Qual é o limite de taxa contratado na OpenAI e no Jev?
-5. O resultado pode variar levemente nas sugestões em lotes (F4), ou deve ser idêntico? Se idêntico, F4 sai do escopo.
-6. Há plano de rodar vários processos? Se sim, o cache compartilhado passa a ser requisito.
-7. A primeira adaptação de uma vaga nova em até 75 s é aceitável, ou depende do resultado de F5 para ficar menor?
+3. Limite de vagas guardadas no cache (premissa: 128).
+4. Qual é o limite de taxa contratado na OpenAI e no Jev? O teto de 6 chamadas foi aceito sem conhecê-lo.
+5. Há plano de rodar vários processos? Se sim, o cache compartilhado passa a ser requisito.
+6. A primeira adaptação de uma vaga nova em até 75 s é aceitável, ou depende do resultado de F5 para ficar menor?

@@ -109,6 +109,33 @@ class TestExecutorDeTarefasDeProcesso:
                 dependencies.obter_executor_de_tarefas()
 
 
+class TestPreAnaliseDeVagaDeProcesso:
+    def test_o_limitador_e_unico_por_processo_e_separado_do_limitador_da_leitura(self):
+        primeiro = dependencies.obter_limitador_pre_analise_vaga()
+        segundo = dependencies.obter_limitador_pre_analise_vaga()
+
+        assert primeiro is segundo
+        assert primeiro is not dependencies.obter_limitador_leitura_vaga()
+
+    def test_o_limitador_usa_os_limites_configurados_para_a_leitura_de_vaga(self):
+        with patch.object(dependencies, "obter_configuracao_leitura_vaga") as configuracao:
+            configuracao.return_value.limite_por_minuto = 3
+            configuracao.return_value.limite_por_dia = 30
+            with patch.object(dependencies, "LimitadorLeituraVagaEmMemoria") as limitador:
+                dependencies.obter_limitador_pre_analise_vaga()
+
+        limitador.assert_called_once_with(limite_por_minuto=3, limite_por_dia=30)
+
+    def test_o_caso_de_uso_usa_o_mesmo_analisador_da_adaptacao_e_do_ats(self):
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "chave-de-teste", "TYPESAFE_API_KEY": "chave-de-teste"}):
+            pre_analise = dependencies.obter_service_pre_analisar_vaga()
+            adaptacao = dependencies.obter_service_adaptar_curriculo()
+            ats = dependencies.obter_service_analisar_ats_vaga()
+
+        assert pre_analise._analisador is adaptacao._analisador_vaga
+        assert pre_analise._analisador is ats._analisador_vaga
+
+
 class TestCasosDeUsoCompartilhamOCache:
     @pytest.fixture
     def ambiente_com_chaves(self):

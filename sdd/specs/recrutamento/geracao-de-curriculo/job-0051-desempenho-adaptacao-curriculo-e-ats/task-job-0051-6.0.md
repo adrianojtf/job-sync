@@ -17,9 +17,9 @@ Endpoint que aquece o cache da análise em segundo plano enquanto o candidato re
 
 ## Subtarefas
 
-- [ ] 6.1 Testes vermelhos do caso de uso (aquece o cache; validação; falha não vaza) e do router (`202`, `422`, `401`, `429`, CSRF).
-- [ ] 6.2 Implementar serviço, DTOs, validator, schema e rota (green).
-- [ ] 6.3 Atualizar `job-sync.postman_collection.json`; refatorar e rodar a suíte de API.
+- [x] 6.1 Testes vermelhos do caso de uso (aquece o cache; validação; falha não vaza) e do router (`202`, `422`, `401`, `429`, CSRF).
+- [x] 6.2 Implementar serviço, DTOs, validator, schema e rota (green).
+- [x] 6.3 Atualizar `job-sync.postman_collection.json`; refatorar e rodar a suíte de API.
 
 ## Detalhes de Implementação
 
@@ -34,8 +34,8 @@ Complexidade: medium. Dependências: 1.0, 2.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes de `PreAnalisarVaga` e do router de vaga (`tests/entrypoints/api/test_routers.py`).
-- [ ] Regressão: suíte de API.
+- [x] Testes de `PreAnalisarVaga` e do router de vaga (`tests/entrypoints/api/test_routers.py`).
+- [x] Regressão: suíte de API.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

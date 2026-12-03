@@ -32,6 +32,7 @@ from jobsync.vaga.domain.idioma_detectado import IdiomaDetectado
 from jobsync.vaga.service_layer.capturar_vaga.dtos import CapturarVagaInputDto
 from jobsync.vaga.service_layer.detectar_idioma_da_vaga.dtos import DetectarIdiomaDaVagaInputDto
 from jobsync.vaga.service_layer.extrair_dados_vaga.dtos import ExtrairDadosVagaInputDto
+from jobsync.vaga.service_layer.pre_analisar_vaga.dtos import PreAnalisarVagaInputDto
 
 
 class VagaCapturarRequest(BaseModel):
@@ -471,6 +472,29 @@ class DetectarIdiomaRequest(BaseModel):
 
     def to_dto(self) -> DetectarIdiomaDaVagaInputDto:
         return DetectarIdiomaDaVagaInputDto(descricao_vaga=self.descricao_vaga)
+
+
+class PreAnalisarVagaRequest(BaseModel):
+    """Payload para analisar a descrição da vaga em segundo plano, antes do pedido de adaptação."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"example": {"descricao_vaga": "Desenvolvedor Python com experiência em FastAPI."}}
+    )
+
+    descricao_vaga: str = Field(
+        min_length=1,
+        description="Texto completo da descrição da vaga, igual ao que será enviado à adaptação.",
+    )
+
+    @field_validator("descricao_vaga")
+    @classmethod
+    def validar_descricao_nao_vazia(cls, valor: str) -> str:
+        if not valor.strip():
+            raise ValueError("O texto da descrição da vaga é obrigatório.")
+        return valor
+
+    def to_dto(self, perfil_identificador: str) -> PreAnalisarVagaInputDto:
+        return PreAnalisarVagaInputDto(descricao_vaga=self.descricao_vaga, perfil_identificador=perfil_identificador)
 
 
 class IdiomaDetectadoResponse(BaseModel):

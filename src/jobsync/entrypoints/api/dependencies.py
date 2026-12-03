@@ -134,10 +134,12 @@ from jobsync.vaga.adapters.classificador_de_importancia_jev_client import (
 )
 from jobsync.vaga.adapters.detector_de_idioma_jev_client import DetectorDeIdiomaJevClient
 from jobsync.vaga.service_layer.detectar_idioma_da_vaga import DetectarIdiomaDaVaga
+from jobsync.vaga.service_layer.pre_analisar_vaga import PreAnalisarVaga
 from jobsync.vaga.adapters.extrator_dados_vaga_ia_client import ExtratorDadosVagaIaClient
 from jobsync.vaga.adapters.leitor_vaga_generico_client import LeitorVagaGenericoClient
 from jobsync.vaga.adapters.leitor_vaga_linkedin_client import LeitorVagaLinkedInClient
 from jobsync.vaga.adapters.limitador_leitura_vaga_em_memoria import LimitadorLeituraVagaEmMemoria
+from jobsync.vaga.domain.limitador_leitura_vaga_port import LimitadorLeituraVagaPort
 from jobsync.vaga.domain.link_vaga import FonteVaga
 from jobsync.vaga.domain.vaga_repository import VagaRepository
 from jobsync.entrypoints.leitura_vaga_config import (
@@ -549,6 +551,27 @@ def obter_limitador_leitura_vaga() -> LimitadorLeituraVagaEmMemoria:
         limite_por_minuto=configuracao.limite_por_minuto,
         limite_por_dia=configuracao.limite_por_dia,
     )
+
+
+@lru_cache(maxsize=1)
+def obter_limitador_pre_analise_vaga() -> LimitadorLeituraVagaEmMemoria:
+    """Limitador próprio da pré-análise (cada uma custa uma chamada de IA), com os limites da leitura de vaga."""
+    configuracao = obter_configuracao_leitura_vaga()
+    return LimitadorLeituraVagaEmMemoria(
+        limite_por_minuto=configuracao.limite_por_minuto,
+        limite_por_dia=configuracao.limite_por_dia,
+    )
+
+
+LimitadorPreAnaliseVagaDep = Annotated[LimitadorLeituraVagaPort, Depends(obter_limitador_pre_analise_vaga)]
+
+
+def obter_service_pre_analisar_vaga() -> PreAnalisarVaga:
+    """Monta o caso de uso que aquece o cache da análise da vaga, com o mesmo analisador da adaptação."""
+    return PreAnalisarVaga(analisador=_obter_analisador_de_vaga())
+
+
+ServicePreAnalisarVagaDep = Annotated[PreAnalisarVaga, Depends(obter_service_pre_analisar_vaga)]
 
 
 def obter_service_extrair_dados_vaga() -> ExtrairDadosVaga:

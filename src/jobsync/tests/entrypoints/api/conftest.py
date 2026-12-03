@@ -26,6 +26,7 @@ def singletons_de_processo_limpos():
         dependencies.obter_cliente_openai,
         dependencies.obter_cliente_jev,
         dependencies.obter_executor_de_tarefas,
+        dependencies.obter_limitador_pre_analise_vaga,
         dependencies._obter_analisador_de_vaga,
     )
     for funcao in funcoes:

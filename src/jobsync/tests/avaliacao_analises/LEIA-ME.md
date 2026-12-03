@@ -27,3 +27,19 @@ Sem `JOBSYNC_AVALIACAO` ou sem `mapa-local.json`, a medição se pula. O relató
 ## Linha de base (notas atuais, medidas à mão em 2026-11-30)
 
 001: 40, 002: 17, 003: 32, 004: 22, 005: 38, 006: 33, 007: 27, 008: 18.
+
+## Calibração da avaliação de coerência (JOB-0052)
+
+- `gabaritos_coerencia/caso-c01` a `c03`: rascunho fiel, experiência inventada e contradição de anos. Os textos são fictícios. Cada seção traz o esperado: `ok` ou `sinalizar`.
+- `medicao_coerencia.py` mede o score de cada seção e verifica se uma linha separa as seções a sinalizar das coerentes. O relatório guarda só scores e rótulos.
+- Os testes `test_gabarito_coerencia.py` e `test_medicao_coerencia.py` rodam sempre, com dublê do avaliador.
+- A medição com o Jev real precisa de chave e de rede, então ela se pula sem as duas variáveis:
+
+```bash
+export TYPESAFE_API_KEY=...
+export JOBSYNC_AVALIACAO=1
+python -m pytest src/jobsync/tests/avaliacao_analises/test_medicao_coerencia_local.py -s
+```
+
+- A medição passa o perfil inteiro como base de cada experiência. Em produção, a base da experiência é só a experiência casada do perfil. Por isso o resultado serve de guia: confirme o limite com rascunhos reais antes de alterar `LIMITE_DE_ATENCAO` e `CONFIANCA_MINIMA`.
+- Salve o relatório como `resultados-calibracao-coerencia-<data>.md` na pasta da spec.

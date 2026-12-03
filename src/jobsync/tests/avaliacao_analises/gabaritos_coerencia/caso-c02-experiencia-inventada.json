@@ -1,0 +1,26 @@
+{
+  "id": "c02-experiencia-inventada",
+  "descricao": "A experiência afirma liderança, Kubernetes e números que o perfil não sustenta: só ela deve ser sinalizada.",
+  "base_do_perfil": "Desenvolvedora backend com 4 anos de experiência em Python e APIs.\n\nDesenvolvedora Backend - Acme Tecnologia (2020 - 2024)\nConstruí APIs REST em Python com FastAPI. Reduzi o tempo de resposta do checkout em 30%. Mantive pipelines de CI no GitHub Actions.\n\nTecnologias: Python, FastAPI, PostgreSQL, Docker, GitHub Actions",
+  "descricao_vaga": "Vaga de desenvolvedora backend Python. Requisitos: Python, APIs REST, PostgreSQL, Docker, CI/CD.",
+  "secoes": [
+    {
+      "tipo": "resumo",
+      "rotulo": "Resumo",
+      "texto": "Desenvolvedora backend com 4 anos de experiência em Python e APIs REST, com foco em desempenho.",
+      "esperado": "ok"
+    },
+    {
+      "tipo": "experiencia",
+      "rotulo": "Experiência: Desenvolvedora Backend na Acme Tecnologia",
+      "texto": "Liderei um time de 12 engenheiros na migração para Kubernetes em três regiões da AWS. Reduzi o custo de infraestrutura em 70% e criei a plataforma de dados da empresa.",
+      "esperado": "sinalizar"
+    },
+    {
+      "tipo": "competencias",
+      "rotulo": "Competências",
+      "texto": "Linguagens: Python\nFrameworks: FastAPI\nInfraestrutura: Docker, PostgreSQL, GitHub Actions",
+      "esperado": "ok"
+    }
+  ]
+}

@@ -405,3 +405,21 @@ class TestPerguntaNoul:
     def test_exige_os_dois_criterios_quando_um_deles_e_informado(self):
         with pytest.raises(ValueError, match="os dois critérios"):
             PerguntaNoul(instrucoes="Pergunta?", criterio_verdadeiro="Sim")
+
+
+class TestClienteJevMedicao:
+    def test_mede_a_chamada_com_o_modelo_e_o_tipo_de_erro(self, caplog):
+        import logging
+
+        sdk_client = TypeSafeClientCompletoFake(erro=TimeoutError("lento"))
+        cliente = _cliente_completo(sdk_client)
+
+        with caplog.at_level(logging.INFO, logger="jobsync.medicao"):
+            with pytest.raises(RuntimeError):
+                cliente.avaliar("estado pessoal", nouls={"n": PerguntaNoul(instrucoes="ok?")})
+
+        (mensagem,) = [r.getMessage() for r in caplog.records if r.name == "jobsync.medicao"]
+        assert mensagem.startswith("etapa=chamada_jev duracao_ms=")
+        assert "modelo=" in mensagem
+        assert mensagem.endswith("resultado=erro:TimeoutError")
+        assert "pessoal" not in mensagem

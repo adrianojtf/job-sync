@@ -5,6 +5,8 @@ import json
 import os
 from typing import Any
 
+from jobsync.shared_kernel.domain.medicao_de_etapa import medir_etapa
+
 MODELO_PADRAO = "gpt-6-luna"
 
 
@@ -39,20 +41,21 @@ class ClienteOpenAI:
     def solicitar_json(self, prompt_sistema: str, prompt_usuario: str) -> dict:
         """Envia prompts e retorna a resposta JSON parseada."""
         try:
-            resposta = self._cliente.responses.create(
-                model=self._modelo,
-                input=[
-                    {
-                        "role": "system",
-                        "content": [{"type": "input_text", "text": prompt_sistema}],
-                    },
-                    {
-                        "role": "user",
-                        "content": [{"type": "input_text", "text": prompt_usuario}],
-                    },
-                ],
-                text={"format": {"type": "json_object"}},
-            )
+            with medir_etapa("chamada_openai", modelo=self._modelo):
+                resposta = self._cliente.responses.create(
+                    model=self._modelo,
+                    input=[
+                        {
+                            "role": "system",
+                            "content": [{"type": "input_text", "text": prompt_sistema}],
+                        },
+                        {
+                            "role": "user",
+                            "content": [{"type": "input_text", "text": prompt_usuario}],
+                        },
+                    ],
+                    text={"format": {"type": "json_object"}},
+                )
         except Exception as erro:
             raise RuntimeError("Falha ao solicitar resposta à API OpenAI.") from erro
 

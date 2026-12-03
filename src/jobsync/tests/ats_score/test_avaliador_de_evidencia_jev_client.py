@@ -108,3 +108,20 @@ class TestAvaliadorDeEvidenciaJevClient:
 
         with pytest.raises(type(erro)):
             avaliador.avaliar((PedidoDeEvidencia(0, _requisito("filas"), ("t",)),))
+
+
+def test_mede_o_lote_de_evidencias_com_a_quantidade_de_pedidos(caplog):
+    import logging
+
+    cliente = ClienteJevFake({"Docker": (0.9, 3), "Kafka": (0.1, 0)})
+    avaliador = AvaliadorDeEvidenciaJevClient(cliente_jev=cliente)
+    pedidos = [
+        PedidoDeEvidencia(0, _requisito("Docker"), ("trecho",)),
+        PedidoDeEvidencia(1, _requisito("Kafka"), ("trecho",)),
+    ]
+
+    with caplog.at_level(logging.INFO, logger="jobsync.medicao"):
+        avaliador.avaliar(pedidos)
+
+    mensagens = [r.getMessage() for r in caplog.records if r.name == "jobsync.medicao"]
+    assert any(m.startswith("etapa=avaliar_evidencias ") and " pedidos=2 " in m for m in mensagens)

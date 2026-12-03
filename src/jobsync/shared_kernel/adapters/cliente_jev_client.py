@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from jobsync.shared_kernel.domain.medicao_de_etapa import medir_etapa
 from jobsync.shared_kernel.domain.score_avaliacao import ResultadoDimensaoAvaliacao
 
 MODELO_PADRAO = "jev-1.14.0"
@@ -182,7 +183,8 @@ class ClienteJev:
             **self._montar_nouls(nouls),
         }
         try:
-            resposta = self._cliente.system_one(state=estado, questions=perguntas_sdk)
+            with medir_etapa("chamada_jev", modelo=self._modelo, perguntas=len(perguntas_sdk)):
+                resposta = self._cliente.system_one(state=estado, questions=perguntas_sdk)
         except Exception as erro:
             raise RuntimeError("Falha ao consultar o Jev.") from erro
 

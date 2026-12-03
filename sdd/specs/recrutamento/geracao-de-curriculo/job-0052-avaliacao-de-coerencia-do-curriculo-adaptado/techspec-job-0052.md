@@ -192,3 +192,10 @@ Regras de `.windsurf/rules/` consideradas: `code-design-standards.md` (camadas d
 2. Aceitar resultado parcial quando só uma seção falha?
 3. Valor do limite de atenção e da confiança mínima, a calibrar com os gabaritos. Os valores provisórios (score 60, confiança 0,5) estão no domínio; a medição da task 1.0 (pendente de execução humana) dá a primeira referência e a calibração final é da task 8.0.
 4. Cache de resultado idêntico (RF13): incluir no MVP ou depois?
+
+### Estado após a task 8.0
+
+- Questão 1 (latência) e questão 3 (limite e confiança): **continuam abertas**. A sessão de desenvolvimento não tinha `TYPESAFE_API_KEY` nem rede liberada para o host do Jev, então nenhum número foi medido. Os gabaritos (`tests/avaliacao_analises/gabaritos_coerencia`), a medição e a sugestão de limite estão prontos. Execute `test_medicao_coerencia_local.py` (ver `LEIA-ME.md`) e o script do spike, e registre os números em `spike/resultado-spike-job-0052.md` e em `resultados-calibracao-coerencia.md`. Só então altere `LIMITE_DE_ATENCAO` e `CONFIANCA_MINIMA`. Os valores atuais (60 e 0,5) seguem provisórios.
+- Questão 2 (resultado parcial): decidida como "não" no MVP; a falha de uma seção derruba a avaliação. Reabrir se a taxa de falha por seção mostrar que o custo para o usuário é alto.
+- Questão 4 (cache): fora do MVP. A avaliação só roda sob demanda, então o custo recai no clique.
+- A medição de calibração envia o perfil inteiro como base de cada experiência. Em produção a base é só a experiência casada. O resultado serve de guia, não de prova.

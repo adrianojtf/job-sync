@@ -85,3 +85,10 @@ Analisa o rascunho em revisão comparando-o ao perfil estruturado de origem e à
 3. Cache de resultado idêntico (RF13): vale a complexidade no MVP ou fica para depois?
 4. Rascunhos de PDF: aceitar avaliação sem fidelidade (só coerência interna e idioma) ou manter fora do escopo?
 5. Ação sugerida: texto fixo por dimensão é suficiente ou o time quer sugestões específicas por seção na fase 2?
+
+### Estado após a execução das tasks
+
+- Questões 1 e 2 (latência e limite de atenção): abertas. Dependem de medição com o Jev real, que exige `TYPESAFE_API_KEY` e rede liberada. Scripts e gabaritos estão prontos; ver a tech spec, "Estado após a task 8.0".
+- Questão 3 (cache): fora do MVP. O RF13 não foi implementado.
+- Questão 4 (rascunhos de PDF): fora do MVP. O botão só aparece com rascunho de origem em perfil estruturado.
+- Questão 5 (ação sugerida): o MVP usa texto fixo por dimensão. A decisão sobre sugestões específicas por seção fica para o time.

@@ -17,9 +17,9 @@ Calibrar o limite de atenção com casos reais, cobrir o fluxo completo em E2E e
 
 ## Subtarefas
 
-- [ ] 8.1 Criar gabaritos e rodar a avaliação manual conforme o `LEIA-ME.md`.
-- [ ] 8.2 Escrever e rodar os E2E em Playwright.
-- [ ] 8.3 Rodar as suítes completas (backend e frontend) e registrar o resultado.
+- [ ] 8.1 Criar gabaritos (feito) e rodar a avaliação manual conforme o `LEIA-ME.md` (pendente: exige `TYPESAFE_API_KEY`; ver `resultados-calibracao-coerencia.md`).
+- [x] 8.2 Escrever e rodar os E2E em Playwright.
+- [x] 8.3 Rodar as suítes completas (backend e frontend) e registrar o resultado.
 
 ## Detalhes de Implementação
 
@@ -35,8 +35,8 @@ Complexidade: medium. Dependências: 7.0.
 
 ## Testes da Tarefa
 
-- [ ] Playwright em `frontend/e2e`.
-- [ ] Suíte completa do backend e do frontend.
+- [x] Playwright em `frontend/e2e`.
+- [x] Suíte completa do backend e do frontend.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

@@ -152,6 +152,8 @@ Estender `tests/avaliacao_analises` com gabaritos: rascunho fiel, rascunho com e
 
 ### Decisões Principais
 
+- **Porta própria para o perfil (desvio da versão inicial desta spec):** o serviço recebe `PerfilDeOrigemPort`, definida em `curriculo/domain/`, e não `PerfilEstruturadoRepository`. O domínio `perfil_estruturado` já importa `curriculo`; importar no sentido contrário criaria ciclo entre domínios e quebraria o contrato do `lint-imports`. A implementação da porta, que lê o perfil pelo `PerfilEstruturadoRepository` e converte para `PerfilDeOrigem`, fica na composição (`entrypoints/api`), como já acontece em `curriculo_pre_montado.py`. A porta `AvaliadorCoerenciaPort.avaliar` também recebe `termos_pessoais` para a anonimização.
+
 - **Jev como juiz:** reprodutível e padrão do projeto. Alternativa rejeitada: OpenAI com texto livre, que dá justificativa por trecho mas varia entre chamadas e é custo e latência extras. Fica como fase 2.
 - **Por seção (opção B do debate):** o usuário sabe onde agir. Custa N+3 chamadas, mitigado por paralelismo limitado.
 - **Rascunho no corpo, perfil no servidor:** reflete edições e impede que o cliente forje a base.

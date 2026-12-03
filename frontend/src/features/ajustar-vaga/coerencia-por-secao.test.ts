@@ -1,5 +1,5 @@
 import type { AvaliacaoSecaoCoerencia } from "../../api/tipos";
-import { chavesDasSecoes } from "./coerencia-por-secao";
+import { chaveDoCampoEditado, chavesDasSecoes } from "./coerencia-por-secao";
 
 const secao = (tipo: AvaliacaoSecaoCoerencia["tipo"], rotulo: string): AvaliacaoSecaoCoerencia => ({
   tipo,
@@ -35,5 +35,20 @@ describe("chavesDasSecoes", () => {
 
   it("devolve lista vazia sem seções", () => {
     expect(chavesDasSecoes([])).toEqual([]);
+  });
+});
+
+describe("chaveDoCampoEditado", () => {
+  it.each([
+    ["resumo_profissional", "resumo"],
+    ["competencias", "competencias"],
+    ["competencias.0.tags", "competencias"],
+    ["experiencias.2.cargo", "experiencia:2"],
+    ["experiencias.0.conquistas.1", "experiencia:0"],
+    ["secoes.1.conteudo", "rascunho_inteiro"],
+    ["nome_completo", "rascunho_inteiro"],
+    [undefined, "rascunho_inteiro"],
+  ])("o campo %s pertence à seção %s", (campo, chave) => {
+    expect(chaveDoCampoEditado(campo)).toBe(chave);
   });
 });

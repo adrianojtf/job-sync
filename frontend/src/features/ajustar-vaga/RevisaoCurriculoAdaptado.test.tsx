@@ -1957,3 +1957,233 @@ describe("RevisaoCurriculoAdaptado — layout compacto", () => {
     });
   });
 });
+
+describe("RevisaoCurriculoAdaptado — coerência do currículo (JOB-0052)", () => {
+  const guiaAts = {
+    perfilIdentificador: "ana",
+    gravarNoPerfil: true,
+    experienciasDoPerfil: [],
+  };
+  const pedidos: Record<string, unknown>[] = [];
+
+  function servir(
+    respostas: (() => Response | Promise<Response>)[] = [
+      () => HttpResponse.json(avaliacaoApi(72, 85)),
+    ],
+  ) {
+    pedidos.length = 0;
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/curriculos/em-edicao/analises-ats`, () =>
+        HttpResponse.json({
+          nome_completo: "Ana Souza",
+          nota: 60,
+          requisitos_faltantes: [],
+          sugestoes: [],
+          achados: [],
+        }),
+      ),
+      http.post(`${API_TESTE}/v1/curriculos/avaliacoes-coerencia`, async ({ request }) => {
+        pedidos.push((await request.json()) as Record<string, unknown>);
+        return (
+          respostas.at(Math.min(pedidos.length, respostas.length) - 1)?.() ?? HttpResponse.error()
+        );
+      }),
+    );
+  }
+
+  function avaliacaoApi(scoreGeral: number, scoreResumo: number) {
+    return {
+      score_geral: scoreGeral,
+      secoes: [
+        {
+          tipo: "resumo",
+          rotulo: "Resumo",
+          score: scoreResumo,
+          sinalizada: scoreResumo < 60,
+          dimensoes: {},
+          acoes_sugeridas: scoreResumo < 60 ? ["Confira o perfil."] : [],
+        },
+        {
+          tipo: "experiencia",
+          rotulo: "Experiência: Dev na TechCorp",
+          score: 80,
+          sinalizada: false,
+          dimensoes: {},
+          acoes_sugeridas: [],
+        },
+        {
+          tipo: "competencias",
+          rotulo: "Competências",
+          score: 80,
+          sinalizada: false,
+          dimensoes: {},
+          acoes_sugeridas: [],
+        },
+        {
+          tipo: "rascunho_inteiro",
+          rotulo: "Rascunho inteiro",
+          score: 80,
+          sinalizada: false,
+          dimensoes: {},
+          acoes_sugeridas: [],
+        },
+      ],
+    };
+  }
+
+  it("sem a edição guiada pelo perfil, não mostra o painel nem o botão", () => {
+    servir();
+
+    renderizar({ rascunho: rascunhoDePdf });
+
+    expect(
+      screen.queryByRole("region", { name: /coerência do currículo/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("não avalia ao abrir nem ao editar: só quando o usuário clica em Avaliar", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ guiaAts });
+    await screen.findByRole("region", { name: /coerência do currículo/i });
+
+    await usuario.type(screen.getByLabelText("Resumo profissional"), " Mais texto.");
+    await usuario.tab();
+    await new Promise((resolver) => setTimeout(resolver, 100));
+
+    expect(pedidos).toHaveLength(0);
+  });
+
+  it("Avaliar envia o perfil, a vaga e o rascunho com as edições, e mostra o resultado", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ guiaAts });
+    await screen.findByRole("region", { name: /coerência do currículo/i });
+    await usuario.type(screen.getByLabelText("Resumo profissional"), " Atuo com Kafka.");
+
+    await usuario.click(screen.getByRole("button", { name: "Avaliar" }));
+
+    const painel = screen.getByRole("region", { name: /coerência do currículo/i });
+    expect(await within(painel).findByText("72")).toBeInTheDocument();
+    expect(pedidos[0]).toMatchObject({
+      perfil_identificador: "ana",
+      descricao_vaga: "Vaga Java com Kafka.",
+      idioma_alvo: "en",
+    });
+    expect(JSON.stringify(pedidos[0])).toContain("Atuo com Kafka.");
+    expect(within(painel).getByText("Experiência: Dev na TechCorp")).toBeInTheDocument();
+  });
+
+  it("editar uma seção depois da avaliação marca só ela como desatualizada", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ guiaAts });
+    const painel = await screen.findByRole("region", { name: /coerência do currículo/i });
+    await usuario.click(within(painel).getByRole("button", { name: "Avaliar" }));
+    await within(painel).findByText("72");
+
+    await usuario.type(screen.getByLabelText("Resumo profissional"), " Mais.");
+
+    const itens = within(painel).getAllByRole("listitem");
+    expect(itens[0]).toHaveTextContent(/desatualizada/i);
+    expect(itens[1]).not.toHaveTextContent(/desatualizada/i);
+    expect(within(painel).getByText(/avaliação desatualizada/i)).toBeInTheDocument();
+  });
+
+  it("Reavaliar atualiza o score, mostra a variação e limpa a desatualização", async () => {
+    servir([
+      () => HttpResponse.json(avaliacaoApi(72, 85)),
+      () => HttpResponse.json(avaliacaoApi(80, 90)),
+    ]);
+    const usuario = userEvent.setup();
+    renderizar({ guiaAts });
+    const painel = await screen.findByRole("region", { name: /coerência do currículo/i });
+    await usuario.click(within(painel).getByRole("button", { name: "Avaliar" }));
+    await within(painel).findByText("72");
+    await usuario.type(screen.getByLabelText("Resumo profissional"), " Mais.");
+
+    await usuario.click(within(painel).getByRole("button", { name: "Reavaliar" }));
+
+    expect(await within(painel).findByText("80")).toBeInTheDocument();
+    expect(within(painel).getByText("+8")).toBeInTheDocument();
+    expect(within(painel).queryByText(/desatualizada/i)).not.toBeInTheDocument();
+  });
+
+  it("clicar na seção leva o foco ao campo do resumo", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ guiaAts });
+    const painel = await screen.findByRole("region", { name: /coerência do currículo/i });
+    await usuario.click(within(painel).getByRole("button", { name: "Avaliar" }));
+    await within(painel).findByText("72");
+
+    await usuario.click(within(painel).getByRole("button", { name: "Resumo" }));
+
+    expect(screen.getByLabelText("Resumo profissional")).toHaveFocus();
+  });
+
+  it("clicar na experiência leva o foco ao cartão dela", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ guiaAts });
+    const painel = await screen.findByRole("region", { name: /coerência do currículo/i });
+    await usuario.click(within(painel).getByRole("button", { name: "Avaliar" }));
+    await within(painel).findByText("72");
+
+    await usuario.click(
+      within(painel).getByRole("button", { name: /experiência: dev na techcorp/i }),
+    );
+
+    const cartao = screen.getByRole("group", { name: "Experiência 1" });
+    expect(cartao.contains(document.activeElement)).toBe(true);
+  });
+
+  it("clicar em Competências leva o foco ao editor delas", async () => {
+    servir();
+    const usuario = userEvent.setup();
+    renderizar({ guiaAts });
+    const painel = await screen.findByRole("region", { name: /coerência do currículo/i });
+    await usuario.click(within(painel).getByRole("button", { name: "Avaliar" }));
+    await within(painel).findByText("72");
+
+    await usuario.click(within(painel).getByRole("button", { name: "Competências" }));
+
+    const [editor] = screen.getAllByRole("region", { name: "Competências" });
+    expect(editor?.contains(document.activeElement)).toBe(true);
+  });
+
+  it("score baixo nunca impede confirmar e gerar o PDF", async () => {
+    servir([() => HttpResponse.json(avaliacaoApi(30, 10))]);
+    const usuario = userEvent.setup();
+    const { aoConfirmar } = renderizar({ guiaAts });
+    const painel = await screen.findByRole("region", { name: /coerência do currículo/i });
+    await usuario.click(within(painel).getByRole("button", { name: "Avaliar" }));
+    await within(painel).findByText("30");
+    expect(within(painel).getByText("Confira o perfil.")).toBeInTheDocument();
+
+    const confirmar = screen.getByRole("button", { name: "Confirmar e gerar PDF" });
+    expect(confirmar).toBeEnabled();
+    await usuario.click(confirmar);
+
+    await waitFor(() => expect(aoConfirmar).toHaveBeenCalledTimes(1));
+  });
+
+  it("explica quando o serviço está indisponível e deixa continuar editando", async () => {
+    servir([
+      () =>
+        HttpResponse.json(
+          { title: "Avaliação de coerência indisponível", status: 502 },
+          { status: 502, headers: { "content-type": "application/problem+json" } },
+        ),
+    ]);
+    const usuario = userEvent.setup();
+    const { aoConfirmar } = renderizar({ guiaAts });
+    const painel = await screen.findByRole("region", { name: /coerência do currículo/i });
+
+    await usuario.click(within(painel).getByRole("button", { name: "Avaliar" }));
+
+    expect(await within(painel).findByRole("alert")).toHaveTextContent(/indisponível/i);
+    await usuario.click(screen.getByRole("button", { name: "Confirmar e gerar PDF" }));
+    await waitFor(() => expect(aoConfirmar).toHaveBeenCalledTimes(1));
+  });
+});

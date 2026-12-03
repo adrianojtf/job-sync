@@ -43,8 +43,11 @@ import { achadosDaExperiencia, achadosDasTecnologias, achadosDoResumo } from "./
 import { ElucidarEMelhorar } from "./ElucidarEMelhorar";
 import type { GuiaAts } from "./guia-ats";
 import { PainelAts } from "./PainelAts";
+import { PainelCoerencia } from "./PainelCoerencia";
+import { chaveDoCampoEditado, type ChaveDaSecao } from "./coerencia-por-secao";
 import { SugestaoExperienciaAdaptada } from "./SugestaoExperienciaAdaptada";
 import { useAtsDoRascunho } from "./use-ats-do-rascunho";
+import { useCoerenciaDoRascunho } from "./use-coerencia-do-rascunho";
 import {
   experienciaAdaptadaParaAvaliacao,
   curriculoAtualDoFormulario,
@@ -125,6 +128,34 @@ export function RevisaoCurriculoAdaptado({
     obterRascunho: () => formularioParaRascunho(form.getValues(), rascunho),
     contextoVaga,
   });
+  const coerencia = useCoerenciaDoRascunho({
+    habilitado: guiaAts !== undefined,
+    perfil: guiaAts?.perfilIdentificador ?? "",
+    obterRascunho: () => formularioParaRascunho(form.getValues(), rascunho),
+    contextoVaga,
+  });
+  const { registrarEdicao } = coerencia;
+  useEffect(
+    () =>
+      form.subscribe({
+        formState: { values: true },
+        callback: ({ name }) => registrarEdicao(chaveDoCampoEditado(name)),
+      }),
+    [form, registrarEdicao],
+  );
+  const competenciasRef = useRef<HTMLDivElement>(null);
+  const irParaSecao = (chave: ChaveDaSecao) => {
+    if (chave === "resumo") form.setFocus("resumo_profissional");
+    else if (chave === "competencias")
+      competenciasRef.current?.querySelector<HTMLElement>("input, textarea, button")?.focus();
+    else if (chave.startsWith("experiencia:")) {
+      const numero = Number(chave.slice("experiencia:".length)) + 1;
+      document
+        .querySelector(`[role="group"][aria-label="Experiência ${numero}"]`)
+        ?.querySelector<HTMLElement>("button[aria-expanded]")
+        ?.focus();
+    }
+  };
   const experienciasAtuais = useWatch({ control: form.control, name: "experiencias" });
   const rotulosDasExperiencias = (experienciasAtuais ?? []).map(
     (experiencia) => `${experiencia.cargo} - ${experiencia.empresa}`,
@@ -258,32 +289,34 @@ export function RevisaoCurriculoAdaptado({
               />
             )}
 
-            <Controller
-              control={form.control}
-              name="competencias"
-              render={({ field }) => (
-                <EditorCompetencias
-                  valor={field.value}
-                  aoMudar={field.onChange}
-                  titulo="Competências"
-                  complemento={
-                    <>
-                      <SugestaoIA
-                        rotuloBloco="tecnologias"
-                        textoAtual={categoriasParaTexto(field.value)}
-                        sugerir={sugestoes.secao("TECNOLOGIAS", tituloCompetencias(rascunho))}
-                        aplicar={(texto) => field.onChange(categoriasDeTexto(texto))}
-                      />
-                      {elucidar({
-                        secao: "tecnologias",
-                        rotulo: "tecnologias",
-                        achados: achadosDasTecnologias(achados),
-                      })}
-                    </>
-                  }
-                />
-              )}
-            />
+            <div ref={competenciasRef}>
+              <Controller
+                control={form.control}
+                name="competencias"
+                render={({ field }) => (
+                  <EditorCompetencias
+                    valor={field.value}
+                    aoMudar={field.onChange}
+                    titulo="Competências"
+                    complemento={
+                      <>
+                        <SugestaoIA
+                          rotuloBloco="tecnologias"
+                          textoAtual={categoriasParaTexto(field.value)}
+                          sugerir={sugestoes.secao("TECNOLOGIAS", tituloCompetencias(rascunho))}
+                          aplicar={(texto) => field.onChange(categoriasDeTexto(texto))}
+                        />
+                        {elucidar({
+                          secao: "tecnologias",
+                          rotulo: "tecnologias",
+                          achados: achadosDasTecnologias(achados),
+                        })}
+                      </>
+                    }
+                  />
+                )}
+              />
+            </div>
 
             {valoresIniciais.secoes.map((secao, indice) => {
               const bloco = SECOES_TEXTO[secao.tipo];
@@ -336,18 +369,31 @@ export function RevisaoCurriculoAdaptado({
         </div>
 
         {guiaAts && (
-          <aside className={estilos.lateral} aria-label="Painel do ATS">
-            <PainelAts
-              analise={ats.analise}
-              notaAnterior={ats.notaAnterior}
-              carregando={ats.carregando}
-              erro={ats.erro}
-              rotulosDasExperiencias={rotulosDasExperiencias}
-              aoReavaliar={ats.reavaliar}
-              desatualizada={analiseDefasada !== null && analiseDefasada === ats.analise}
-              aoAdicionar={setAchadoEmAdicao}
-            />
-          </aside>
+          <div className={estilos.lateral}>
+            <aside aria-label="Painel de coerência">
+              <PainelCoerencia
+                avaliacao={coerencia.avaliacao}
+                scoreAnterior={coerencia.scoreAnterior}
+                carregando={coerencia.carregando}
+                erro={coerencia.erro}
+                secoesDesatualizadas={coerencia.secoesDesatualizadas}
+                aoAvaliar={coerencia.avaliar}
+                aoIrParaSecao={irParaSecao}
+              />
+            </aside>
+            <aside aria-label="Painel do ATS">
+              <PainelAts
+                analise={ats.analise}
+                notaAnterior={ats.notaAnterior}
+                carregando={ats.carregando}
+                erro={ats.erro}
+                rotulosDasExperiencias={rotulosDasExperiencias}
+                aoReavaliar={ats.reavaliar}
+                desatualizada={analiseDefasada !== null && analiseDefasada === ats.analise}
+                aoAdicionar={setAchadoEmAdicao}
+              />
+            </aside>
+          </div>
         )}
       </div>
 

@@ -239,6 +239,17 @@ score geral de 0 a 100 e resultados por dimensão (score, nível e confiança):
   individual em relação a uma vaga-alvo nas dimensões clareza de escrita,
   qualidade/detalhe, aderência à vaga e consistência textual. O texto não é
   persistido nem alterado.
+- `POST /v1/curriculos/avaliacoes-coerencia` — avalia, por clique do usuário, o
+  rascunho do currículo adaptado em revisão (com as edições ainda não salvas)
+  contra o perfil estruturado de origem e a vaga. Devolve `score_geral` e uma
+  entrada por seção (resumo, cada experiência, competências e o rascunho
+  inteiro) com `score`, `sinalizada`, o resultado por dimensão
+  (`fidelidade_perfil`, `plausibilidade_conquistas`, `aderencia_vaga`,
+  `coerencia_interna`, `consistencia_idioma`) e `acoes_sugeridas` em texto fixo.
+  O perfil é lido no servidor e o texto enviado ao Jev é anonimizado. Responde
+  `404` se o perfil não existe, `422` para entrada inválida ou rascunho sem
+  experiências estruturadas (origem em PDF) e `502` se o Jev estiver
+  indisponível ou sem chave. O texto e o resultado não são persistidos.
 
 `POST /v1/curriculos/{id}/adaptacoes` também executa a avaliação da vaga antes
 de adaptar e devolve os resultados em campos aditivos (`avaliacao_vaga`,
@@ -249,7 +260,11 @@ experiências. Um score baixo nunca bloqueia a adaptação e, se o Jev estiver
 indisponível, o fluxo prossegue e sinaliza as avaliações como `indisponivel`.
 
 Limitações: a dimensão `consistencia_textual` mede apenas coerência e
-sustentação interna do texto — não é verificação factual externa.
+sustentação interna do texto — não é verificação factual externa. O mesmo vale
+para a avaliação de coerência do currículo adaptado: ela mede coerência e
+sustentação pelo perfil fornecido, não verifica fatos externos (empresas, datas,
+certificações) e não garante aprovação. Um score baixo é um aviso e nunca bloqueia
+a edição, o salvamento nem a geração do PDF.
 
 ## Leitura de vaga por link (JOB-0047)
 

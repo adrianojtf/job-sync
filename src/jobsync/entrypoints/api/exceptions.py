@@ -36,6 +36,10 @@ from jobsync.vaga.service_layer.avaliar_descricao_vaga.exceptions import (
 from jobsync.curriculo.service_layer.avaliar_experiencia.exceptions import (
     AvaliacaoExperienciaIndisponivel,
 )
+from jobsync.curriculo.service_layer.avaliar_coerencia_curriculo_adaptado.exceptions import (
+    AvaliacaoCoerenciaIndisponivel,
+    PerfilDeOrigemNaoEncontrado,
+)
 from jobsync.curriculo.service_layer.sugestao_ia_indisponivel import SugestaoIAIndisponivel
 
 logger = logging.getLogger(__name__)
@@ -87,6 +91,30 @@ def adicionar_handlers_excecao(app: FastAPI) -> None:
             title="Avaliação de experiência indisponível",
             detail=str(exc),
             type_slug="avaliacao-experiencia-indisponivel",
+        )
+
+    @app.exception_handler(AvaliacaoCoerenciaIndisponivel)
+    async def _avaliacao_coerencia_indisponivel_handler(
+        request: Request, exc: AvaliacaoCoerenciaIndisponivel
+    ) -> JSONResponse:
+        return _problem_response(
+            request=request,
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            title="Avaliação de coerência indisponível",
+            detail=str(exc),
+            type_slug="avaliacao-coerencia-indisponivel",
+        )
+
+    @app.exception_handler(PerfilDeOrigemNaoEncontrado)
+    async def _perfil_de_origem_nao_encontrado_handler(
+        request: Request, exc: PerfilDeOrigemNaoEncontrado
+    ) -> JSONResponse:
+        return _problem_response(
+            request=request,
+            status_code=status.HTTP_404_NOT_FOUND,
+            title="Perfil não encontrado",
+            detail=str(exc),
+            type_slug="perfil-nao-encontrado",
         )
 
     @app.exception_handler(VagaNaoEncontrada)

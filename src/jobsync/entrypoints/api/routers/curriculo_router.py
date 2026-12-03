@@ -44,6 +44,7 @@ from jobsync.entrypoints.api.dependencies import (
     ServiceBuscarCurriculoAdaptadoDep,
     ServiceAdaptarCurriculoDep,
     ServiceAnalisarAtsVagaDep,
+    ServiceAvaliarCoerenciaDep,
     ServiceAvaliarExperienciaDep,
     ServiceBuscarPerfilEstruturadoDep,
     ServiceGerarCartaApresentacaoDep,
@@ -64,7 +65,9 @@ from jobsync.entrypoints.api.dependencies import (
 from jobsync.entrypoints.api.schemas.curriculo import (
     AdaptarCurriculoRequest,
     AdaptarCurriculoResponse,
+    AvaliacaoCoerenciaResponse,
     AvaliacaoExperienciaResponse,
+    AvaliarCoerenciaRequest,
     AvaliarExperienciaRequest,
     AnalisarAtsRequest,
     AnalisarAtsResponse,
@@ -132,6 +135,55 @@ def avaliar_experiencia(
     """Retorna score e categorias estruturadas para uma experiência profissional."""
     avaliacao = service.executar(body.to_dto())
     return AvaliacaoExperienciaResponse.from_domain(avaliacao)
+
+
+@router.post(
+    "/curriculos/avaliacoes-coerencia",
+    response_model=AvaliacaoCoerenciaResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Avaliar coerência do currículo adaptado",
+    description=(
+        "Avalia, sob demanda, se o rascunho do currículo adaptado é coerente com o perfil de origem e a "
+        "vaga, com scores por seção e por dimensão. O resultado é um aviso: nunca bloqueia a edição, o "
+        "salvamento nem a geração do PDF. Mede coerência e sustentação pelo perfil fornecido, sem "
+        "verificação factual externa e sem garantia de aprovação. O texto e o resultado não são "
+        "persistidos."
+    ),
+    responses={
+        status.HTTP_403_FORBIDDEN: {
+            "model": ProblemaResponse,
+            "description": "O perfil informado não pertence ao usuário autenticado.",
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "model": ProblemaResponse,
+            "description": "O perfil de origem do rascunho não foi encontrado.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "model": ProblemaResponse,
+            "description": (
+                "Perfil, vaga ou rascunho ausente ou inválido, ou rascunho sem experiências "
+                "estruturadas (origem em PDF)."
+            ),
+        },
+        status.HTTP_502_BAD_GATEWAY: {
+            "model": ProblemaResponse,
+            "description": "O provedor de avaliação está indisponível ou não está configurado.",
+        },
+    },
+)
+def avaliar_coerencia_curriculo_adaptado(
+    body: AvaliarCoerenciaRequest,
+    service: ServiceAvaliarCoerenciaDep,
+) -> AvaliacaoCoerenciaResponse:
+    """Retorna o score geral e os resultados por seção do rascunho em revisão."""
+    try:
+        avaliacao = service.executar(body.to_dto())
+    except ValueError as erro:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(erro),
+        )
+    return AvaliacaoCoerenciaResponse.from_domain(avaliacao)
 
 
 @router.post(

@@ -19,9 +19,9 @@ Adicionar à tela de revisão o botão "Avaliar" e o painel com o score geral, a
 
 ## Subtarefas
 
-- [ ] 7.1 Vitest de `PainelCoerencia` e do botão em `RevisaoCurriculoAdaptado` (red).
-- [ ] 7.2 Implementar painel e integração (green).
-- [ ] 7.3 Atualizar o protótipo `revisao_curriculo_adaptado_prototipo.html`, refatorar e rodar os testes.
+- [x] 7.1 Vitest de `PainelCoerencia` e do botão em `RevisaoCurriculoAdaptado` (red).
+- [x] 7.2 Implementar painel e integração (green).
+- [x] 7.3 Atualizar o protótipo `revisao_curriculo_adaptado_prototipo.html`, refatorar e rodar os testes.
 
 ## Detalhes de Implementação
 
@@ -37,8 +37,8 @@ Complexidade: high. Dependências: 6.0.
 
 ## Testes da Tarefa
 
-- [ ] Vitest de `PainelCoerencia` e de `RevisaoCurriculoAdaptado`.
-- [ ] Regressão: `npm test` do frontend.
+- [x] Vitest de `PainelCoerencia` e de `RevisaoCurriculoAdaptado`.
+- [x] Regressão: `npm test` do frontend.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

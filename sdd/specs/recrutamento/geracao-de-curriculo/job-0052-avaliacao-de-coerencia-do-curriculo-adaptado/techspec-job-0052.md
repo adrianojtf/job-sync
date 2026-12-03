@@ -152,6 +152,8 @@ Estender `tests/avaliacao_analises` com gabaritos: rascunho fiel, rascunho com e
 
 ### Decisões Principais
 
+- **Porta própria para o perfil (desvio da versão inicial desta spec):** o serviço recebe `PerfilDeOrigemPort`, definida em `curriculo/domain/`, e não `PerfilEstruturadoRepository`. O domínio `perfil_estruturado` já importa `curriculo`; importar no sentido contrário criaria ciclo entre domínios e quebraria o contrato do `lint-imports`. A implementação da porta, que lê o perfil pelo `PerfilEstruturadoRepository` e converte para `PerfilDeOrigem`, fica na composição (`entrypoints/api`), como já acontece em `curriculo_pre_montado.py`. A porta `AvaliadorCoerenciaPort.avaliar` também recebe `termos_pessoais` para a anonimização.
+
 - **Jev como juiz:** reprodutível e padrão do projeto. Alternativa rejeitada: OpenAI com texto livre, que dá justificativa por trecho mas varia entre chamadas e é custo e latência extras. Fica como fase 2.
 - **Por seção (opção B do debate):** o usuário sabe onde agir. Custa N+3 chamadas, mitigado por paralelismo limitado.
 - **Rascunho no corpo, perfil no servidor:** reflete edições e impede que o cliente forje a base.
@@ -186,7 +188,14 @@ Regras de `.windsurf/rules/` consideradas: `code-design-standards.md` (camadas d
 
 ## Questões em Aberto
 
-1. Latência real das N+3 chamadas (resultado do spike) e se o agrupamento de dimensões por chamada é suficiente.
+1. Latência real das N+3 chamadas (resultado do spike) e se o agrupamento de dimensões por chamada é suficiente. Aguarda a medição da task 1.0, pendente de execução humana (`spike/resultado-spike-job-0052.md`).
 2. Aceitar resultado parcial quando só uma seção falha?
-3. Valor do limite de atenção e da confiança mínima, a calibrar com os gabaritos.
+3. Valor do limite de atenção e da confiança mínima, a calibrar com os gabaritos. Os valores provisórios (score 60, confiança 0,5) estão no domínio; a medição da task 1.0 (pendente de execução humana) dá a primeira referência e a calibração final é da task 8.0.
 4. Cache de resultado idêntico (RF13): incluir no MVP ou depois?
+
+### Estado após a task 8.0
+
+- Questão 1 (latência) e questão 3 (limite e confiança): **continuam abertas**. A sessão de desenvolvimento não tinha `TYPESAFE_API_KEY` nem rede liberada para o host do Jev, então nenhum número foi medido. Os gabaritos (`tests/avaliacao_analises/gabaritos_coerencia`), a medição e a sugestão de limite estão prontos. Execute `test_medicao_coerencia_local.py` (ver `LEIA-ME.md`) e o script do spike, e registre os números em `spike/resultado-spike-job-0052.md` e em `resultados-calibracao-coerencia.md`. Só então altere `LIMITE_DE_ATENCAO` e `CONFIANCA_MINIMA`. Os valores atuais (60 e 0,5) seguem provisórios.
+- Questão 2 (resultado parcial): decidida como "não" no MVP; a falha de uma seção derruba a avaliação. Reabrir se a taxa de falha por seção mostrar que o custo para o usuário é alto.
+- Questão 4 (cache): fora do MVP. A avaliação só roda sob demanda, então o custo recai no clique.
+- A medição de calibração envia o perfil inteiro como base de cada experiência. Em produção a base é só a experiência casada. O resultado serve de guia, não de prova.

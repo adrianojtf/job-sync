@@ -18,9 +18,9 @@ Orquestrar a avaliação: carregar o perfil, montar uma tarefa por seção, roda
 
 ## Subtarefas
 
-- [ ] 4.1 Testes do serviço com porta falsa e `ExecutorSequencial`: tarefas por tipo, perfil ausente, ordem, erro vira indisponibilidade, rascunho sem experiências estruturadas (red).
-- [ ] 4.2 Implementar serviço, DTOs, validador e exceção (green).
-- [ ] 4.3 Refatorar e rodar os testes.
+- [x] 4.1 Testes do serviço com porta falsa e `ExecutorSequencial`: tarefas por tipo, perfil ausente, ordem, erro vira indisponibilidade, rascunho sem experiências estruturadas (red).
+- [x] 4.2 Implementar serviço, DTOs, validador e exceção (green).
+- [x] 4.3 Refatorar e rodar os testes.
 
 ## Detalhes de Implementação
 
@@ -36,8 +36,8 @@ Complexidade: medium. Dependências: 2.0, 3.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes de `AvaliarCoerenciaCurriculoAdaptado`.
-- [ ] Regressão: suíte do contexto `curriculo`.
+- [x] Testes de `AvaliarCoerenciaCurriculoAdaptado`.
+- [x] Regressão: suíte do contexto `curriculo`.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

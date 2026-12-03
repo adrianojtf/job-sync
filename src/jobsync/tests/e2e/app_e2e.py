@@ -11,7 +11,7 @@ import os
 from dataclasses import dataclass, replace
 from typing import Optional
 
-from fastapi import Query
+from fastapi import Depends, Query
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
@@ -21,6 +21,8 @@ from jobsync.curriculo.adapters.gerador_pdf_client import GeradorPdfClient
 from jobsync.curriculo.domain.achado_ats import AchadoAts, DestinoDoConteudo, TipoDeEvidencia
 from jobsync.curriculo.domain.ajustador_experiencia_port import AjustadorExperienciaPort
 from jobsync.curriculo.domain.ajustador_texto_port import AjustadorTextoPort
+from jobsync.curriculo.domain.avaliacao_coerencia import AvaliacaoSecao, SecaoParaAvaliacao
+from jobsync.curriculo.domain.avaliador_coerencia_port import AvaliadorCoerenciaPort
 from jobsync.curriculo.domain.avaliador_experiencia_port import AvaliadorExperienciaPort
 from jobsync.curriculo.domain.extrator_curriculo_port import ExtratorCurriculoPort
 from jobsync.curriculo.domain.identificador_equivalencias_port import IdentificadorEquivalenciasPort
@@ -37,6 +39,7 @@ from jobsync.curriculo.service_layer.redigir_elucidacao import RedigirElucidacao
 from jobsync.curriculo.domain.melhorador_texto_curriculo_port import MelhoradorTextoCurriculoPort
 from jobsync.curriculo.service_layer.adaptar_curriculo_para_vaga import AdaptarCurriculoParaVaga
 from jobsync.curriculo.service_layer.analisar_ats_vaga import AnalisarAtsVaga
+from jobsync.curriculo.service_layer.avaliar_coerencia_curriculo_adaptado import AvaliarCoerenciaCurriculoAdaptado
 from jobsync.curriculo.service_layer.avaliar_experiencia import AvaliarExperiencia
 from jobsync.curriculo.service_layer.gerar_carta_apresentacao.service import GerarCartaApresentacao
 from jobsync.curriculo.service_layer.sugerir_ajuste_experiencia import SugerirAjusteExperiencia
@@ -53,6 +56,7 @@ from jobsync.autenticacao.adapters import (
 from jobsync.autenticacao.domain.provedor_identidade import IdentidadeAutenticada
 from jobsync.autenticacao.service_layer.associar_email_a_perfil import AssociarEmailAPerfil
 from jobsync.entrypoints.api import dependencies
+from jobsync.entrypoints.api.curriculo_pre_montado import PerfilDeOrigemDoPerfilEstruturado
 from jobsync.entrypoints.api.main import app
 from jobsync.entrypoints.autenticacao_config import (
     configuracao_autenticacao_do_ambiente,
@@ -278,6 +282,37 @@ class AvaliadorExperienciaE2E(AvaliadorExperienciaPort):
         )
 
 
+MARCA_DE_COERENCIA_BAIXA = "INVENTADO"
+
+
+class AvaliadorCoerenciaE2E(AvaliadorCoerenciaPort):
+    """Dá score baixo à seção que contém a marca `INVENTADO` e score alto às demais."""
+
+    def avaliar(
+        self,
+        secao: SecaoParaAvaliacao,
+        base: str,
+        descricao_vaga: str,
+        termos_pessoais: tuple[str, ...] = (),
+    ) -> AvaliacaoSecao:
+        score = 20 if MARCA_DE_COERENCIA_BAIXA in secao.texto else 85
+        return AvaliacaoSecao(
+            tipo=secao.tipo,
+            rotulo=secao.rotulo,
+            dimensoes={dimensao: _dimensao(score, "e2e") for dimensao in secao.dimensoes},
+        )
+
+
+def _avaliar_coerencia(
+    repositorio=Depends(dependencies.obter_repositorio_perfil_estruturado),
+) -> AvaliarCoerenciaCurriculoAdaptado:
+    return AvaliarCoerenciaCurriculoAdaptado(
+        avaliador=AvaliadorCoerenciaE2E(),
+        perfis=PerfilDeOrigemDoPerfilEstruturado(repositorio),
+        executor=dependencies.obter_executor_de_tarefas(),
+    )
+
+
 class ExtratorCurriculoE2E(ExtratorCurriculoPort):
     """Devolve um currículo fixo para fluxos que partem de um PDF da biblioteca."""
 
@@ -384,6 +419,7 @@ app.dependency_overrides.update(
         dependencies.obter_service_extrair_dados_vaga: _extrair_dados_vaga,
         dependencies.obter_service_pre_analisar_vaga: lambda: PreAnalisarVaga(analisador=AnalisadorVagaE2E()),
         dependencies.obter_service_avaliar_experiencia: lambda: AvaliarExperiencia(avaliador=AvaliadorExperienciaE2E()),
+        dependencies.obter_service_avaliar_coerencia: _avaliar_coerencia,
         dependencies.obter_service_adaptar_curriculo: _adaptar,
         dependencies.obter_estruturador_de_experiencia: lambda: EstruturarExperienciaService(
             CompletadorBlocosExperienciaE2E()

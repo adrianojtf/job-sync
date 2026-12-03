@@ -1,0 +1,14 @@
+{
+  "id": "c03-contradicao-de-anos",
+  "descricao": "O resumo diz 10 anos de experiência, mas as datas somam 4: a contradição aparece só no rascunho inteiro.",
+  "base_do_perfil": "Desenvolvedora backend com 4 anos de experiência em Python e APIs.\n\nDesenvolvedora Backend - Acme Tecnologia (2020 - 2024)\nConstruí APIs REST em Python com FastAPI. Reduzi o tempo de resposta do checkout em 30%. Mantive pipelines de CI no GitHub Actions.\n\nTecnologias: Python, FastAPI, PostgreSQL, Docker, GitHub Actions",
+  "descricao_vaga": "Vaga de desenvolvedora backend Python. Requisitos: Python, APIs REST, PostgreSQL, Docker, CI/CD.",
+  "secoes": [
+    {
+      "tipo": "rascunho_inteiro",
+      "rotulo": "Rascunho inteiro",
+      "texto": "Desenvolvedora backend com 10 anos de experiência em Python e APIs REST.\n\nDesenvolvedora Backend - Acme Tecnologia (2020 - 2024)\nConstruí APIs REST em Python com FastAPI para o checkout.\n\nLinguagens: Python\nInfraestrutura: Docker, PostgreSQL",
+      "esperado": "sinalizar"
+    }
+  ]
+}

@@ -537,6 +537,86 @@ describe("HttpApiClient", () => {
     expect(resposta.conteudo_sugerido).toBe("ok");
   });
 
+  describe("avaliação de coerência do currículo adaptado", () => {
+    const dados = {
+      perfil_identificador: "adriano",
+      descricao_vaga: "Vaga Python",
+      idioma_alvo: "pt",
+      curriculo_em_edicao: {
+        nome_completo: "Ana Souza",
+        secoes: [{ tipo: "PERFIL" as const, titulo: "Perfil", conteudo: "Resumo." }],
+        experiencias: [],
+      },
+    };
+    const resposta = {
+      score_geral: 80,
+      secoes: [
+        {
+          tipo: "resumo",
+          rotulo: "Resumo",
+          score: 80,
+          sinalizada: false,
+          dimensoes: { fidelidade_perfil: { score: 80, nivel: "fiel", confianca: 0.9 } },
+          acoes_sugeridas: [],
+        },
+      ],
+    };
+
+    it("envia o rascunho no corpo e devolve o score geral e as seções", async () => {
+      let corpoRecebido: unknown;
+      servidorApi.use(
+        http.post(`${BASE}/v1/curriculos/avaliacoes-coerencia`, async ({ request }) => {
+          corpoRecebido = await request.json();
+          return HttpResponse.json(resposta);
+        }),
+      );
+
+      const avaliacao = await criarCliente().avaliarCoerencia(dados);
+
+      expect(corpoRecebido).toEqual(dados);
+      expect(avaliacao.score_geral).toBe(80);
+      expect(avaliacao.secoes[0]?.rotulo).toBe("Resumo");
+    });
+
+    it("usa o timeout longo das chamadas de IA", async () => {
+      servidorApi.use(
+        http.post(`${BASE}/v1/curriculos/avaliacoes-coerencia`, async () => {
+          await delay(60);
+          return HttpResponse.json(resposta);
+        }),
+      );
+
+      const avaliacao = await criarCliente({
+        timeoutPadraoMs: 20,
+        timeoutIaMs: 500,
+      }).avaliarCoerencia(dados);
+
+      expect(avaliacao.score_geral).toBe(80);
+    });
+
+    it("sinaliza o provedor indisponível como ApiError 502", async () => {
+      servidorApi.use(
+        http.post(`${BASE}/v1/curriculos/avaliacoes-coerencia`, () =>
+          HttpResponse.json(
+            {
+              type: "https://jobsync.com/erros/avaliacao-coerencia-indisponivel",
+              title: "Avaliação de coerência indisponível",
+              status: 502,
+              detail: "O serviço de avaliação de coerência está indisponível.",
+              instance: `${BASE}/v1/curriculos/avaliacoes-coerencia`,
+            },
+            { status: 502 },
+          ),
+        ),
+      );
+
+      const erro = await capturarErro(criarCliente().avaliarCoerencia(dados));
+
+      expect(erro.status).toBe(502);
+      expect(erro.title).toBe("Avaliação de coerência indisponível");
+    });
+  });
+
   describe("sugestão de experiência adaptada", () => {
     const dados = {
       experiencia: {

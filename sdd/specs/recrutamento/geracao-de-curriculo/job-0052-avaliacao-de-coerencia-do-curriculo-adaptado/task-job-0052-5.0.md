@@ -17,9 +17,9 @@ Expor o caso de uso por HTTP, com schemas, dependência, tratamento de erros e d
 
 ## Subtarefas
 
-- [ ] 5.1 Testes do router com serviço falso: 200, 404, 422, 502 e schema OpenAPI (red).
-- [ ] 5.2 Implementar schemas, rota e dependência (green).
-- [ ] 5.3 Refatorar, atualizar o README e rodar os testes.
+- [x] 5.1 Testes do router com serviço falso: 200, 404, 422, 502 e schema OpenAPI (red).
+- [x] 5.2 Implementar schemas, rota e dependência (green).
+- [x] 5.3 Refatorar, atualizar o README e rodar os testes.
 
 ## Detalhes de Implementação
 
@@ -35,8 +35,8 @@ Complexidade: medium. Dependências: 4.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes do router de avaliação de coerência.
-- [ ] Regressão: suíte de `tests/entrypoints/api`.
+- [x] Testes do router de avaliação de coerência.
+- [x] Regressão: suíte de `tests/entrypoints/api`.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

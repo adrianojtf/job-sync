@@ -1,6 +1,8 @@
 import type {
   AdaptarCurriculoEntrada,
   AnalisarAtsEntrada,
+  AvaliacaoCoerencia,
+  AvaliarCoerenciaEntrada,
   AdicaoDeSkillEntrada,
   AdicaoDeSkillNoPerfil,
   AnaliseAts,
@@ -118,6 +120,11 @@ export interface ApiClient {
     dados: AdicaoDeSkillEntrada,
   ): Promise<AdicaoDeSkillNoPerfil>;
   avaliarExperiencia(dados: AvaliarExperienciaEntrada): Promise<AvaliacaoExperiencia>;
+  /**
+   * Avalia, sob demanda, a coerência do rascunho em revisão com o perfil de origem e a vaga (JOB-0052).
+   * É um aviso: nada é salvo nem bloqueado. Responde 502 se o provedor estiver indisponível.
+   */
+  avaliarCoerencia(dados: AvaliarCoerenciaEntrada): Promise<AvaliacaoCoerencia>;
   /** Sugere, via IA, um novo texto para uma seção (JOB-0034). Nada é alterado no servidor. */
   sugerirAjusteSecao(dados: SugerirAjusteSecaoEntrada): Promise<SugestaoSecao>;
   /** Sugere, via IA, uma nova descrição para uma experiência (JOB-0034). */

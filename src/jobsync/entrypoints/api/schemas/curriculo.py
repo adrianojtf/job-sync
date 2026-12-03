@@ -20,6 +20,7 @@ from jobsync.curriculo import (
     RascunhoCurriculoAdaptado,
     TipoSecao,
 )
+from jobsync.curriculo.domain.avaliacao_coerencia import AvaliacaoCoerencia, AvaliacaoSecao
 from jobsync.curriculo.domain.refino import MAXIMO_SUGESTOES_ANTERIORES
 from jobsync.curriculo.domain.rascunho_curriculo_adaptado import (
     TITULO_COMPETENCIAS_PADRAO,
@@ -28,6 +29,9 @@ from jobsync.curriculo.domain.rascunho_curriculo_adaptado import (
 )
 from jobsync.curriculo.service_layer.sugerir_ajuste_experiencia_adaptada.validator import (
     MENSAGEM_SEM_CONTEUDO,
+)
+from jobsync.curriculo.service_layer.avaliar_coerencia_curriculo_adaptado import (
+    AvaliarCoerenciaInputDto,
 )
 from jobsync.curriculo.service_layer.avaliar_experiencia.dtos import (
     AvaliarExperienciaInputDto,
@@ -954,6 +958,154 @@ class AvaliarExperienciaRequest(BaseModel):
         return AvaliarExperienciaInputDto(
             experiencia=self.experiencia.to_domain(),
             descricao_vaga=self.descricao_vaga,
+        )
+
+
+class AvaliarCoerenciaRequest(BaseModel):
+    """Payload para avaliar a coerência do rascunho do currículo adaptado em revisão."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "perfil_identificador": "perfil-1",
+                "descricao_vaga": "Vaga para pessoa desenvolvedora Python com FastAPI.",
+                "idioma_alvo": "pt",
+                "curriculo_em_edicao": {
+                    "nome_completo": "Ana Souza",
+                    "email": "ana@ex.com",
+                    "linkedin": "",
+                    "secoes": [{"tipo": "PERFIL", "titulo": "Perfil", "conteudo": "Engenheira backend."}],
+                    "experiencias": [
+                        {
+                            "cargo": "Dev Backend",
+                            "empresa": "TechCorp",
+                            "periodo": "2022 - Atual",
+                            "conquistas": ["Reduzi o tempo de resposta das APIs em 40%."],
+                            "contexto": "",
+                        }
+                    ],
+                },
+            }
+        }
+    )
+
+    perfil_identificador: str = Field(
+        min_length=1,
+        description="Perfil estruturado de origem do rascunho, lido no servidor como base de comparação.",
+        examples=["perfil-1"],
+    )
+    descricao_vaga: str = Field(
+        min_length=1,
+        description="Descrição da vaga usada como contexto para avaliar aderência.",
+        examples=["Vaga para pessoa desenvolvedora Python com FastAPI."],
+    )
+    idioma_alvo: str = Field(
+        default="pt",
+        description="Idioma do rascunho, que define os rótulos dos blocos de cada experiência.",
+    )
+    curriculo_em_edicao: RascunhoCurriculoAdaptadoSchema = Field(
+        description=(
+            "Rascunho como está na tela de revisão, com as edições ainda não salvas. "
+            "Precisa ter experiências estruturadas (origem em perfil estruturado)."
+        )
+    )
+
+    @field_validator("descricao_vaga")
+    @classmethod
+    def validar_vaga_nao_vazia(cls, valor: str) -> str:
+        if not valor.strip():
+            raise ValueError("A descrição da vaga é obrigatória.")
+        return valor
+
+    def to_dto(self) -> AvaliarCoerenciaInputDto:
+        """Converte para o DTO; levanta ValueError se o rascunho for inválido."""
+        return AvaliarCoerenciaInputDto(
+            perfil_identificador=self.perfil_identificador,
+            descricao_vaga=self.descricao_vaga,
+            idioma_alvo=self.idioma_alvo,
+            rascunho=self.curriculo_em_edicao.to_domain(),
+        )
+
+
+class AvaliacaoSecaoCoerenciaResponse(BaseModel):
+    """Resultado de uma seção do rascunho: scores por dimensão e ações sugeridas de revisão."""
+
+    tipo: Literal["resumo", "experiencia", "competencias", "rascunho_inteiro"] = Field(
+        description="Tipo da seção avaliada.", examples=["experiencia"]
+    )
+    rotulo: str = Field(
+        description="Nome da seção para o usuário.", examples=["Experiência: Dev Backend na TechCorp"]
+    )
+    score: int = Field(
+        ge=0, le=100, description="Média das dimensões da seção, de 0 a 100.", examples=[72]
+    )
+    sinalizada: bool = Field(
+        description=(
+            "Se a seção pede revisão: score abaixo do limite de atenção, confiança baixa ou "
+            "experiência sem correspondência no perfil. É um aviso, nunca bloqueia nada."
+        )
+    )
+    dimensoes: dict[str, ResultadoDimensaoAvaliacaoResponse] = Field(
+        description=(
+            "Resultado por dimensão (fidelidade_perfil, plausibilidade_conquistas, aderencia_vaga, "
+            "coerencia_interna, consistencia_idioma). Só as que cabem ao tipo da seção."
+        )
+    )
+    acoes_sugeridas: list[str] = Field(
+        description="Ações de revisão em texto fixo, uma por dimensão fraca; vazia se a seção não foi sinalizada."
+    )
+
+    @classmethod
+    def from_domain(cls, secao: AvaliacaoSecao) -> AvaliacaoSecaoCoerenciaResponse:
+        return cls(
+            tipo=secao.tipo.value,
+            rotulo=secao.rotulo,
+            score=secao.score,
+            sinalizada=secao.sinalizada,
+            dimensoes={
+                dimensao.value: ResultadoDimensaoAvaliacaoResponse.from_domain(resultado)
+                for dimensao, resultado in secao.dimensoes.items()
+            },
+            acoes_sugeridas=list(secao.acoes_sugeridas),
+        )
+
+
+class AvaliacaoCoerenciaResponse(BaseModel):
+    """Score geral e resultados por seção da avaliação de coerência do rascunho."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "score_geral": 78,
+                "secoes": [
+                    {
+                        "tipo": "resumo",
+                        "rotulo": "Resumo",
+                        "score": 85,
+                        "sinalizada": False,
+                        "dimensoes": {
+                            "fidelidade_perfil": {"score": 90, "nivel": "fiel", "confianca": 0.82},
+                            "aderencia_vaga": {"score": 80, "nivel": "boa aderencia", "confianca": 0.77},
+                        },
+                        "acoes_sugeridas": [],
+                    }
+                ],
+            }
+        }
+    )
+
+    score_geral: int = Field(
+        ge=0, le=100, description="Média dos scores das seções, de 0 a 100.", examples=[78]
+    )
+    secoes: list[AvaliacaoSecaoCoerenciaResponse] = Field(
+        description="Uma entrada por seção avaliada, na ordem: resumo, experiências, competências e rascunho inteiro."
+    )
+
+    @classmethod
+    def from_domain(cls, avaliacao: AvaliacaoCoerencia) -> AvaliacaoCoerenciaResponse:
+        return cls(
+            score_geral=avaliacao.score_geral,
+            secoes=[AvaliacaoSecaoCoerenciaResponse.from_domain(secao) for secao in avaliacao.secoes],
         )
 
 

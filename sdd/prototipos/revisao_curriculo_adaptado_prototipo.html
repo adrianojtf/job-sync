@@ -120,6 +120,19 @@ details.atencao ul{margin:0;padding-left:18px}
 .secao-linha .resumo{color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
 .secao-linha .corpo-linha{padding:0 16px 12px}
 
+
+/* Coerência (JOB-0052) */
+.coer{padding:14px 16px}
+.coer .nota-coer{display:flex;align-items:baseline;gap:8px;margin:8px 0 4px}
+.coer .nota-coer b{font-size:34px;letter-spacing:-1px}
+.coer small,.coer .aviso-texto{color:var(--muted);font-size:12px;line-height:1.35}
+.coer-secoes{list-style:none;margin:10px 0 0;padding:0;display:grid}
+.coer-secoes li{display:grid;gap:3px;padding:7px 0;border-top:1px solid var(--line)}
+.coer-secoes .linha{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:13px}
+.coer-secoes button.ir{background:none;border:0;padding:0;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;color:inherit;text-align:left}
+.coer-secoes .revisar{font-size:12px;font-weight:700;color:var(--amber)}
+.coer-secoes ul{margin:0;padding-left:18px;font-size:12px;color:var(--muted)}
+
 /* ATS */
 aside{position:sticky;top:12px;display:grid;gap:12px;min-width:0}
 .ats{padding:14px 16px}
@@ -277,6 +290,17 @@ Trabalho com APIs e serviços de backend em Java e Python, com foco em confiabil
     </section>
   </main>
 
+  <aside aria-label="Coerência do currículo">
+    <section class="painel coer" aria-labelledby="t-coer">
+      <div class="painel-topo"><div><h2 id="t-coer">Coerência do currículo</h2>
+        <small>Mede se o texto é coerente com o seu perfil e com a vaga, sem verificação factual externa. A confirmação dos fatos é sua.</small></div>
+        <button class="btn pequeno" id="avaliar-coer">Avaliar</button></div>
+      <div aria-live="polite" id="resultado-coer"></div>
+      <p class="aviso-defasada" id="defasada-coer" hidden>Avaliação desatualizada: você alterou o currículo depois dela. Clique em Reavaliar para atualizar.</p>
+      <ul class="coer-secoes" id="secoes-coer"></ul>
+    </section>
+  </aside>
+
   <aside aria-label="Aderência ao ATS">
     <section class="painel ats">
       <div class="ats-nota">
@@ -308,6 +332,7 @@ Trabalho com APIs e serviços de backend em Java e Python, com foco em confiabil
         <li>Abra e feche os cartões de experiência.</li>
         <li>Clique em <b>Sugestões de IA</b> no resumo (antes e depois).</li>
         <li>Clique no <b>+</b> de um ponto do ATS para abrir a adição rápida.</li>
+        <li>Clique em <b>Avaliar</b> no painel de coerência; edite o resumo e veja a avaliação ficar desatualizada. Score baixo é só um aviso: confirmar e gerar o PDF continua liberado.</li>
       </ul>
     </details>
   </aside>
@@ -375,7 +400,7 @@ const estado = {
 };
 
 const $ = (s, r = document) => r.querySelector(s);
-const marcarAlterado = () => { estado.sujo = true; renderBarra(); };
+const marcarAlterado = () => { estado.sujo = true; renderBarra(); marcarCoerDefasada(); };
 const marcarDefasada = () => { estado.defasada = true; $("#defasada").hidden = false; $("#legenda-nota").textContent = "Desatualizada: o currículo mudou."; };
 
 function renderBarra() {
@@ -670,6 +695,36 @@ function abrirModal(achado, gatilho) {
   desenhar();
   pedir(); // primeira sugestão sempre vem da IA, sozinha
 }
+
+/* ---------- Coerência (JOB-0052) ---------- */
+const coer = { avaliacoes: 0, anterior: null, defasada: false };
+const nivelCoer = (n) => (n >= 80 ? "Alta" : n >= 60 ? "Média" : "Baixa");
+function renderCoer() {
+  const ruim = coer.avaliacoes < 2;
+  const secoes = [
+    { rotulo: "Resumo", score: ruim ? 48 : 82, acoes: ["Confira se esta seção descreve algo que consta no seu perfil."] },
+    { rotulo: "Experiência: " + estado.experiencias[0].cargo, score: 76, acoes: [] },
+    { rotulo: "Competências", score: 88, acoes: [] },
+    { rotulo: "Rascunho inteiro", score: 79, acoes: [] },
+  ];
+  const geral = Math.round(secoes.reduce((t, x) => t + x.score, 0) / secoes.length);
+  const variacao = coer.anterior === null ? "" : `<small>Antes: ${coer.anterior} ${geral === coer.anterior ? "sem variação" : `<b>${geral > coer.anterior ? "+" : ""}${geral - coer.anterior}</b>`}</small>`;
+  $("#resultado-coer").innerHTML = `<div class="nota-coer"><b>${geral}</b><small>de 100</small></div>${variacao}`;
+  $("#secoes-coer").innerHTML = secoes.map((x) => `<li>
+    <div class="linha">${x.rotulo === "Rascunho inteiro" ? `<strong>${x.rotulo}</strong>` : `<button class="ir" type="button">${x.rotulo}</button>`}<span>${x.score} · ${nivelCoer(x.score)}</span></div>
+    ${x.score < 60 ? `<span class="revisar">Revisar esta seção</span><ul>${x.acoes.map((a) => `<li>${a}</li>`).join("")}</ul>` : ""}</li>`).join("");
+  coer.ultimo = geral;
+  $("#defasada-coer").hidden = !coer.defasada;
+  $("#avaliar-coer").textContent = "Reavaliar";
+}
+$("#avaliar-coer").addEventListener("click", () => {
+  const botao = $("#avaliar-coer"); botao.disabled = true; botao.textContent = "Avaliando…";
+  setTimeout(() => {
+    coer.anterior = coer.avaliacoes ? coer.ultimo : null; coer.avaliacoes += 1; coer.defasada = false;
+    botao.disabled = false; renderCoer();
+  }, 900);
+});
+function marcarCoerDefasada() { if (coer.avaliacoes) { coer.defasada = true; $("#defasada-coer").hidden = false; } }
 
 $("#confirmar").onclick = () => toast("Protótipo: aqui o PDF seria gerado com o conteúdo revisado.");
 renderExperiencias(); renderCategorias(); renderOutras(); renderAts(); renderBarra();

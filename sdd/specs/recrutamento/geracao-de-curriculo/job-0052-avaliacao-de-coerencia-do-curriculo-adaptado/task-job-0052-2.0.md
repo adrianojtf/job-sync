@@ -18,11 +18,11 @@ Criar o modelo de domínio da avaliação de coerência, sem dependência de pro
 
 ## Subtarefas
 
-- [ ] 2.1 Testes do cálculo de score e da sinalização, nas fronteiras (red).
-- [ ] 2.2 Testes do mapa de ações e da matriz de dimensões (red).
-- [ ] 2.3 Testes do casamento: acento, caixa, ausência, empresa repetida (red).
-- [ ] 2.4 Implementar o domínio (green).
-- [ ] 2.5 Refatorar e rodar os testes.
+- [x] 2.1 Testes do cálculo de score e da sinalização, nas fronteiras (red).
+- [x] 2.2 Testes do mapa de ações e da matriz de dimensões (red).
+- [x] 2.3 Testes do casamento: acento, caixa, ausência, empresa repetida (red).
+- [x] 2.4 Implementar o domínio (green).
+- [x] 2.5 Refatorar e rodar os testes.
 
 ## Detalhes de Implementação
 
@@ -38,8 +38,8 @@ Complexidade: medium. Dependências: nenhuma.
 
 ## Testes da Tarefa
 
-- [ ] Testes dos value objects, da sinalização, do mapa de ações e do casamento.
-- [ ] Regressão: suíte do contexto `curriculo`.
+- [x] Testes dos value objects, da sinalização, do mapa de ações e do casamento.
+- [x] Regressão: suíte do contexto `curriculo`.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

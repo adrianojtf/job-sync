@@ -18,9 +18,9 @@ Definir a porta de avaliação por seção e implementar o adapter do Jev com as
 
 ## Subtarefas
 
-- [ ] 3.1 Testes do adapter com `ClienteJev` falso: perguntas por tipo, tradução das respostas, anonimização, seção sem base (red).
-- [ ] 3.2 Implementar porta e adapter (green).
-- [ ] 3.3 Refatorar e rodar os testes.
+- [x] 3.1 Testes do adapter com `ClienteJev` falso: perguntas por tipo, tradução das respostas, anonimização, seção sem base (red).
+- [x] 3.2 Implementar porta e adapter (green).
+- [x] 3.3 Refatorar e rodar os testes.
 
 ## Detalhes de Implementação
 
@@ -36,8 +36,8 @@ Complexidade: high. Dependências: 2.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes de `AvaliadorCoerenciaJevClient` (espelham `test_avaliador_experiencia_jev_client.py`).
-- [ ] Regressão: suíte do contexto `curriculo`.
+- [x] Testes de `AvaliadorCoerenciaJevClient` (espelham `test_avaliador_experiencia_jev_client.py`).
+- [x] Regressão: suíte do contexto `curriculo`.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

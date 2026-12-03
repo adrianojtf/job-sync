@@ -2,7 +2,7 @@
 
 ## Resumo
 
-Todas as tasks de código estão entregues, com um commit por task. As medições com a IA real **não foram feitas**: a sessão não tinha `OPENAI_API_KEY` nem a chave do Jev. Nenhum tempo "depois" foi medido ou estimado neste documento.
+Todas as tasks de código estão entregues, com um commit por task. A sessão não tinha as chaves da OpenAI e do Jev, então nenhuma medição foi feita nela. Os únicos números "depois" são os de uma execução real sua, registrados na seção Metas do PRD.
 
 ## Regressão (comparada com a linha de base)
 
@@ -20,17 +20,25 @@ As 7 falhas do e2e estão em `acessibilidade.spec.ts` (2), `edicao-guiada-ats.sp
 
 ## Metas do PRD
 
-| Indicador | Hoje (PRD) | Meta | Medido depois |
+Medição real de **uma execução, com uma vaga**, feita por você em 2026-12-03 (log colado na conversa, com OpenAI e Jev reais). Os tempos de `adaptar_curriculo`, `analisar_ats_vaga` e `gerar_sugestoes_ats` vêm direto do log. Os demais foram calculados pelos timestamps. A variação da OpenAI entre execuções não foi medida.
+
+| Indicador | Hoje (PRD) | Meta | Medido (1 execução) |
 |---|---|---|---|
-| Adaptação, com a análise da vaga já pronta | 120 s | até 30 s | PENDENTE de execução humana |
-| Adaptação, primeira vez numa vaga nova | 120 s | até 75 s | PENDENTE de execução humana |
-| Análise ATS, com a análise da vaga já pronta | 84 s | até 25 s | PENDENTE de execução humana |
-| Análise ATS, com sugestões em lotes | 84 s | até 12 s | PENDENTE de execução humana |
-| Repetição da análise de uma mesma vaga | 55 a 59 s | 0 s | PENDENTE de execução humana |
+| Adaptação, com a análise da vaga já pronta | 120 s | até 30 s | cerca de 17,4 s (do fim da análise ao fim da adaptação) |
+| Adaptação, primeira vez numa vaga nova | 120 s | até 75 s | 64,9 s, dos quais 47,5 s de espera pela análise |
+| Análise ATS, com a análise da vaga já pronta | 84 s | até 25 s | 11,8 s |
+| Análise ATS, com sugestões em lotes | 84 s | até 12 s | 11,8 s (quase no limite) |
+| Repetição da análise de uma mesma vaga | 55 a 59 s | 0 s | `cache=hit` em 0 ms |
 
-Também pendentes de medição real: proporção de `cache=hit` (`etapa=cache_analise_vaga cache=hit|miss|espera`) e concorrência observada (`etapa=chamada_openai`, com o nome da thread no log).
+Observações da execução:
 
-Como medir: suba a API com as chaves reais, rode o fluxo (adaptação e ATS) duas vezes para a mesma vaga e filtre o logger `jobsync.medicao` por `etapa=adaptar_curriculo`, `etapa=analisar_ats_vaga`, `etapa=gerar_sugestoes_ats` e `etapa=cache_analise_vaga`.
+- Cache: um `miss` (62,2 s), dois `espera` (47,5 s e 48,2 s) e um `hit`, sem chamada duplicada à OpenAI.
+- A análise da vaga ainda leva cerca de 62 s numa única chamada e domina a primeira adaptação. É o alvo do spike 3.0.
+- Adaptação: `ajustar_experiencia` com 6 threads. A experiência 0 foi a mais lenta, com 14,2 s, e define o tempo da onda. As 6 avaliações do Jev saíram juntas em cerca de 0,25 s.
+- Sugestões de ATS: 16 requisitos faltantes em 3 lotes (7, 7 e 2) com 10,7 s, 5,5 s e 8,3 s. A soma é 24,5 s e o tempo real foi 10,7 s. A soma é só uma referência, porque não houve medição sem lotes.
+- A análise começou antes do trecho do log. Não dá para dizer qual requisição a disparou, nem quanto a pré-análise reduziu a espera.
+
+Pendentes de medição: repetir a execução com mais vagas e com a mesma vaga várias vezes (variação), medir sem lotes para a comparação direta, e medir a primeira adaptação sem a pré-análise.
 
 ## O que foi entregue
 
@@ -57,7 +65,7 @@ Nenhuma decisão mudou o que o PRD e a Tech Spec dizem, então os dois não fora
 
 ## Pendências (execução humana)
 
-1. Medir as metas acima com chaves reais.
+1. Repetir a medição das metas com mais vagas e execuções (só há uma execução registrada).
 2. Spike dos 55 s: rodar `spike/spike_analise_vaga.py` e registrar a decisão em `spike/resultado-spike-job-0051.md`.
 3. Validação lado a lado dos lotes de ATS em `resultado-validacao-lotes-job-0051.md`.
 

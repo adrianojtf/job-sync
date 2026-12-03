@@ -18,9 +18,9 @@ Um Decorator de `JobDescriptionAnalyzerPort` guarda a `AnaliseVaga` por hash da 
 
 ## Subtarefas
 
-- [ ] 1.1 Testes vermelhos: miss e depois hit; expiração por validade; descarte pelo limite; falha não guardada; chamada única sob concorrência (delegado chamado 1 vez com N threads); chaves diferentes não colidem; log sem texto da vaga.
-- [ ] 1.2 Implementar `AnalisadorDeVagaComCache` (green).
-- [ ] 1.3 Refatorar, rodar a suíte de `vaga` e o import-linter.
+- [x] 1.1 Testes vermelhos: miss e depois hit; expiração por validade; descarte pelo limite; falha não guardada; chamada única sob concorrência (delegado chamado 1 vez com N threads); chaves diferentes não colidem; log sem texto da vaga.
+- [x] 1.2 Implementar `AnalisadorDeVagaComCache` (green).
+- [x] 1.3 Refatorar, rodar a suíte de `vaga` e o import-linter.
 
 ## Detalhes de Implementação
 
@@ -36,8 +36,8 @@ Complexidade: medium. Dependências: nenhuma.
 
 ## Testes da Tarefa
 
-- [ ] Testes de `AnalisadorDeVagaComCache` em `src/jobsync/tests/vaga/`.
-- [ ] Regressão: suíte `tests/vaga` e `lint-imports`.
+- [x] Testes de `AnalisadorDeVagaComCache` em `src/jobsync/tests/vaga/`.
+- [x] Regressão: suíte `tests/vaga` e `lint-imports`.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

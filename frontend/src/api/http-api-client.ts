@@ -76,6 +76,9 @@ export interface HttpApiClientOpcoes {
 
 type Metodo = "GET" | "POST" | "PUT" | "DELETE";
 
+/** Respostas de sucesso que não trazem corpo: 204 (sem conteúdo) e 202 (aceito, segue em segundo plano). */
+const SEM_CORPO = new Set([202, 204]);
+
 interface Requisicao {
   corpo?: unknown;
   query?: Record<string, string>;
@@ -345,6 +348,12 @@ export class HttpApiClient implements ApiClient {
     });
   }
 
+  async preAnalisarVaga(descricaoVaga: string): Promise<void> {
+    await this.requisitar("POST", "/v1/vagas/pre-analises", {
+      corpo: { descricao_vaga: descricaoVaga },
+    });
+  }
+
   avaliarVaga(descricaoVaga: string): Promise<AvaliacaoDescricaoVaga> {
     return this.requisitar("POST", "/v1/vagas/avaliacoes", {
       corpo: { descricao_vaga: descricaoVaga },
@@ -503,7 +512,7 @@ export class HttpApiClient implements ApiClient {
 
   private async lerResposta<T>(resposta: Response): Promise<T> {
     if (resposta.ok) {
-      return (resposta.status === 204 ? undefined : await resposta.json()) as T;
+      return (SEM_CORPO.has(resposta.status) ? undefined : await resposta.json()) as T;
     }
     const corpo: unknown = await resposta.json().catch(() => null);
     if (ehProblema(corpo)) throw ApiError.deProblema(corpo);

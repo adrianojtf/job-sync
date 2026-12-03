@@ -358,6 +358,42 @@ describe("HttpApiClient", () => {
     expect(corpo).toEqual({ descricao_vaga: "We are hiring." });
   });
 
+  it("pré-analisa a vaga pela rota de pré-análises e aceita a resposta 202 sem corpo", async () => {
+    let corpo: unknown = null;
+    servidorApi.use(
+      http.post(`${BASE}/v1/vagas/pre-analises`, async ({ request }) => {
+        corpo = await request.json();
+        return new HttpResponse(null, { status: 202 });
+      }),
+    );
+
+    const resultado = await criarCliente().preAnalisarVaga("Vaga de backend.");
+
+    expect(resultado).toBeUndefined();
+    expect(corpo).toEqual({ descricao_vaga: "Vaga de backend." });
+  });
+
+  it("rejeita a pré-análise com o problema do servidor quando o limite foi atingido", async () => {
+    servidorApi.use(
+      http.post(`${BASE}/v1/vagas/pre-analises`, () =>
+        HttpResponse.json(
+          {
+            type: "t",
+            title: "Limite de leituras de vaga atingido",
+            status: 429,
+            detail: "Tente depois.",
+            instance: "i",
+          },
+          { status: 429 },
+        ),
+      ),
+    );
+
+    const erro = await capturarErro(criarCliente().preAnalisarVaga("Vaga de backend."));
+
+    expect(erro.status).toBe(429);
+  });
+
   it("extrai os dados da vaga pela rota de extrações, com o timeout longo", async () => {
     let corpo: unknown = null;
     servidorApi.use(

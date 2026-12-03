@@ -18,9 +18,9 @@ Preparar a camada de dados do frontend: método `avaliarCoerencia`, tipos e o ho
 
 ## Subtarefas
 
-- [ ] 6.1 Vitest do hook e do cliente HTTP (red).
-- [ ] 6.2 Implementar cliente, tipos e hook (green).
-- [ ] 6.3 Refatorar e rodar os testes.
+- [x] 6.1 Vitest do hook e do cliente HTTP (red).
+- [x] 6.2 Implementar cliente, tipos e hook (green).
+- [x] 6.3 Refatorar e rodar os testes.
 
 ## Detalhes de Implementação
 
@@ -36,8 +36,8 @@ Complexidade: medium. Dependências: 5.0.
 
 ## Testes da Tarefa
 
-- [ ] Vitest de `use-coerencia-do-rascunho` e de `http-api-client`.
-- [ ] Regressão: `npm test` do frontend.
+- [x] Vitest de `use-coerencia-do-rascunho` e de `http-api-client`.
+- [x] Regressão: `npm test` do frontend.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

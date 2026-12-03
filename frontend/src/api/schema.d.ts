@@ -278,6 +278,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/curriculos/avaliacoes-coerencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Avaliar coerência do currículo adaptado
+         * @description Avalia, sob demanda, se o rascunho do currículo adaptado é coerente com o perfil de origem e a vaga, com scores por seção e por dimensão. O resultado é um aviso: nunca bloqueia a edição, o salvamento nem a geração do PDF. Mede coerência e sustentação pelo perfil fornecido, sem verificação factual externa e sem garantia de aprovação. O texto e o resultado não são persistidos.
+         */
+        post: operations["avaliar_coerencia_curriculo_adaptado_v1_curriculos_avaliacoes_coerencia_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/curriculos": {
         parameters: {
             query?: never;
@@ -1541,6 +1561,46 @@ export interface components {
             itens: components["schemas"]["ItemElucidadoAprovadoRequest"][];
         };
         /**
+         * AvaliacaoCoerenciaResponse
+         * @description Score geral e resultados por seção da avaliação de coerência do rascunho.
+         * @example {
+         *       "score_geral": 78,
+         *       "secoes": [
+         *         {
+         *           "acoes_sugeridas": [],
+         *           "dimensoes": {
+         *             "aderencia_vaga": {
+         *               "confianca": 0.77,
+         *               "nivel": "boa aderencia",
+         *               "score": 80
+         *             },
+         *             "fidelidade_perfil": {
+         *               "confianca": 0.82,
+         *               "nivel": "fiel",
+         *               "score": 90
+         *             }
+         *           },
+         *           "rotulo": "Resumo",
+         *           "score": 85,
+         *           "sinalizada": false,
+         *           "tipo": "resumo"
+         *         }
+         *       ]
+         *     }
+         */
+        AvaliacaoCoerenciaResponse: {
+            /**
+             * Score Geral
+             * @description Média dos scores das seções, de 0 a 100.
+             */
+            score_geral: number;
+            /**
+             * Secoes
+             * @description Uma entrada por seção avaliada, na ordem: resumo, experiências, competências e rascunho inteiro.
+             */
+            secoes: components["schemas"]["AvaliacaoSecaoCoerenciaResponse"][];
+        };
+        /**
          * AvaliacaoDescricaoVagaResponse
          * @description Score geral e resultados categóricos da descrição de vaga.
          * @example {
@@ -1684,6 +1744,97 @@ export interface components {
              * @default false
              */
             via_grupo?: boolean;
+        };
+        /**
+         * AvaliacaoSecaoCoerenciaResponse
+         * @description Resultado de uma seção do rascunho: scores por dimensão e ações sugeridas de revisão.
+         */
+        AvaliacaoSecaoCoerenciaResponse: {
+            /**
+             * Tipo
+             * @description Tipo da seção avaliada.
+             * @enum {string}
+             */
+            tipo: "resumo" | "experiencia" | "competencias" | "rascunho_inteiro";
+            /**
+             * Rotulo
+             * @description Nome da seção para o usuário.
+             */
+            rotulo: string;
+            /**
+             * Score
+             * @description Média das dimensões da seção, de 0 a 100.
+             */
+            score: number;
+            /**
+             * Sinalizada
+             * @description Se a seção pede revisão: score abaixo do limite de atenção, confiança baixa ou experiência sem correspondência no perfil. É um aviso, nunca bloqueia nada.
+             */
+            sinalizada: boolean;
+            /**
+             * Dimensoes
+             * @description Resultado por dimensão (fidelidade_perfil, plausibilidade_conquistas, aderencia_vaga, coerencia_interna, consistencia_idioma). Só as que cabem ao tipo da seção.
+             */
+            dimensoes: {
+                [key: string]: components["schemas"]["ResultadoDimensaoAvaliacaoResponse"];
+            };
+            /**
+             * Acoes Sugeridas
+             * @description Ações de revisão em texto fixo, uma por dimensão fraca; vazia se a seção não foi sinalizada.
+             */
+            acoes_sugeridas: string[];
+        };
+        /**
+         * AvaliarCoerenciaRequest
+         * @description Payload para avaliar a coerência do rascunho do currículo adaptado em revisão.
+         * @example {
+         *       "curriculo_em_edicao": {
+         *         "email": "ana@ex.com",
+         *         "experiencias": [
+         *           {
+         *             "cargo": "Dev Backend",
+         *             "conquistas": [
+         *               "Reduzi o tempo de resposta das APIs em 40%."
+         *             ],
+         *             "contexto": "",
+         *             "empresa": "TechCorp",
+         *             "periodo": "2022 - Atual"
+         *           }
+         *         ],
+         *         "linkedin": "",
+         *         "nome_completo": "Ana Souza",
+         *         "secoes": [
+         *           {
+         *             "conteudo": "Engenheira backend.",
+         *             "tipo": "PERFIL",
+         *             "titulo": "Perfil"
+         *           }
+         *         ]
+         *       },
+         *       "descricao_vaga": "Vaga para pessoa desenvolvedora Python com FastAPI.",
+         *       "idioma_alvo": "pt",
+         *       "perfil_identificador": "perfil-1"
+         *     }
+         */
+        AvaliarCoerenciaRequest: {
+            /**
+             * Perfil Identificador
+             * @description Perfil estruturado de origem do rascunho, lido no servidor como base de comparação.
+             */
+            perfil_identificador: string;
+            /**
+             * Descricao Vaga
+             * @description Descrição da vaga usada como contexto para avaliar aderência.
+             */
+            descricao_vaga: string;
+            /**
+             * Idioma Alvo
+             * @description Idioma do rascunho, que define os rótulos dos blocos de cada experiência.
+             * @default pt
+             */
+            idioma_alvo?: string;
+            /** @description Rascunho como está na tela de revisão, com as edições ainda não salvas. Precisa ter experiências estruturadas (origem em perfil estruturado). */
+            curriculo_em_edicao: components["schemas"]["RascunhoCurriculoAdaptadoSchema"];
         };
         /**
          * AvaliarDescricaoVagaRequest
@@ -5109,6 +5260,66 @@ export interface operations {
                 };
             };
             /** @description O provedor de avaliação está indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
+    avaliar_coerencia_curriculo_adaptado_v1_curriculos_avaliacoes_coerencia_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvaliarCoerenciaRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvaliacaoCoerenciaResponse"];
+                };
+            };
+            /** @description O perfil informado não pertence ao usuário autenticado. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description O perfil de origem do rascunho não foi encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description Perfil, vaga ou rascunho ausente ou inválido, ou rascunho sem experiências estruturadas (origem em PDF). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description O provedor de avaliação está indisponível ou não está configurado. */
             502: {
                 headers: {
                     [name: string]: unknown;

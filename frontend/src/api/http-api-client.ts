@@ -3,6 +3,8 @@ import { ApiError } from "./api-error";
 import type {
   AdaptarCurriculoEntrada,
   AnalisarAtsEntrada,
+  AvaliacaoCoerencia,
+  AvaliarCoerenciaEntrada,
   AdicaoDeSkillEntrada,
   AdicaoDeSkillNoPerfil,
   AnaliseAts,
@@ -294,6 +296,13 @@ export class HttpApiClient implements ApiClient {
 
   avaliarExperiencia(dados: AvaliarExperienciaEntrada): Promise<AvaliacaoExperiencia> {
     return this.requisitar("POST", "/v1/experiencias-profissionais/avaliacoes", {
+      corpo: dados,
+      ia: true,
+    });
+  }
+
+  avaliarCoerencia(dados: AvaliarCoerenciaEntrada): Promise<AvaliacaoCoerencia> {
+    return this.requisitar("POST", "/v1/curriculos/avaliacoes-coerencia", {
       corpo: dados,
       ia: true,
     });

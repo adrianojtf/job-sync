@@ -186,7 +186,7 @@ Regras de `.windsurf/rules/` consideradas: `code-design-standards.md` (camadas d
 
 ## Questões em Aberto
 
-1. Latência real das N+3 chamadas (resultado do spike) e se o agrupamento de dimensões por chamada é suficiente.
+1. Latência real das N+3 chamadas (resultado do spike) e se o agrupamento de dimensões por chamada é suficiente. Aguarda a medição da task 1.0, pendente de execução humana (`spike/resultado-spike-job-0052.md`).
 2. Aceitar resultado parcial quando só uma seção falha?
-3. Valor do limite de atenção e da confiança mínima, a calibrar com os gabaritos.
+3. Valor do limite de atenção e da confiança mínima, a calibrar com os gabaritos. Os valores provisórios (score 60, confiança 0,5) estão no domínio; a medição da task 1.0 (pendente de execução humana) dá a primeira referência e a calibração final é da task 8.0.
 4. Cache de resultado idêntico (RF13): incluir no MVP ou depois?

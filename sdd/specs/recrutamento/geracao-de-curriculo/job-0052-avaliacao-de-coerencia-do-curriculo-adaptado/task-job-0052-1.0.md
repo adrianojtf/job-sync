@@ -16,9 +16,9 @@ Medir a latência e a qualidade das rubricas do Jev por seção (resumo, experi�
 
 ## Subtarefas
 
-- [ ] 1.1 Testes do cálculo de estatísticas (percentis) do script, se houver lógica própria (red).
-- [ ] 1.2 Implementar o script de medição (green).
-- [ ] 1.3 Executar a medição manualmente e registrar o resultado na pasta da spec; atualizar as questões em aberto 1 e 3 da tech spec.
+- [x] 1.1 Testes do cálculo de estatísticas (percentis) do script, se houver lógica própria (red).
+- [x] 1.2 Implementar o script de medição (green).
+- [ ] 1.3 Executar a medição manualmente e registrar o resultado na pasta da spec; atualizar as questões em aberto 1 e 3 da tech spec. (pendente de execução humana: exige TYPESAFE_API_KEY e rede para o host do Jev; resultado em `spike/resultado-spike-job-0052.md`)
 
 ## Detalhes de Implementação
 
@@ -34,7 +34,7 @@ Complexidade: medium. Dependências: nenhuma.
 
 ## Testes da Tarefa
 
-- [ ] Testes de unidade do cálculo de estatísticas do script, se houver lógica própria.
+- [x] Testes de unidade do cálculo de estatísticas do script, se houver lógica própria.
 - [ ] Execução manual registrada; não entra no CI.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>

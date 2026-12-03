@@ -147,6 +147,7 @@ from jobsync.entrypoints.leitura_vaga_config import (
 from jobsync.shared_kernel.adapters.cliente_http_seguro import ClienteHttpSeguro
 from jobsync.shared_kernel.adapters.cliente_jev_client import ClienteJev
 from jobsync.shared_kernel.adapters.cliente_openai_client import ClienteOpenAI
+from jobsync.shared_kernel.adapters.executor_de_tarefas_em_threads import ExecutorDeTarefasEmThreads
 from jobsync.shared_kernel.adapters.variaveis_de_ambiente import ler_decimal_positivo, ler_inteiro
 from jobsync.token_captura.domain.token_captura_repository import TokenCapturaRepository
 from jobsync.token_captura.service_layer.criar_token_captura import CriarTokenCaptura
@@ -276,6 +277,12 @@ def obter_cliente_openai() -> ClienteOpenAI:
 
 
 @lru_cache(maxsize=1)
+def obter_executor_de_tarefas() -> ExecutorDeTarefasEmThreads:
+    """Executor único por processo: o teto de chamadas de IA simultâneas vale entre todas as requisições."""
+    return ExecutorDeTarefasEmThreads.do_ambiente()
+
+
+@lru_cache(maxsize=1)
 def obter_cliente_jev() -> ClienteJev:
     """Cliente Jev único por processo (o `TypeSafeClient` pode ser compartilhado entre threads)."""
     return ClienteJev()
@@ -327,6 +334,7 @@ def obter_service_adaptar_curriculo() -> AdaptarCurriculoParaVaga:
         ajustador_experiencia=AjustadorExperienciaOpenAIClient(cliente_openai=obter_cliente_openai()),
         avaliador_experiencia=avaliador_experiencia,
         identificador_equivalencias=IdentificadorEquivalenciasOpenAIClient(cliente_openai=obter_cliente_openai()),
+        executor=obter_executor_de_tarefas(),
     )
 
 

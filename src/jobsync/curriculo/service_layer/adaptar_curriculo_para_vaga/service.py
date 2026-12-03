@@ -11,6 +11,7 @@ revisa o rascunho e só então `GerarPdfCurriculoRevisado` gera o arquivo.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 
 from jobsync.curriculo import (
     ContextoVaga,
@@ -49,8 +50,9 @@ from jobsync.curriculo.service_layer.adaptar_curriculo_para_vaga.dtos import (
 from jobsync.curriculo.service_layer.adaptar_curriculo_para_vaga.validator import (
     AdaptarCurriculoParaVagaInputValidator,
 )
+from jobsync.shared_kernel.domain.executor_de_tarefas_port import ExecutorDeTarefas, ExecutorSequencial
 from jobsync.shared_kernel.domain.medicao_de_etapa import medir_etapa
-from jobsync.vaga import AvaliacaoDescricaoVaga
+from jobsync.vaga import AnaliseVaga, AvaliacaoDescricaoVaga
 from jobsync.vaga.domain.avaliador_descricao_vaga_port import AvaliadorDescricaoVagaPort
 from jobsync.vaga.domain.job_description_analyzer_port import JobDescriptionAnalyzerPort
 
@@ -69,6 +71,7 @@ class AdaptarCurriculoParaVaga:
         ajustador_experiencia: AjustadorExperienciaPort | None = None,
         avaliador_experiencia: AvaliadorExperienciaPort | None = None,
         identificador_equivalencias: IdentificadorEquivalenciasPort | None = None,
+        executor: ExecutorDeTarefas | None = None,
     ) -> None:
         self._extrator = extrator
         self._analisador_vaga = analisador_vaga
@@ -77,6 +80,7 @@ class AdaptarCurriculoParaVaga:
         self._ajustador_experiencia = ajustador_experiencia
         self._avaliador_experiencia = avaliador_experiencia
         self._identificador_equivalencias = identificador_equivalencias
+        self._executor = executor or ExecutorSequencial()
 
     def executar(self, input_dto: AdaptarCurriculoParaVagaInputDto) -> AdaptarCurriculoParaVagaOutputDto:
         AdaptarCurriculoParaVagaInputValidator.validar(input_dto)
@@ -84,11 +88,13 @@ class AdaptarCurriculoParaVaga:
             return self._adaptar(input_dto)
 
     def _adaptar(self, input_dto: AdaptarCurriculoParaVagaInputDto) -> AdaptarCurriculoParaVagaOutputDto:
-        avaliacao_vaga, status_avaliacao_vaga = self._avaliar_descricao_vaga(input_dto)
-
-        curriculo_original = self._obter_curriculo(input_dto)
-        with medir_etapa("analisar_vaga"):
-            analise_vaga = self._analisador_vaga.analisar(input_dto.descricao_vaga)
+        (avaliacao_vaga, status_avaliacao_vaga), curriculo_original, analise_vaga = self._executor.executar_todas(
+            [
+                lambda: self._avaliar_descricao_vaga(input_dto),
+                lambda: self._obter_curriculo(input_dto),
+                lambda: self._analisar_vaga(input_dto),
+            ]
+        )
         contexto = ContextoVaga(
             descricao_vaga=input_dto.descricao_vaga,
             idioma_alvo=input_dto.idioma_alvo,
@@ -125,6 +131,10 @@ class AdaptarCurriculoParaVaga:
             status_avaliacao_vaga=status_avaliacao_vaga,
             avaliacoes_experiencias=avaliacoes_experiencias,
         )
+
+    def _analisar_vaga(self, input_dto: AdaptarCurriculoParaVagaInputDto) -> AnaliseVaga:
+        with medir_etapa("analisar_vaga"):
+            return self._analisador_vaga.analisar(input_dto.descricao_vaga)
 
     def _obter_curriculo(self, input_dto: AdaptarCurriculoParaVagaInputDto) -> Curriculo:
         if input_dto.curriculo_pre_montado is not None:
@@ -169,32 +179,24 @@ class AdaptarCurriculoParaVaga:
             else PlanoAdaptacao.vazio()
         )
         selecao = self._selecionar_competencias(curriculo, input_dto, contexto, plano)
+        tarefas = [
+            lambda secao=secao: self._ajustar_secao(secao, contexto, plano, selecao) for secao in secoes_de_texto
+        ]
+        if ajustar_experiencias:
+            tarefas += self._tarefas_de_ajuste_das_experiencias(input_dto.experiencias_profissionais, contexto, plano)
+        resultados = self._executor.executar_todas(tarefas)
+        ajustadas = resultados[: len(secoes_de_texto)]
+        experiencias = tuple(resultados[len(secoes_de_texto) :]) if ajustar_experiencias else None
+
         secoes_ajustadas: list[SecaoCurriculo] = []
         competencias: tuple[CategoriaCompetencia, ...] = ()
         titulo_competencias = TITULO_COMPETENCIAS_PADRAO
-        for secao in secoes_de_texto:
+        for secao, ajustada in zip(secoes_de_texto, ajustadas):
             if secao.tipo == TipoSecao.TECNOLOGIAS:
-                with medir_etapa("ajustar_secao", tipo=secao.tipo.name):
-                    ajustada = self._ajustador_texto.ajustar_secao(
-                        secao=secao,
-                        contexto=contexto,
-                        ajustes=plano.equivalencias_aplicadas,
-                        itens_permitidos=selecao.permitidos,
-                    )
                 competencias = self._filtrar_competencias(ajustada, selecao)
                 titulo_competencias = ajustada.titulo
             else:
-                with medir_etapa("ajustar_secao", tipo=secao.tipo.name):
-                    secoes_ajustadas.append(
-                        self._ajustador_texto.ajustar_secao(
-                            secao=secao, contexto=contexto, ajustes=plano.equivalencias_aplicadas
-                        )
-                    )
-        experiencias = (
-            self._ajustar_experiencias(input_dto.experiencias_profissionais, contexto, plano)
-            if ajustar_experiencias
-            else None
-        )
+                secoes_ajustadas.append(ajustada)
 
         return RascunhoCurriculoAdaptado(
             nome_completo=curriculo.nome_completo,
@@ -212,6 +214,25 @@ class AdaptarCurriculoParaVaga:
             ),
             ajustes_tecnologia=plano.ajustes,
         )
+
+    def _ajustar_secao(
+        self,
+        secao: SecaoCurriculo,
+        contexto: ContextoVaga,
+        plano: PlanoAdaptacao,
+        selecao: ResultadoDaSelecao,
+    ) -> SecaoCurriculo:
+        with medir_etapa("ajustar_secao", tipo=secao.tipo.name):
+            if secao.tipo == TipoSecao.TECNOLOGIAS:
+                return self._ajustador_texto.ajustar_secao(
+                    secao=secao,
+                    contexto=contexto,
+                    ajustes=plano.equivalencias_aplicadas,
+                    itens_permitidos=selecao.permitidos,
+                )
+            return self._ajustador_texto.ajustar_secao(
+                secao=secao, contexto=contexto, ajustes=plano.equivalencias_aplicadas
+            )
 
     def _selecionar_competencias(
         self,
@@ -286,21 +307,20 @@ class AdaptarCurriculoParaVaga:
         )
         return plano
 
-    def _ajustar_experiencias(
+    def _tarefas_de_ajuste_das_experiencias(
         self,
         experiencias: tuple[ExperienciaParaAvaliacao, ...],
         contexto: ContextoVaga,
         plano: PlanoAdaptacao,
-    ) -> tuple[ExperienciaAdaptada, ...]:
+    ) -> list[Callable[[], ExperienciaAdaptada]]:
         ajustador = self._ajustador_experiencia
-        if ajustador is None:
-            return ()
-
         self._registrar_banco_de_conquistas(experiencias)
-        return tuple(
-            self._ajustar_experiencia(ajustador, indice, original, contexto, plano, len(experiencias))
+        return [
+            lambda indice=indice, original=original: self._ajustar_experiencia(
+                ajustador, indice, original, contexto, plano, len(experiencias)
+            )
             for indice, original in enumerate(experiencias)
-        )
+        ]
 
     @staticmethod
     def _ajustar_experiencia(
@@ -335,27 +355,38 @@ class AdaptarCurriculoParaVaga:
         if self._avaliador_experiencia is None:
             return ()
 
-        resultados = []
-        for indice, experiencia in enumerate(experiencias):
-            try:
-                with medir_etapa("avaliar_experiencia", indice=indice, total=len(experiencias)):
-                    avaliacao = self._avaliador_experiencia.avaliar(
-                        experiencia=experiencia,
-                        descricao_vaga=descricao_vaga,
-                    )
-                status_avaliacao = StatusAvaliacaoAutomatica.AVALIADA
-            except (RuntimeError, ValueError) as erro:
-                logger.warning(
-                    "A avaliação Jev de uma experiência ficou indisponível (%s).",
-                    type(erro).__name__,
+        return self._executor.executar_todas(
+            [
+                lambda indice=indice, experiencia=experiencia: self._avaliar_experiencia(
+                    indice, experiencia, len(experiencias), descricao_vaga
                 )
-                avaliacao = None
-                status_avaliacao = StatusAvaliacaoAutomatica.INDISPONIVEL
-            resultados.append(
-                AvaliacaoExperienciaAdaptadaDto(
+                for indice, experiencia in enumerate(experiencias)
+            ]
+        )
+
+    def _avaliar_experiencia(
+        self,
+        indice: int,
+        experiencia: ExperienciaParaAvaliacao,
+        total: int,
+        descricao_vaga: str,
+    ) -> AvaliacaoExperienciaAdaptadaDto:
+        try:
+            with medir_etapa("avaliar_experiencia", indice=indice, total=total):
+                avaliacao = self._avaliador_experiencia.avaliar(
                     experiencia=experiencia,
-                    status=status_avaliacao,
-                    avaliacao=avaliacao,
+                    descricao_vaga=descricao_vaga,
                 )
+            status_avaliacao = StatusAvaliacaoAutomatica.AVALIADA
+        except (RuntimeError, ValueError) as erro:
+            logger.warning(
+                "A avaliação Jev de uma experiência ficou indisponível (%s).",
+                type(erro).__name__,
             )
-        return tuple(resultados)
+            avaliacao = None
+            status_avaliacao = StatusAvaliacaoAutomatica.INDISPONIVEL
+        return AvaliacaoExperienciaAdaptadaDto(
+            experiencia=experiencia,
+            status=status_avaliacao,
+            avaliacao=avaliacao,
+        )

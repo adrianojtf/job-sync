@@ -19,9 +19,9 @@
 
 ## Subtarefas
 
-- [ ] 5.1 Testes vermelhos: saída idêntica com o executor sequencial; com barreira, seções e experiências rodam juntas; ordem preservada; falha de experiência propaga o mesmo erro; falha de avaliação vira `INDISPONIVEL`; extração só no fluxo de PDF.
-- [ ] 5.2 Implementar as ondas no serviço (green).
-- [ ] 5.3 Injetar o executor em threads em `dependencies.py`; refatorar e rodar a suíte de `curriculo` e a de API.
+- [x] 5.1 Testes vermelhos: saída idêntica com o executor sequencial; com barreira, seções e experiências rodam juntas; ordem preservada; falha de experiência propaga o mesmo erro; falha de avaliação vira `INDISPONIVEL`; extração só no fluxo de PDF.
+- [x] 5.2 Implementar as ondas no serviço (green).
+- [x] 5.3 Injetar o executor em threads em `dependencies.py`; refatorar e rodar a suíte de `curriculo` e a de API.
 
 ## Detalhes de Implementação
 
@@ -37,8 +37,8 @@ Complexidade: high. Dependências: 4.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes de `AdaptarCurriculoParaVaga` (sequencial e em paralelo).
-- [ ] Regressão: `tests/curriculo` e `tests/entrypoints/api`.
+- [x] Testes de `AdaptarCurriculoParaVaga` (sequencial e em paralelo).
+- [x] Regressão: `tests/curriculo` e `tests/entrypoints/api`.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

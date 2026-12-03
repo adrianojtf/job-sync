@@ -22,7 +22,12 @@ def banco_de_teste_da_api(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def singletons_de_processo_limpos():
-    funcoes = (dependencies.obter_cliente_openai, dependencies.obter_cliente_jev, dependencies._obter_analisador_de_vaga)
+    funcoes = (
+        dependencies.obter_cliente_openai,
+        dependencies.obter_cliente_jev,
+        dependencies.obter_executor_de_tarefas,
+        dependencies._obter_analisador_de_vaga,
+    )
     for funcao in funcoes:
         funcao.cache_clear()
     yield

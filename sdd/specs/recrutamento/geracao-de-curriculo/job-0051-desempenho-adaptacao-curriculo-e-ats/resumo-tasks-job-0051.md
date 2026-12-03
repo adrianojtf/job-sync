@@ -6,7 +6,7 @@
 - [x] 2.0 Composição: singletons de processo, timeouts do cliente OpenAI e logging central
 - [ ] 3.0 Spike: investigar os 55 s da análise da vaga
 - [x] 4.0 Executor de tarefas: porta, ExecutorSequencial e adapter em threads com teto global
-- [ ] 5.0 Paralelizar a adaptação do currículo em ondas
+- [x] 5.0 Paralelizar a adaptação do currículo em ondas
 - [ ] 6.0 Pré-análise da vaga: caso de uso PreAnalisarVaga e endpoint POST /v1/vagas/pre-analises
 - [ ] 7.0 Front: chamar a pré-análise ao carregar a vaga
 - [ ] 8.0 Sugestões de ATS em lotes paralelos

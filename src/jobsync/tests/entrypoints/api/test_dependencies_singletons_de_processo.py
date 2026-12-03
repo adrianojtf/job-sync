@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from jobsync.entrypoints.api import dependencies
+from jobsync.shared_kernel.adapters.executor_de_tarefas_em_threads import ExecutorDeTarefasEmThreads
 from jobsync.entrypoints.api.configuracao_de_log import FORMATO_DO_LOG, configurar_log
 from jobsync.vaga.adapters.analisador_de_vaga_com_cache import AnalisadorDeVagaComCache
 
@@ -88,6 +89,26 @@ class TestAnalisadorDeVagaDeProcesso:
         assert analisador.call_args.kwargs["cliente_openai"] is cliente_openai
 
 
+class TestExecutorDeTarefasDeProcesso:
+    def test_devolve_o_executor_em_threads_e_a_mesma_instancia_a_cada_chamada(self):
+        primeiro = dependencies.obter_executor_de_tarefas()
+        segundo = dependencies.obter_executor_de_tarefas()
+
+        assert isinstance(primeiro, ExecutorDeTarefasEmThreads)
+        assert primeiro is segundo
+
+    def test_le_o_teto_de_chamadas_do_ambiente(self):
+        with patch.object(dependencies, "ExecutorDeTarefasEmThreads") as fabrica:
+            dependencies.obter_executor_de_tarefas()
+
+        fabrica.do_ambiente.assert_called_once_with()
+
+    def test_teto_invalido_gera_erro_que_nomeia_a_variavel(self):
+        with patch.dict(os.environ, {"JOBSYNC_MAX_CHAMADAS_IA": "muitas"}):
+            with pytest.raises(ValueError, match="JOBSYNC_MAX_CHAMADAS_IA"):
+                dependencies.obter_executor_de_tarefas()
+
+
 class TestCasosDeUsoCompartilhamOCache:
     @pytest.fixture
     def ambiente_com_chaves(self):
@@ -120,6 +141,13 @@ class TestCasosDeUsoCompartilhamOCache:
         assert adaptacao._identificador_equivalencias._cliente_openai is cliente_openai
         assert ats._extrator._cliente_openai is cliente_openai
         assert ats._gerador_sugestoes._cliente_openai is cliente_openai
+
+    def test_a_adaptacao_usa_o_executor_em_threads_de_processo(self, ambiente_com_chaves):
+        primeira = dependencies.obter_service_adaptar_curriculo()
+        segunda = dependencies.obter_service_adaptar_curriculo()
+
+        assert primeira._executor is dependencies.obter_executor_de_tarefas()
+        assert segunda._executor is primeira._executor
 
     def test_os_avaliadores_jev_usam_o_cliente_jev_de_processo(self, ambiente_com_chaves):
         cliente_jev = dependencies.obter_cliente_jev()

@@ -98,3 +98,30 @@ class TestClienteOpenAI:
                 ClienteOpenAI()
 
         assert chaves_recebidas == ["test-key"]
+
+
+class TestClienteOpenAIMedicao:
+    def test_mede_a_chamada_sem_expor_o_conteudo_dos_prompts(self, caplog):
+        import logging
+
+        cliente = ClienteOpenAI(modelo="gpt-test", cliente=OpenAIFake(ResponsesFake('{"a": 1}')))
+
+        with caplog.at_level(logging.INFO, logger="jobsync.medicao"):
+            cliente.solicitar_json("sistema secreto", "dado pessoal do usuario")
+
+        (mensagem,) = [r.getMessage() for r in caplog.records if r.name == "jobsync.medicao"]
+        assert mensagem.startswith("etapa=chamada_openai duracao_ms=")
+        assert " modelo=gpt-test " in mensagem
+        assert "secreto" not in mensagem and "pessoal" not in mensagem
+
+    def test_mede_tambem_a_chamada_que_falha(self, caplog):
+        import logging
+
+        cliente = ClienteOpenAI(cliente=OpenAIFake(ResponsesFake(erro=TimeoutError("lento"))))
+
+        with caplog.at_level(logging.INFO, logger="jobsync.medicao"):
+            with pytest.raises(RuntimeError):
+                cliente.solicitar_json("s", "u")
+
+        (mensagem,) = [r.getMessage() for r in caplog.records if r.name == "jobsync.medicao"]
+        assert mensagem.endswith("resultado=erro:TimeoutError")

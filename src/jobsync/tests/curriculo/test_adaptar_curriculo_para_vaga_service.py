@@ -1101,3 +1101,34 @@ class TestAdaptarCurriculoComSkillsDasExperiencias:
             CategoriaCompetencia("Tecnologias", ("Flyway",)),
         )
         assert rascunho.experiencias[0].responsabilidades == ("Projetar telas.",)
+
+
+class TestAdaptarCurriculoParaVagaMedicao:
+    def test_mede_cada_etapa_com_indice_das_experiencias_e_o_total(self, caplog):
+        import logging
+
+        caso_de_uso = AdaptarCurriculoParaVaga(
+            ExtratorFake(_curriculo_exemplo()),
+            JobDescriptionAnalyzerFake(AnaliseVaga(requisitos=(), ambiguidade=(), texto_original="vaga")),
+            AjustadorTextoFake(),
+            avaliador_descricao_vaga=AvaliadorDescricaoVagaFake(_avaliacao_vaga()),
+            ajustador_experiencia=AjustadorExperienciaFake(),
+            avaliador_experiencia=AvaliadorExperienciaFake(_avaliacao_experiencia()),
+            identificador_equivalencias=IdentificadorEquivalenciasFake(()),
+        )
+
+        with caplog.at_level(logging.INFO, logger="jobsync.medicao"):
+            caso_de_uso.executar(_input_estruturado())
+
+        mensagens = [r.getMessage() for r in caplog.records if r.name == "jobsync.medicao"]
+        etapas = [" ".join(m.split()[0:1] + [p for p in m.split() if p.startswith(("indice=", "tipo="))]) for m in mensagens]
+        assert "etapa=avaliar_descricao_vaga" in etapas
+        assert "etapa=analisar_vaga" in etapas
+        assert "etapa=identificar_equivalencias" in etapas
+        assert "etapa=ajustar_experiencia indice=0" in etapas
+        assert "etapa=ajustar_experiencia indice=1" in etapas
+        assert "etapa=avaliar_experiencia indice=0" in etapas
+        assert "etapa=avaliar_experiencia indice=1" in etapas
+        assert any(e.startswith("etapa=ajustar_secao tipo=") for e in etapas)
+        assert etapas[-1] == "etapa=adaptar_curriculo"
+        assert not any("Starian" in m or "Python" in m for m in mensagens)

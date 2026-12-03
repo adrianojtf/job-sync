@@ -182,3 +182,31 @@ class TestAnalisarAtsVagaAchados:
 
     def test_sem_experiencias_informadas_o_padrao_e_vazio(self):
         assert AnalisarAtsVagaInputDto(descricao_vaga="vaga").experiencias == ()
+
+
+class TestAnalisarAtsVagaMedicao:
+    def test_mede_cada_etapa_e_o_total_sem_expor_dados_do_candidato(self, caplog):
+        import logging
+
+        use_case = AnalisarAtsVaga(
+            extrator=ExtratorFake(_curriculo()),
+            analisador_vaga=JobDescriptionAnalyzerFake(_analise_com_requisito_faltante()),
+            calcular_ats_score=CalcularAtsScore(),
+            gerador_sugestoes=GerarSugestoesAtsFake(("sugestoes",)),
+        )
+
+        with caplog.at_level(logging.INFO, logger="jobsync.medicao"):
+            use_case.executar(
+                AnalisarAtsVagaInputDto(pdf_curriculo=b"pdf", descricao_vaga="Vaga que exige Kubernetes")
+            )
+
+        mensagens = [r.getMessage() for r in caplog.records if r.name == "jobsync.medicao"]
+        etapas = [m.split()[0] for m in mensagens]
+        assert etapas == [
+            "etapa=extrair_curriculo",
+            "etapa=analisar_vaga",
+            "etapa=calcular_ats_score",
+            "etapa=gerar_sugestoes_ats",
+            "etapa=analisar_ats_vaga",
+        ]
+        assert all("Fulano" not in m and "Kubernetes" not in m for m in mensagens)

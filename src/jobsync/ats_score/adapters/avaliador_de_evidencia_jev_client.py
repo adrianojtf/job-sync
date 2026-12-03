@@ -10,6 +10,7 @@ from jobsync.ats_score.domain.avaliador_de_evidencia_port import (
     RespostaDeEvidencia,
 )
 from jobsync.shared_kernel.adapters.cliente_jev_client import ClienteJev, PerguntaNoul, PerguntaScore
+from jobsync.shared_kernel.domain.medicao_de_etapa import medir_etapa
 
 _REQUISICOES_EM_PARALELO = 8
 _RUBRICA_DE_USO = (
@@ -30,8 +31,9 @@ class AvaliadorDeEvidenciaJevClient(AvaliadorDeEvidenciaPort):
     def avaliar(self, pedidos: Sequence[PedidoDeEvidencia]) -> tuple[RespostaDeEvidencia, ...]:
         if not pedidos:
             return ()
-        with ThreadPoolExecutor(max_workers=_REQUISICOES_EM_PARALELO) as executor:
-            return tuple(executor.map(self._avaliar_um, pedidos))
+        with medir_etapa("avaliar_evidencias", pedidos=len(pedidos), threads=_REQUISICOES_EM_PARALELO):
+            with ThreadPoolExecutor(max_workers=_REQUISICOES_EM_PARALELO) as executor:
+                return tuple(executor.map(self._avaliar_um, pedidos))
 
     def _avaliar_um(self, pedido: PedidoDeEvidencia) -> RespostaDeEvidencia:
         nome = pedido.requisito.nome

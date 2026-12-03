@@ -16,6 +16,7 @@ from jobsync.curriculo.service_layer.analisar_ats_vaga.validator import Analisar
 from jobsync.ats_score.domain.calcular_ats_score_service import CalcularAtsScore
 from jobsync.curriculo.domain.extrator_curriculo_port import ExtratorCurriculoPort
 from jobsync.curriculo.domain.gerar_sugestoes_ats_port import GerarSugestoesAtsPort
+from jobsync.shared_kernel.domain.medicao_de_etapa import medir_etapa
 from jobsync.vaga.domain.job_description_analyzer_port import JobDescriptionAnalyzerPort
 
 
@@ -37,16 +38,16 @@ class AnalisarAtsVaga:
     def executar(self, input_dto: AnalisarAtsVagaInputDto) -> AnalisarAtsVagaOutputDto:
         AnalisarAtsVagaInputValidator.validar(input_dto)
 
-        curriculo = (
-            input_dto.curriculo_pre_montado
-            if input_dto.curriculo_pre_montado is not None
-            else self._extrator.extrair(input_dto.pdf_curriculo)
-        )
-        analise_vaga = self._analisador_vaga.analisar(input_dto.descricao_vaga)
-        resultado_ats = self._calcular_ats_score.executar(curriculo, analise_vaga)
-        sugestoes = self._gerador_sugestoes.gerar_separadas(
-            curriculo, analise_vaga, resultado_ats, input_dto.experiencias
-        )
+        with medir_etapa("analisar_ats_vaga"):
+            curriculo = self._obter_curriculo(input_dto)
+            with medir_etapa("analisar_vaga"):
+                analise_vaga = self._analisador_vaga.analisar(input_dto.descricao_vaga)
+            with medir_etapa("calcular_ats_score"):
+                resultado_ats = self._calcular_ats_score.executar(curriculo, analise_vaga)
+            with medir_etapa("gerar_sugestoes_ats", requisitos_faltantes=len(resultado_ats.requisitos_faltantes)):
+                sugestoes = self._gerador_sugestoes.gerar_separadas(
+                    curriculo, analise_vaga, resultado_ats, input_dto.experiencias
+                )
 
         return AnalisarAtsVagaOutputDto(
             curriculo=curriculo,
@@ -57,3 +58,9 @@ class AnalisarAtsVaga:
             lacunas=sugestoes.lacunas,
             achados=sugestoes.achados,
         )
+
+    def _obter_curriculo(self, input_dto: AnalisarAtsVagaInputDto):
+        if input_dto.curriculo_pre_montado is not None:
+            return input_dto.curriculo_pre_montado
+        with medir_etapa("extrair_curriculo"):
+            return self._extrator.extrair(input_dto.pdf_curriculo)

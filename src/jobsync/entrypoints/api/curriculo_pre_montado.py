@@ -8,6 +8,8 @@ from fastapi import HTTPException, status
 
 from jobsync.curriculo import Curriculo, ExperienciaParaAvaliacao
 from jobsync.curriculo.domain.lacuna_da_vaga import HistoricoDoCandidato
+from jobsync.curriculo.domain.perfil_de_origem import PerfilDeOrigem
+from jobsync.curriculo.domain.perfil_de_origem_port import PerfilDeOrigemPort
 from jobsync.entrypoints.api.schemas.curriculo import RascunhoCurriculoAdaptadoSchema
 from jobsync.curriculo_adaptado.domain.exceptions import CurriculoAdaptadoNaoEncontrado
 from jobsync.curriculo_adaptado.service_layer.buscar_curriculo_adaptado import (
@@ -17,6 +19,7 @@ from jobsync.perfil_estruturado.domain.montar_curriculo_do_perfil_estruturado_se
     MontarCurriculoDoPerfilEstruturado,
 )
 from jobsync.perfil_estruturado.domain.perfil_estruturado import PerfilEstruturado
+from jobsync.perfil_estruturado.domain.perfil_estruturado_repository import PerfilEstruturadoRepository
 from jobsync.perfil_estruturado.service_layer.buscar_perfil_estruturado.service import (
     BuscarPerfilEstruturado,
 )
@@ -78,6 +81,26 @@ def historico_do_candidato(perfil: PerfilEstruturado) -> HistoricoDoCandidato:
         experiencias=experiencias_do_perfil(perfil) or (),
         tecnologias=tuple(perfil.tecnologias),
     )
+
+
+class PerfilDeOrigemDoPerfilEstruturado(PerfilDeOrigemPort):
+    """Entrega ao domínio de currículo o perfil estruturado do candidato, sem expor o modelo do perfil."""
+
+    def __init__(self, repositorio: PerfilEstruturadoRepository) -> None:
+        self._repositorio = repositorio
+
+    def buscar(self, perfil_identificador: str) -> PerfilDeOrigem | None:
+        perfil = self._repositorio.buscar_por_perfil(perfil_identificador)
+        if perfil is None:
+            return None
+        return PerfilDeOrigem(
+            termos_pessoais=tuple(
+                termo for termo in (perfil.nome_completo, perfil.email, perfil.linkedin) if termo and termo.strip()
+            ),
+            resumo_profissional=perfil.resumo_profissional,
+            experiencias=experiencias_do_perfil(perfil) or (),
+            tecnologias=tuple(perfil.tecnologias),
+        )
 
 
 @dataclass(frozen=True)

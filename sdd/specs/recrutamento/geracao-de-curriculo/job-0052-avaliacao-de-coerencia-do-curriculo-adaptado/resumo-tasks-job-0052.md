@@ -6,7 +6,7 @@
 - [x] 2.0 Domínio: value objects, regra de sinalização, mapa de ações e casamento rascunho/perfil
 - [x] 3.0 Porta AvaliadorCoerenciaPort e adapter AvaliadorCoerenciaJevClient
 - [x] 4.0 Caso de uso AvaliarCoerenciaCurriculoAdaptado
-- [ ] 5.0 Endpoint POST /v1/curriculos/avaliacoes-coerencia
+- [x] 5.0 Endpoint POST /v1/curriculos/avaliacoes-coerencia
 - [ ] 6.0 Front: cliente da API, tipos e hook use-coerencia-do-rascunho
 - [ ] 7.0 Front: botão Avaliar e PainelCoerencia na tela de revisão
 - [ ] 8.0 Gabaritos de avaliação, calibração do limite, E2E e verificação final

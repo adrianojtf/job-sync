@@ -23,6 +23,7 @@ from jobsync.curriculo.adapters.ajustador_experiencia_openai_client import (
 )
 from jobsync.curriculo.adapters.ajustador_texto_client import AjustadorTextoClient
 from jobsync.curriculo.adapters.extrator_curriculo_client import ExtratorCurriculoClient
+from jobsync.curriculo.adapters.avaliador_coerencia_jev_client import AvaliadorCoerenciaJevClient
 from jobsync.curriculo.adapters.avaliador_experiencia_jev_client import (
     AvaliadorExperienciaJevClient,
 )
@@ -50,6 +51,10 @@ from jobsync.curriculo.service_layer.adaptar_curriculo_para_vaga import (
     AdaptarCurriculoParaVaga,
 )
 from jobsync.curriculo.service_layer.analisar_ats_vaga import AnalisarAtsVaga
+from jobsync.curriculo.service_layer.avaliar_coerencia_curriculo_adaptado import (
+    AvaliacaoCoerenciaIndisponivel,
+    AvaliarCoerenciaCurriculoAdaptado,
+)
 from jobsync.curriculo.service_layer.avaliar_experiencia import AvaliarExperiencia
 from jobsync.curriculo.service_layer.identificar_lacunas_da_vaga import IdentificarLacunasDaVaga
 from jobsync.curriculo.service_layer.gerar_perguntas_de_elucidacao import GerarPerguntasDeElucidacao
@@ -92,6 +97,7 @@ from jobsync.curriculo_salvo.service_layer.listar_curriculos_salvos.service impo
 from jobsync.curriculo_salvo.service_layer.remover_curriculo_salvo.service import RemoverCurriculoSalvo
 from jobsync.autenticacao.domain.exceptions import NaoAutenticado
 from jobsync.autenticacao.domain.usuario import Usuario
+from jobsync.entrypoints.api.curriculo_pre_montado import PerfilDeOrigemDoPerfilEstruturado
 from jobsync.entrypoints.autenticacao_servicos import ServicosAutenticacao
 from jobsync.entrypoints.dependencies import (
     obter_servicos_autenticacao,
@@ -503,6 +509,26 @@ def obter_service_avaliar_experiencia() -> AvaliarExperiencia:
 
 ServiceAvaliarExperienciaDep = Annotated[
     AvaliarExperiencia, Depends(obter_service_avaliar_experiencia)
+]
+
+
+def obter_service_avaliar_coerencia(
+    repositorio: Annotated[PerfilEstruturadoRepository, Depends(obter_repositorio_perfil_estruturado)],
+) -> AvaliarCoerenciaCurriculoAdaptado:
+    """Monta o caso de uso de avaliação de coerência do rascunho; sem o Jev configurado, a rota responde 502."""
+    try:
+        cliente_jev = obter_cliente_jev()
+    except (RuntimeError, ValueError) as erro:
+        raise AvaliacaoCoerenciaIndisponivel() from erro
+    return AvaliarCoerenciaCurriculoAdaptado(
+        avaliador=AvaliadorCoerenciaJevClient(cliente_jev=cliente_jev),
+        perfis=PerfilDeOrigemDoPerfilEstruturado(repositorio),
+        executor=obter_executor_de_tarefas(),
+    )
+
+
+ServiceAvaliarCoerenciaDep = Annotated[
+    AvaliarCoerenciaCurriculoAdaptado, Depends(obter_service_avaliar_coerencia)
 ]
 
 

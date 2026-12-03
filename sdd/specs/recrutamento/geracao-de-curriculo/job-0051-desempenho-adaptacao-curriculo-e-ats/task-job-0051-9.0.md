@@ -17,9 +17,9 @@ Fecha a JOB-0051: confere as metas do PRD com as linhas de medição, roda toda 
 
 ## Subtarefas
 
-- [ ] 9.1 Rodar a regressão completa e comparar com a linha de base.
-- [ ] 9.2 Medir com chaves reais, se houver, e registrar a tabela de metas.
-- [ ] 9.3 Escrever `resultado-job-0051.md` e fechar o resumo de tasks.
+- [x] 9.1 Rodar a regressão completa e comparar com a linha de base.
+- [ ] 9.2 Medir com chaves reais, se houver, e registrar a tabela de metas. (pendente de execução humana: exige as chaves da OpenAI e do Jev)
+- [x] 9.3 Escrever `resultado-job-0051.md` e fechar o resumo de tasks.
 
 ## Detalhes de Implementação
 
@@ -34,8 +34,8 @@ Complexidade: medium. Dependências: 5.0, 7.0, 8.0 (e 3.0 para o registro do spi
 
 ## Testes da Tarefa
 
-- [ ] Suíte completa de backend e frontend.
-- [ ] `lint-imports`.
+- [x] Suíte completa de backend e frontend.
+- [x] `lint-imports`.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

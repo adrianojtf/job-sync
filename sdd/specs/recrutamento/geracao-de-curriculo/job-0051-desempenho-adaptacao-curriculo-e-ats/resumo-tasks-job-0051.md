@@ -10,7 +10,7 @@
 - [x] 6.0 Pré-análise da vaga: caso de uso PreAnalisarVaga e endpoint POST /v1/vagas/pre-analises
 - [x] 7.0 Front: chamar a pré-análise ao carregar a vaga
 - [x] 8.0 Sugestões de ATS em lotes paralelos
-- [ ] 9.0 Verificação final: metas, regressão e registro dos resultados
+- [x] 9.0 Verificação final: metas, regressão e registro dos resultados (medições com chaves reais pendentes de execução humana)
 
 ## Dependências
 

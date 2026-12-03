@@ -96,6 +96,20 @@ class TestLeitorVagaGenericoClient:
         assert extrator.textos == []
         assert cliente.urls == [URL]
 
+    def test_le_os_dados_embutidos_do_zoho_recruit_sem_chamar_a_ia(self):
+        vaga = {"id": "701535000004449088", "Posting_Title": "Engenheira de Dados", "Remote_Job": True,
+                "Job_Description": "<p>Pipelines de dados.</p>", "Job_Type": "Full time"}
+        literal = json.dumps([vaga]).replace("\\", "\\\\").replace('"', "\\x22")
+        html = f"<html><head><script>var jobs = JSON.parse('{literal}');</script></head></html>"
+        url = "https://empresa.zohorecruit.com/jobs/Careers/701535000004449088/Engenheira-de-Dados"
+        leitor, _, extrator = _leitor(_resposta(html))
+
+        dados = leitor.ler(LinkVaga.criar(url))
+
+        assert dados.cargo == "Engenheira de Dados"
+        assert dados.descricao == "Pipelines de dados."
+        assert extrator.textos == []
+
     def test_envia_cabecalhos_de_idioma_e_tipo_de_conteudo(self):
         leitor, cliente, _ = _leitor(_resposta(_html_com_json_ld(_job_posting())))
 

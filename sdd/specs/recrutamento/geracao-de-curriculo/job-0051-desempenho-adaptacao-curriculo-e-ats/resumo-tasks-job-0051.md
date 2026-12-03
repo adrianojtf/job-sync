@@ -4,7 +4,7 @@
 
 - [x] 1.0 Cache da análise da vaga: AnalisadorDeVagaComCache (Decorator)
 - [x] 2.0 Composição: singletons de processo, timeouts do cliente OpenAI e logging central
-- [ ] 3.0 Spike: investigar os 55 s da análise da vaga
+- [x] 3.0 Spike: investigar os 55 s da análise da vaga (script entregue e testado; medição e decisão pendentes de execução humana)
 - [x] 4.0 Executor de tarefas: porta, ExecutorSequencial e adapter em threads com teto global
 - [x] 5.0 Paralelizar a adaptação do currículo em ondas
 - [x] 6.0 Pré-análise da vaga: caso de uso PreAnalisarVaga e endpoint POST /v1/vagas/pre-analises

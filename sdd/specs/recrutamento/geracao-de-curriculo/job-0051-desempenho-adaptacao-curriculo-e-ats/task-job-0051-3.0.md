@@ -17,9 +17,9 @@ A chamada isolada `analisar_vaga` leva 55 a 59 s e a causa é desconhecida. Um s
 
 ## Subtarefas
 
-- [ ] 3.1 Escrever o script (cliente injetável) e um teste com cliente falso.
-- [ ] 3.2 Rodar com chaves reais, se houver, e preencher a tabela de tempo e qualidade.
-- [ ] 3.3 Escrever a decisão: adotar, não adotar ou nova task.
+- [x] 3.1 Escrever o script (cliente injetável) e um teste com cliente falso.
+- [ ] 3.2 Rodar com chaves reais, se houver, e preencher a tabela de tempo e qualidade. (pendente de execução humana: exige OPENAI_API_KEY)
+- [ ] 3.3 Escrever a decisão: adotar, não adotar ou nova task. (pendente de execução humana: exige OPENAI_API_KEY)
 
 ## Detalhes de Implementação
 
@@ -34,7 +34,7 @@ Complexidade: medium. Dependências: nenhuma (roda em paralelo).
 
 ## Testes da Tarefa
 
-- [ ] Teste do script com cliente falso.
+- [x] Teste do script com cliente falso.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

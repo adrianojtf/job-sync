@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import Request
 
+from jobsync.entrypoints.api import dependencies
 from jobsync.entrypoints.api.dependencies import obter_usuario_autenticado
 from jobsync.entrypoints.api.main import app
 from jobsync.entrypoints.dependencies import fechar_pool_conexoes
@@ -17,6 +18,16 @@ def banco_de_teste_da_api(monkeypatch):
         monkeypatch.setenv("DATABASE_URL", url)
     yield
     fechar_pool_conexoes()
+
+
+@pytest.fixture(autouse=True)
+def singletons_de_processo_limpos():
+    funcoes = (dependencies.obter_cliente_openai, dependencies.obter_cliente_jev, dependencies._obter_analisador_de_vaga)
+    for funcao in funcoes:
+        funcao.cache_clear()
+    yield
+    for funcao in funcoes:
+        funcao.cache_clear()
 
 
 def _usuario_simulado(perfil: str) -> SimpleNamespace:

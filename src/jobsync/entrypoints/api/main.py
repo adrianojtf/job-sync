@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, status
 
 load_dotenv()
+from jobsync.entrypoints.api.configuracao_de_log import configurar_log
 from jobsync.entrypoints.dependencies import fechar_pool_conexoes, preparar_banco
 from jobsync.entrypoints.api.cors import configurar_cors, obter_origens_cors
 from jobsync.entrypoints.api.protecao_csrf import adicionar_protecao_csrf
@@ -25,6 +26,8 @@ from jobsync.entrypoints.api.routers import (
     vaga_externa_router,
     vaga_router,
 )
+configurar_log()
+
 
 @asynccontextmanager
 async def _ciclo_de_vida(_: FastAPI):

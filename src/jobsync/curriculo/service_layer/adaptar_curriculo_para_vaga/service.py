@@ -54,11 +54,6 @@ from jobsync.vaga import AvaliacaoDescricaoVaga
 from jobsync.vaga.domain.avaliador_descricao_vaga_port import AvaliadorDescricaoVagaPort
 from jobsync.vaga.domain.job_description_analyzer_port import JobDescriptionAnalyzerPort
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s - %(message)s"
-)
-
 logger = logging.getLogger(__name__)
 
 

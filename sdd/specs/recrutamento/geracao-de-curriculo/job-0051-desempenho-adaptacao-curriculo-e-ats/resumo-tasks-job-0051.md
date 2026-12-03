@@ -3,7 +3,7 @@
 ## Tarefas
 
 - [x] 1.0 Cache da análise da vaga: AnalisadorDeVagaComCache (Decorator)
-- [ ] 2.0 Composição: singletons de processo, timeouts do cliente OpenAI e logging central
+- [x] 2.0 Composição: singletons de processo, timeouts do cliente OpenAI e logging central
 - [ ] 3.0 Spike: investigar os 55 s da análise da vaga
 - [ ] 4.0 Executor de tarefas: porta, ExecutorSequencial e adapter em threads com teto global
 - [ ] 5.0 Paralelizar a adaptação do currículo em ondas

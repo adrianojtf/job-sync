@@ -19,9 +19,9 @@ Hoje `entrypoints/api/dependencies.py` cria `ClienteOpenAI`, `ClienteJev` e o an
 
 ## Subtarefas
 
-- [ ] 2.1 Testes vermelhos: `ClienteOpenAI` repassa timeout e retries; valores inválidos; `dependencies` devolve o mesmo analisador para os dois casos de uso; singletons repetem a instância; ausência de chave degrada como hoje.
-- [ ] 2.2 Implementar timeouts, singletons e configuração de log (green).
-- [ ] 2.3 Atualizar `.env.example`; refatorar e rodar a suíte da API.
+- [x] 2.1 Testes vermelhos: `ClienteOpenAI` repassa timeout e retries; valores inválidos; `dependencies` devolve o mesmo analisador para os dois casos de uso; singletons repetem a instância; ausência de chave degrada como hoje.
+- [x] 2.2 Implementar timeouts, singletons e configuração de log (green).
+- [x] 2.3 Atualizar `.env.example`; refatorar e rodar a suíte da API.
 
 ## Detalhes de Implementação
 
@@ -36,8 +36,8 @@ Complexidade: medium. Dependências: 1.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes de `ClienteOpenAI` e de `dependencies`.
-- [ ] Regressão: `tests/entrypoints/api` e `tests/shared_kernel`.
+- [x] Testes de `ClienteOpenAI` e de `dependencies`.
+- [x] Regressão: `tests/entrypoints/api` e `tests/shared_kernel`.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

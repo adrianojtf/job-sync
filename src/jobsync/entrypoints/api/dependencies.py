@@ -118,6 +118,11 @@ from jobsync.perfil_estruturado.adapters.extrator_perfil_estruturado_client impo
 from jobsync.perfil_estruturado.service_layer.salvar_perfil_estruturado.service import SalvarPerfilEstruturado
 from jobsync.perfil_estruturado.service_layer.verificar_conquistas_parecidas import VerificarConquistasParecidas
 from jobsync.ats_score.adapters import AvaliadorDeEvidenciaJevClient
+from jobsync.vaga.adapters.analisador_de_vaga_com_cache import (
+    MAXIMO_PADRAO_DE_VAGAS,
+    VALIDADE_PADRAO_S,
+    AnalisadorDeVagaComCache,
+)
 from jobsync.vaga.adapters.job_description_analyzer_client import (
     JobDescriptionAnalyzerClient,
 )
@@ -141,6 +146,8 @@ from jobsync.entrypoints.leitura_vaga_config import (
 )
 from jobsync.shared_kernel.adapters.cliente_http_seguro import ClienteHttpSeguro
 from jobsync.shared_kernel.adapters.cliente_jev_client import ClienteJev
+from jobsync.shared_kernel.adapters.cliente_openai_client import ClienteOpenAI
+from jobsync.shared_kernel.adapters.variaveis_de_ambiente import ler_decimal_positivo, ler_inteiro
 from jobsync.token_captura.domain.token_captura_repository import TokenCapturaRepository
 from jobsync.token_captura.service_layer.criar_token_captura import CriarTokenCaptura
 from jobsync.vaga.adapters.vaga_repository_impl import VagaRepositoryImpl
@@ -262,10 +269,22 @@ ServiceListarCurriculosAdaptadosDep = Annotated[
 ]
 
 
+@lru_cache(maxsize=1)
+def obter_cliente_openai() -> ClienteOpenAI:
+    """Cliente OpenAI único por processo (o SDK é thread-safe). Sem chave, não guarda nada e levanta `ValueError`."""
+    return ClienteOpenAI()
+
+
+@lru_cache(maxsize=1)
+def obter_cliente_jev() -> ClienteJev:
+    """Cliente Jev único por processo (o `TypeSafeClient` pode ser compartilhado entre threads)."""
+    return ClienteJev()
+
+
 def _obter_avaliadores_jev():
     """Instancia os avaliadores Jev, ou `None` se o provedor não estiver configurado."""
     try:
-        cliente_jev = ClienteJev()
+        cliente_jev = obter_cliente_jev()
     except (RuntimeError, ValueError):
         return None, None
     return (
@@ -277,32 +296,37 @@ def _obter_avaliadores_jev():
 def _obter_calcular_ats_score() -> CalcularAtsScore:
     """Cálculo do ATS; o Jev avalia a evidência por significado quando está configurado."""
     try:
-        avaliador = AvaliadorDeEvidenciaJevClient(cliente_jev=ClienteJev())
+        avaliador = AvaliadorDeEvidenciaJevClient(cliente_jev=obter_cliente_jev())
     except (RuntimeError, ValueError):
         avaliador = None
     return CalcularAtsScore(avaliador_de_evidencia=avaliador)
 
 
-def _obter_analisador_de_vaga() -> JobDescriptionAnalyzerClient:
-    """Analisador de vaga; o Jev classifica a importância dos requisitos quando está configurado."""
+@lru_cache(maxsize=1)
+def _obter_analisador_de_vaga() -> AnalisadorDeVagaComCache:
+    """Analisador de vaga único por processo, com cache; o Jev classifica a importância quando configurado."""
     try:
-        classificador = ClassificadorDeImportanciaJevClient(cliente_jev=ClienteJev())
+        classificador = ClassificadorDeImportanciaJevClient(cliente_jev=obter_cliente_jev())
     except (RuntimeError, ValueError):
         classificador = None
-    return JobDescriptionAnalyzerClient(classificador=classificador)
+    return AnalisadorDeVagaComCache(
+        JobDescriptionAnalyzerClient(cliente_openai=obter_cliente_openai(), classificador=classificador),
+        validade_s=ler_decimal_positivo(os.environ, "JOBSYNC_CACHE_ANALISE_VAGA_TTL_S", padrao=VALIDADE_PADRAO_S),
+        maximo=ler_inteiro(os.environ, "JOBSYNC_CACHE_ANALISE_VAGA_MAX", padrao=MAXIMO_PADRAO_DE_VAGAS),
+    )
 
 
 def obter_service_adaptar_curriculo() -> AdaptarCurriculoParaVaga:
     """Monta o caso de uso de adaptação de currículo com adapters concretos."""
     avaliador_vaga, avaliador_experiencia = _obter_avaliadores_jev()
     return AdaptarCurriculoParaVaga(
-        extrator=ExtratorCurriculoClient(),
+        extrator=ExtratorCurriculoClient(cliente_openai=obter_cliente_openai()),
         analisador_vaga=_obter_analisador_de_vaga(),
-        ajustador_texto=AjustadorTextoClient(),
+        ajustador_texto=AjustadorTextoClient(cliente_openai=obter_cliente_openai()),
         avaliador_descricao_vaga=avaliador_vaga,
-        ajustador_experiencia=AjustadorExperienciaOpenAIClient(),
+        ajustador_experiencia=AjustadorExperienciaOpenAIClient(cliente_openai=obter_cliente_openai()),
         avaliador_experiencia=avaliador_experiencia,
-        identificador_equivalencias=IdentificadorEquivalenciasOpenAIClient(),
+        identificador_equivalencias=IdentificadorEquivalenciasOpenAIClient(cliente_openai=obter_cliente_openai()),
     )
 
 
@@ -411,10 +435,10 @@ ServiceSugerirAjusteExperienciaAdaptadaDep = Annotated[
 def obter_service_analisar_ats_vaga() -> AnalisarAtsVaga:
     """Monta o caso de uso de análise ATS com adapters concretos."""
     return AnalisarAtsVaga(
-        extrator=ExtratorCurriculoClient(),
+        extrator=ExtratorCurriculoClient(cliente_openai=obter_cliente_openai()),
         analisador_vaga=_obter_analisador_de_vaga(),
         calcular_ats_score=_obter_calcular_ats_score(),
-        gerador_sugestoes=GerarSugestoesAtsClient(),
+        gerador_sugestoes=GerarSugestoesAtsClient(cliente_openai=obter_cliente_openai()),
     )
 
 
@@ -426,7 +450,7 @@ ServiceAnalisarAtsVagaDep = Annotated[
 def obter_service_avaliar_descricao_vaga() -> AvaliarDescricaoVaga:
     """Monta o caso de uso de avaliação de descrição usando Jev."""
     return AvaliarDescricaoVaga(
-        avaliador=AvaliadorDescricaoVagaJevClient(cliente_jev=ClienteJev())
+        avaliador=AvaliadorDescricaoVagaJevClient(cliente_jev=obter_cliente_jev())
     )
 
 
@@ -438,7 +462,7 @@ ServiceAvaliarDescricaoVagaDep = Annotated[
 def obter_service_detectar_idioma_da_vaga() -> DetectarIdiomaDaVaga:
     """Monta o caso de uso de detecção de idioma; sem o Jev configurado, valerá o idioma padrão."""
     try:
-        detector = DetectorDeIdiomaJevClient(cliente_jev=ClienteJev())
+        detector = DetectorDeIdiomaJevClient(cliente_jev=obter_cliente_jev())
     except (RuntimeError, ValueError):
         detector = None
     return DetectarIdiomaDaVaga(detector=detector)
@@ -452,7 +476,7 @@ ServiceDetectarIdiomaDaVagaDep = Annotated[
 def obter_service_avaliar_experiencia() -> AvaliarExperiencia:
     """Monta o caso de uso de avaliação de experiência usando Jev."""
     return AvaliarExperiencia(
-        avaliador=AvaliadorExperienciaJevClient(cliente_jev=ClienteJev())
+        avaliador=AvaliadorExperienciaJevClient(cliente_jev=obter_cliente_jev())
     )
 
 

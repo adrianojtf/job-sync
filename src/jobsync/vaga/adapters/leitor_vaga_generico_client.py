@@ -1,7 +1,8 @@
 """Leitor de vagas para sites em geral (Gupy, Greenhouse, Lever, páginas de carreira).
 
-Busca a página pelo cliente HTTP seguro e lê o JSON-LD `JobPosting`. Sem ele,
-usa o texto da página e o extrator de dados por IA.
+Busca a página pelo cliente HTTP seguro e lê os dados estruturados da vaga: o JSON-LD
+`JobPosting` ou os dados embutidos do Zoho Recruit. Sem eles, usa o texto da página e
+o extrator de dados por IA.
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ from jobsync.shared_kernel.adapters.cliente_http_seguro import ClienteHttpSeguro
 from jobsync.vaga.adapters.html_para_texto import converter_html_em_texto
 from jobsync.vaga.adapters.json_ld_job_posting import extrair_dados_job_posting
 from jobsync.vaga.adapters.motivos_leitura import motivo_por_falha_http, motivo_por_status_http
+from jobsync.vaga.adapters.zoho_recruit_vaga import extrair_dados_zoho_recruit
 from jobsync.vaga.domain.dados_vaga import DadosVaga
 from jobsync.vaga.domain.exceptions import LeituraVagaIndisponivel, MotivoLeituraIndisponivel
 from jobsync.vaga.domain.extrator_dados_vaga_de_texto_port import ExtratorDadosVagaDeTextoPort
@@ -39,7 +41,7 @@ class LeitorVagaGenericoClient(LeitorVagaPorLinkPort):
     def ler(self, link: LinkVaga) -> DadosVaga:
         pagina = self._buscar_pagina(link)
 
-        dados = extrair_dados_job_posting(pagina, link.url)
+        dados = extrair_dados_job_posting(pagina, link.url) or extrair_dados_zoho_recruit(pagina, link.url)
         if dados is not None:
             return dados
 

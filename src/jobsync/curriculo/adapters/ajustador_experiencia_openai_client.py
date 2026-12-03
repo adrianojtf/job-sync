@@ -12,6 +12,7 @@ from jobsync.curriculo.adapters.prompt_contexto_vaga import (
 )
 from jobsync.curriculo.adapters.prompt_refino import bloco_refino
 from jobsync.curriculo.domain.experiencia_adaptada import ExperienciaAdaptada
+from jobsync.curriculo.domain.praticas_da_vaga import praticas_sustentadas
 from jobsync.curriculo.domain.refino import PedidoRefino
 from jobsync.shared_kernel.adapters.cliente_openai_client import ClienteOpenAI
 from jobsync.curriculo.adapters.anonimizacao_do_contexto import anonimizar_para_envio
@@ -77,6 +78,7 @@ class AjustadorExperienciaOpenAIClient(AjustadorExperienciaPort):
                 f"{self._blocos_cadastrados(experiencia)}"
                 f"{self._conquistas_cadastradas(experiencia.conquistas)}"
                 f"{self._ajustes_de_tecnologia(diretrizes)}"
+                f"{self._praticas_da_vaga(experiencia, contexto)}"
             ),
             contexto=contexto,
         )
@@ -148,6 +150,21 @@ class AjustadorExperienciaOpenAIClient(AjustadorExperienciaPort):
             for tecnologia in diretrizes.manter
         ]
         return "\n\nAjustes de tecnologia nesta experiência:\n" + "\n".join(linhas) if linhas else ""
+
+    @staticmethod
+    def _praticas_da_vaga(experiencia: ExperienciaParaAvaliacao, contexto: ContextoVaga) -> str:
+        """Práticas que a vaga pede e que as ferramentas citadas na experiência sustentam."""
+        praticas = praticas_sustentadas(contexto.descricao_vaga, experiencia.texto_completo)
+        if not praticas:
+            return ""
+        linhas = [
+            f"- {pratica.descricao}. Ferramentas citadas na experiência: {', '.join(pratica.ferramentas)}. "
+            "Reescreva as responsabilidades ou o contexto para refletir essa prática, citando essas "
+            "ferramentas e em que parte do trabalho foram usadas, sem acrescentar ferramenta, "
+            "frequência ou resultado que o texto não sustente."
+            for pratica in praticas
+        ]
+        return "\n\nPráticas da vaga que esta experiência sustenta:\n" + "\n".join(linhas)
 
     @staticmethod
     def _sem_conteudo(experiencia: ExperienciaParaAvaliacao) -> ExperienciaAdaptada:

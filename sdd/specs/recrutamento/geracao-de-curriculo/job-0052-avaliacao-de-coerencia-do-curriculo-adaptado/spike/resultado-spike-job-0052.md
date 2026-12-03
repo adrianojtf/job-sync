@@ -14,7 +14,7 @@ A execução com o Jev real está **PENDENTE de execução humana**. A sessão n
 - Sem `TYPESAFE_API_KEY`, o script imprime o aviso de pendência e não chama o Jev.
 - Testes com cliente falso: `src/jobsync/tests/curriculo/test_spike_coerencia_jev.py`.
 - Nenhuma mudança no código de produção.
-- As rubricas do script são provisórias. A task 3.0 as leva para o adaptador `AvaliadorCoerenciaJevClient`.
+- Cada chamada passa pelo adaptador de produção `AvaliadorCoerenciaJevClient` (task 3.0), que define as rubricas e anonimiza o texto. O spike mede o caminho real.
 
 ## Como executar
 

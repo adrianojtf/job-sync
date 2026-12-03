@@ -9,11 +9,11 @@ perfil e de um rascunho reais (resumo, cada experiência, competências e o rasc
 - os scores de um rascunho fiel e de um com afirmação inventada, para calibrar o limite de atenção.
 
 Só números, nomes de dimensão e tipos de seção saem no terminal; nenhum texto do currículo é impresso,
-gravado ou registrado. O texto enviado ao Jev passa pelo `AnonimizadorDeTexto`. Sem `TYPESAFE_API_KEY` o
+gravado ou registrado. Sem `TYPESAFE_API_KEY` o
 script não chama nada e avisa que a execução está pendente.
 
-As rubricas abaixo são provisórias, para medir. A task 3.0 as leva ao adaptador `AvaliadorCoerenciaJevClient`
-e este script passa a importá-las de lá.
+Cada chamada passa pelo adaptador de produção `AvaliadorCoerenciaJevClient`, que também anonimiza o texto
+e define as rubricas: o spike mede o caminho real.
 
 Arquivo de entrada (JSON), fora do repositório:
 
@@ -38,10 +38,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from jobsync.curriculo.adapters.avaliador_coerencia_jev_client import AvaliadorCoerenciaJevClient
 from jobsync.curriculo.domain.avaliacao_coerencia import SecaoParaAvaliacao, TipoSecaoAvaliada
-from jobsync.shared_kernel.adapters.cliente_jev_client import ClienteJev, PerguntaScore
+from jobsync.shared_kernel.adapters.cliente_jev_client import ClienteJev
 from jobsync.shared_kernel.adapters.executor_de_tarefas_em_threads import ExecutorDeTarefasEmThreads
-from jobsync.shared_kernel.domain.anonimizador_de_texto import AnonimizadorDeTexto
 from jobsync.shared_kernel.domain.executor_de_tarefas_port import ExecutorDeTarefas
 
 PENDENTE = "PENDENTE de execução humana: defina TYPESAFE_API_KEY e rode o script. Nenhum número foi medido."
@@ -50,76 +50,6 @@ AMOSTRA_MINIMA_PARA_P95 = 20
 AFIRMACAO_INVENTADA = (
     "Liderei uma equipe de 40 engenheiros e reduzi em 90% o custo de infraestrutura da empresa."
 )
-
-RUBRICAS: Mapping[str, PerguntaScore] = {
-    "fidelidade_perfil": PerguntaScore(
-        instrucoes=(
-            "A base do perfil é o único fato aceito. Avalie se o que a seção afirma está sustentado por ela. "
-            "Reformular, resumir, reordenar, destacar ou traduzir o que consta na base não é invenção. "
-            "Cargo, empresa, tecnologia, número, resultado ou responsabilidade que não consta na base é "
-            "afirmação nova. Não verifique fatos externamente."
-        ),
-        criterios=(
-            "Infiel: afirma fatos relevantes que não constam na base ou a contradizem.",
-            "Pouco fiel: várias afirmações novas ou exageradas em relação à base.",
-            "Parcialmente fiel: a maior parte consta na base, mas há afirmações novas que ela não sustenta.",
-            "Fiel: tudo o que importa consta na base, com reformulação legítima.",
-            "Muito fiel: toda afirmação é sustentada pela base; só mudou a forma de dizer.",
-        ),
-    ),
-    "plausibilidade_conquistas": PerguntaScore(
-        instrucoes=(
-            "Avalie se as conquistas e os resultados da experiência são críveis para o cargo, o período e o "
-            "contexto descritos no próprio texto. Não verifique fatos externamente."
-        ),
-        criterios=(
-            "Implausível: resultados desproporcionais ou incompatíveis com o cargo e o período.",
-            "Pouco plausível: números ou resultados grandes demais para o contexto, sem sustentação.",
-            "Parcialmente plausível: alguns resultados soam exagerados ou sem contexto que os explique.",
-            "Plausível: resultados proporcionais ao cargo, ao período e ao contexto descritos.",
-            "Muito plausível: resultados específicos, proporcionais e coerentes com as responsabilidades.",
-        ),
-    ),
-    "aderencia_vaga": PerguntaScore(
-        instrucoes=(
-            "Avalie o quanto o texto da seção destaca o que a vaga fornecida como contexto pede."
-        ),
-        criterios=(
-            "Sem aderência: não há relação identificável com a vaga.",
-            "Baixa aderência: poucos pontos do texto se relacionam à vaga.",
-            "Aderência parcial: há elementos relevantes, mas também lacunas importantes.",
-            "Boa aderência: o texto destaca a maior parte do que a vaga pede.",
-            "Alta aderência: o texto demonstra diretamente os requisitos centrais da vaga.",
-        ),
-    ),
-    "coerencia_interna": PerguntaScore(
-        instrucoes=(
-            "Avalie se o currículo inteiro é coerente consigo mesmo: anos de experiência, senioridade, "
-            "datas, cargos e tecnologias não se contradizem entre as seções. Não verifique fatos externamente."
-        ),
-        criterios=(
-            "Incoerente: há contradições claras entre seções, como anos de experiência que não batem com as datas.",
-            "Pouco coerente: várias afirmações entre seções não combinam entre si.",
-            "Parcialmente coerente: há pequenas divergências entre seções.",
-            "Coerente: as seções combinam entre si, com no máximo imprecisões leves.",
-            "Muito coerente: datas, cargos, senioridade e tecnologias combinam em todas as seções.",
-        ),
-    ),
-    "consistencia_idioma": PerguntaScore(
-        instrucoes=(
-            "Avalie se o idioma e o tom do currículo inteiro são uniformes: um só idioma, mesmo registro "
-            "e mesma pessoa verbal em todas as seções."
-        ),
-        criterios=(
-            "Inconsistente: mistura idiomas ou registros de forma que atrapalha a leitura.",
-            "Pouco consistente: várias seções mudam de idioma, tom ou pessoa verbal.",
-            "Parcialmente consistente: há trechos em outro idioma ou tom, mas o conjunto se lê bem.",
-            "Consistente: idioma e tom uniformes, com poucas exceções, como termos técnicos.",
-            "Muito consistente: um só idioma, registro e pessoa verbal em todo o texto.",
-        ),
-    ),
-}
-
 
 def percentil(valores: Sequence[float], percentual: float) -> float:
     """Percentil pelo método do posto mais próximo: com poucas amostras, o p95 é o maior valor."""
@@ -173,11 +103,6 @@ def _texto_da_experiencia(experiencia: Mapping[str, str]) -> str:
     return f"{experiencia['cargo']} - {experiencia['empresa']} ({experiencia['periodo']})\n{experiencia['texto']}"
 
 
-def _texto_do_curriculo(bloco: Mapping[str, Any]) -> str:
-    experiencias = "\n\n".join(_texto_da_experiencia(e) for e in bloco["experiencias"])
-    return "\n\n".join((bloco["resumo"], experiencias, bloco["competencias"]))
-
-
 def montar_secoes(
     entrada: Mapping[str, Any], experiencias: int, inventar_afirmacao: bool = False
 ) -> list[SecaoMedida]:
@@ -214,11 +139,6 @@ def montar_secoes(
     return secoes
 
 
-def _anonimizador(termos_pessoais: Sequence[str]) -> AnonimizadorDeTexto:
-    nome, *outros = termos_pessoais or ("",)
-    return AnonimizadorDeTexto.para_nome(nome, *outros)
-
-
 def avaliar_secao(
     cliente: Any,
     medida: SecaoMedida,
@@ -226,26 +146,17 @@ def avaliar_secao(
     termos_pessoais: Sequence[str],
     relogio: Callable[[], float] = time.perf_counter,
 ) -> ChamadaMedida:
-    anonimizador = _anonimizador(termos_pessoais)
-    secao = medida.secao
-    estado: dict[str, Any] = {
-        "secao": {"tipo": secao.tipo.value, "texto": anonimizador.anonimizar(secao.texto)},
-        "descricao_vaga": descricao_vaga,
-    }
-    if medida.base:
-        estado["base_do_perfil"] = anonimizador.anonimizar(medida.base)
-    perguntas = {dimensao.value: RUBRICAS[dimensao.value] for dimensao in secao.dimensoes}
+    avaliador = AvaliadorCoerenciaJevClient(cliente_jev=cliente)
 
     inicio = relogio()
-    respostas = cliente.avaliar_scores(estado, perguntas)
+    avaliacao = avaliador.avaliar(medida.secao, medida.base, descricao_vaga, tuple(termos_pessoais))
     tempo_s = relogio() - inicio
 
-    resultados = {nome: resposta.normalizar() for nome, resposta in respostas.items()}
     return ChamadaMedida(
-        tipo=secao.tipo,
+        tipo=avaliacao.tipo,
         tempo_s=tempo_s,
-        scores={nome: resultado.score for nome, resultado in resultados.items()},
-        confiancas={nome: resultado.confianca for nome, resultado in resultados.items()},
+        scores={dimensao.value: resultado.score for dimensao, resultado in avaliacao.dimensoes.items()},
+        confiancas={dimensao.value: resultado.confianca for dimensao, resultado in avaliacao.dimensoes.items()},
     )
 
 

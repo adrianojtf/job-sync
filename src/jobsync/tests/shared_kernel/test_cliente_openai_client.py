@@ -89,7 +89,7 @@ class TestClienteOpenAI:
         chaves_recebidas = []
 
         class OpenAISDKFake:
-            def __init__(self, api_key: str):
+            def __init__(self, api_key: str, **_):
                 chaves_recebidas.append(api_key)
 
         sdk = SimpleNamespace(OpenAI=OpenAISDKFake)
@@ -98,6 +98,66 @@ class TestClienteOpenAI:
                 ClienteOpenAI()
 
         assert chaves_recebidas == ["test-key"]
+
+
+class _SdkFake:
+    def __init__(self):
+        self.argumentos: dict = {}
+        sdk = self
+
+        class OpenAI:
+            def __init__(self, **argumentos):
+                sdk.argumentos = argumentos
+
+        self.modulo = SimpleNamespace(OpenAI=OpenAI)
+
+
+def _criar_com_sdk_fake(ambiente: dict[str, str], **argumentos) -> dict:
+    sdk = _SdkFake()
+    with patch.dict(os.environ):
+        os.environ.pop("OPENAI_TIMEOUT_S", None)
+        os.environ.pop("OPENAI_MAX_RETRIES", None)
+        os.environ.update({"OPENAI_API_KEY": "test-key", **ambiente})
+        with patch.dict(sys.modules, {"openai": sdk.modulo}):
+            ClienteOpenAI(**argumentos)
+    return sdk.argumentos
+
+
+class TestClienteOpenAITimeoutERetries:
+    def test_repassa_ao_sdk_o_timeout_e_os_retries_padrao(self):
+        argumentos = _criar_com_sdk_fake({})
+
+        assert argumentos == {"api_key": "test-key", "timeout": 120.0, "max_retries": 2}
+
+    def test_repassa_ao_sdk_o_timeout_e_os_retries_informados(self):
+        argumentos = _criar_com_sdk_fake({}, timeout_s=30, max_retries=0)
+
+        assert argumentos["timeout"] == 30.0
+        assert argumentos["max_retries"] == 0
+
+    def test_le_timeout_e_retries_do_ambiente(self):
+        argumentos = _criar_com_sdk_fake({"OPENAI_TIMEOUT_S": "45.5", "OPENAI_MAX_RETRIES": "4"})
+
+        assert argumentos["timeout"] == 45.5
+        assert argumentos["max_retries"] == 4
+
+    @pytest.mark.parametrize("timeout", [0, -1, float("inf"), float("nan"), "abc"])
+    def test_timeout_invalido_gera_erro_claro(self, timeout):
+        with pytest.raises(ValueError, match="timeout"):
+            _criar_com_sdk_fake({}, timeout_s=timeout)
+
+    @pytest.mark.parametrize("retries", [-1, 1.5, "x", True])
+    def test_retries_invalidos_geram_erro_claro(self, retries):
+        with pytest.raises(ValueError, match="retries"):
+            _criar_com_sdk_fake({}, max_retries=retries)
+
+    def test_timeout_invalido_no_ambiente_nomeia_a_variavel(self):
+        with pytest.raises(ValueError, match="OPENAI_TIMEOUT_S"):
+            _criar_com_sdk_fake({"OPENAI_TIMEOUT_S": "rápido"})
+
+    def test_retries_invalidos_no_ambiente_nomeiam_a_variavel(self):
+        with pytest.raises(ValueError, match="OPENAI_MAX_RETRIES"):
+            _criar_com_sdk_fake({"OPENAI_MAX_RETRIES": "-3"})
 
 
 class TestClienteOpenAIMedicao:

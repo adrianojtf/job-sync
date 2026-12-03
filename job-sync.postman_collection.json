@@ -875,6 +875,49 @@
       ]
     },
     {
+      "name": "10a - Pre-analisar vaga (202, segundo plano)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v1/vagas/pre-analises",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v1",
+            "vagas",
+            "pre-analises"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"descricao_vaga\": \"Desenvolvedor Python Senior com FastAPI, Cloud e experiencia em times distribuidos.\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 202, sem corpo', () => { pm.response.to.have.status(202); pm.expect(pm.response.text()).to.eql(''); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "11 - Listar vagas",
       "request": {
         "method": "GET",

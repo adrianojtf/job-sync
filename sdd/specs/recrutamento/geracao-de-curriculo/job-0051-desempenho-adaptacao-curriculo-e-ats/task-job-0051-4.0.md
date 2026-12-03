@@ -18,9 +18,9 @@ Porta `ExecutorDeTarefas` para o serviço paralelizar sem conhecer threads, com 
 
 ## Subtarefas
 
-- [ ] 4.1 Testes vermelhos: ordem preservada; primeira exceção relançada e pendentes canceladas; contador atômico mostra que a concorrência nunca passa do teto; o teto vale entre duas chamadas simultâneas de `executar_todas`; sequencial equivale ao laço; configuração inválida.
-- [ ] 4.2 Implementar porta e adapters (green).
-- [ ] 4.3 Refatorar e rodar `lint-imports`.
+- [x] 4.1 Testes vermelhos: ordem preservada; primeira exceção relançada e pendentes canceladas; contador atômico mostra que a concorrência nunca passa do teto; o teto vale entre duas chamadas simultâneas de `executar_todas`; sequencial equivale ao laço; configuração inválida.
+- [x] 4.2 Implementar porta e adapters (green).
+- [x] 4.3 Refatorar e rodar `lint-imports`.
 
 ## Detalhes de Implementação
 
@@ -35,8 +35,8 @@ Complexidade: medium. Dependências: nenhuma.
 
 ## Testes da Tarefa
 
-- [ ] Testes do executor sequencial e do executor em threads.
-- [ ] Regressão: `tests/shared_kernel`.
+- [x] Testes do executor sequencial e do executor em threads.
+- [x] Regressão: `tests/shared_kernel`.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

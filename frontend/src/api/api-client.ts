@@ -135,6 +135,11 @@ export interface ApiClient {
   avaliarVaga(descricaoVaga: string): Promise<AvaliacaoDescricaoVaga>;
   /** Sugere o idioma do currículo pelo início da descrição; sem detecção, devolve português (JOB-0048). */
   detectarIdioma(descricaoVaga: string): Promise<IdiomaDetectado>;
+  /**
+   * Pede a análise da descrição em segundo plano, para a adaptação e o ATS a encontrarem pronta
+   * (JOB-0051). Responde 202 sem corpo; quem chama ignora a falha.
+   */
+  preAnalisarVaga(descricaoVaga: string): Promise<void>;
   /** Adapta via IA e devolve o rascunho para revisão, sem gerar PDF (JOB-0033). */
   gerarRascunhoAdaptado(
     curriculoId: string,

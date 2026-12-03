@@ -34,6 +34,7 @@ import { usePerfilAtivo } from "../../shared/sessao/use-perfil-ativo";
 import { usePerfilEstruturado } from "../perfil/use-perfil-estruturado";
 import { useAjustarVaga } from "./use-ajustar-vaga";
 import { useIdiomaDaVaga } from "./use-idioma-da-vaga";
+import { usePreAnaliseDaVaga } from "./use-pre-analise-da-vaga";
 
 interface EntradaDaAdaptacao {
   curriculoId: string;
@@ -108,6 +109,8 @@ function FluxoAjustarVaga({ estado }: { estado: EstadoAjustarVaga }) {
   const idiomaDetectado = useIdiomaDaVaga(descricaoDigitada ?? "", (idioma) => {
     if (!idiomaEscolhidoPeloUsuario) form.setValue("idioma", idioma);
   });
+  // A análise da descrição começa em segundo plano, antes do clique em gerar (JOB-0051).
+  usePreAnaliseDaVaga(descricaoDigitada ?? "");
   // A leitura da vaga (link ou texto) é um rascunho: preenche o que encontrou e mantém o que a
   // pessoa já digitou quando não encontra título ou empresa. Os campos seguem editáveis.
   const preencherComDadosLidos = (dados: DadosVaga) => {

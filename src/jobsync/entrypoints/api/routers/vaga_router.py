@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 
 from jobsync.entrypoints.api.autorizacao import exigir_perfil_da_requisicao
 from jobsync.entrypoints.api.dependencies import (
@@ -12,8 +12,10 @@ from jobsync.entrypoints.api.dependencies import (
     ServiceDetectarIdiomaDaVagaDep,
     ServiceExcluirVagaCapturadaDep,
     ServiceExtrairDadosVagaDep,
+    LimitadorPreAnaliseVagaDep,
     ServiceListarVagasCapturadasDep,
     ServiceObterAnaliseDaVagaDep,
+    ServicePreAnalisarVagaDep,
     UsuarioAutenticadoDep,
 )
 from jobsync.entrypoints.api.schemas.erro import ProblemaResponse
@@ -25,6 +27,7 @@ from jobsync.entrypoints.api.schemas.vaga import (
     DetectarIdiomaRequest,
     ExtracaoVagaRequest,
     IdiomaDetectadoResponse,
+    PreAnalisarVagaRequest,
     VagaCapturarRequest,
     VagaResponse,
     VagasListagemResponse,
@@ -158,6 +161,39 @@ def detectar_idioma_da_vaga(
 ) -> IdiomaDetectadoResponse:
     """Devolve o idioma sugerido para o currículo, ou o padrão se não foi possível detectar."""
     return IdiomaDetectadoResponse.from_domain(service.executar(body.to_dto()))
+
+
+@router.post(
+    "/vagas/pre-analises",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Pré-analisar uma vaga",
+    description=(
+        "Pede a análise da descrição em segundo plano e responde na hora, sem corpo. Quando a adaptação "
+        "ou o ATS pedirem a mesma descrição, a análise já estará pronta (ou em andamento). Falhas da "
+        "análise não são informadas a quem pediu."
+    ),
+    responses={
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "model": ProblemaResponse,
+            "description": "Texto da descrição ausente ou inválido.",
+        },
+        status.HTTP_429_TOO_MANY_REQUESTS: {
+            "model": ProblemaResponse,
+            "description": "Limite de pré-análises atingido; veja o cabeçalho `Retry-After`.",
+        },
+    },
+)
+def pre_analisar_vaga(
+    body: PreAnalisarVagaRequest,
+    service: ServicePreAnalisarVagaDep,
+    limitador: LimitadorPreAnaliseVagaDep,
+    usuario: UsuarioAutenticadoDep,
+    segundo_plano: BackgroundTasks,
+) -> Response:
+    """Registra o uso da pessoa e deixa a análise para depois da resposta."""
+    limitador.registrar(usuario.perfil_identificador)
+    segundo_plano.add_task(service.executar, body.to_dto(usuario.perfil_identificador))
+    return Response(status_code=status.HTTP_202_ACCEPTED)
 
 
 _RESPOSTAS_DA_ANALISE = {

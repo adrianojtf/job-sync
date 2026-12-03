@@ -88,6 +88,7 @@ from jobsync.vaga.domain.avaliador_descricao_vaga_port import AvaliadorDescricao
 from jobsync.vaga.domain.job_description_analyzer_port import JobDescriptionAnalyzerPort
 from jobsync.vaga.service_layer.avaliar_descricao_vaga import AvaliarDescricaoVaga
 from jobsync.vaga.service_layer.extrair_dados_vaga import ExtrairDadosVaga
+from jobsync.vaga.service_layer.pre_analisar_vaga import PreAnalisarVaga
 from jobsync.vaga_externa import FonteVagaExterna, VagaExterna
 from jobsync.vaga_externa.domain.buscador_vagas_externo_port import BuscadorVagasExternoPort
 from jobsync.vaga_externa.service_layer.candidatar_na_vaga_externa import CandidatarNaVagaExterna
@@ -381,6 +382,7 @@ app.dependency_overrides.update(
     {
         dependencies.obter_service_avaliar_descricao_vaga: lambda: AvaliarDescricaoVaga(avaliador=AvaliadorDescricaoVagaE2E()),
         dependencies.obter_service_extrair_dados_vaga: _extrair_dados_vaga,
+        dependencies.obter_service_pre_analisar_vaga: lambda: PreAnalisarVaga(analisador=AnalisadorVagaE2E()),
         dependencies.obter_service_avaliar_experiencia: lambda: AvaliarExperiencia(avaliador=AvaliadorExperienciaE2E()),
         dependencies.obter_service_adaptar_curriculo: _adaptar,
         dependencies.obter_estruturador_de_experiencia: lambda: EstruturarExperienciaService(

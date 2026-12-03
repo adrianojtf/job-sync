@@ -16,9 +16,9 @@ A tela de ajuste dispara a pré-análise uma vez por vaga, sem bloquear a tela e
 
 ## Subtarefas
 
-- [ ] 7.1 Testes vermelhos (Vitest): chamada única por vaga; erro ignorado; adaptação não depende da pré-análise; `http-api-client`.
-- [ ] 7.2 Implementar cliente, tipos e a chamada na página (green).
-- [ ] 7.3 Refatorar, rodar Vitest, lint e typecheck do frontend.
+- [x] 7.1 Testes vermelhos (Vitest): chamada única por vaga; erro ignorado; adaptação não depende da pré-análise; `http-api-client`.
+- [x] 7.2 Implementar cliente, tipos e a chamada na página (green).
+- [x] 7.3 Refatorar, rodar Vitest, lint e typecheck do frontend.
 
 ## Detalhes de Implementação
 
@@ -33,8 +33,8 @@ Complexidade: low. Dependências: 6.0.
 
 ## Testes da Tarefa
 
-- [ ] Vitest de `AjustarVagaPage` e `http-api-client`.
-- [ ] Regressão: suíte de frontend (`npm test`) e lint.
+- [x] Vitest de `AjustarVagaPage` e `http-api-client`.
+- [x] Regressão: suíte de frontend (`npm test`) e lint.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

@@ -758,6 +758,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vagas/pre-analises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pré-analisar uma vaga
+         * @description Pede a análise da descrição em segundo plano e responde na hora, sem corpo. Quando a adaptação ou o ATS pedirem a mesma descrição, a análise já estará pronta (ou em andamento). Falhas da análise não são informadas a quem pediu.
+         */
+        post: operations["pre_analisar_vaga_v1_vagas_pre_analises_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vagas/{vaga_id}/analises": {
         parameters: {
             query?: never;
@@ -3646,6 +3666,20 @@ export interface components {
             perguntas: components["schemas"]["PerguntaDeElucidacaoResponse"][];
         };
         /**
+         * PreAnalisarVagaRequest
+         * @description Payload para analisar a descrição da vaga em segundo plano, antes do pedido de adaptação.
+         * @example {
+         *       "descricao_vaga": "Desenvolvedor Python com experiência em FastAPI."
+         *     }
+         */
+        PreAnalisarVagaRequest: {
+            /**
+             * Descricao Vaga
+             * @description Texto completo da descrição da vaga, igual ao que será enviado à adaptação.
+             */
+            descricao_vaga: string;
+        };
+        /**
          * ProblemaResponse
          * @example {
          *       "detail": "O serviço de avaliação de vagas está indisponível.",
@@ -6130,6 +6164,48 @@ export interface operations {
             };
             /** @description Texto da descrição ausente ou inválido. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
+    pre_analisar_vaga_v1_vagas_pre_analises_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreAnalisarVagaRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Texto da descrição ausente ou inválido. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description Limite de pré-análises atingido; veja o cabeçalho `Retry-After`. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

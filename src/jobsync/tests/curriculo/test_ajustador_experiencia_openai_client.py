@@ -108,6 +108,36 @@ def _refinar(
     )
 
 
+class TestAjustadorExperienciaPraticasDaVaga:
+    VAGA_COM_IA = "Vaga Python. Daily use of AI coding tools in your development workflow."
+
+    def _ajustar_com_vaga(self, cliente: Mock, descricao: str):
+        contexto = ContextoVaga(
+            descricao_vaga=self.VAGA_COM_IA, idioma_alvo="pt", analise_vaga=_analise()
+        )
+        return AjustadorExperienciaOpenAIClient(cliente).ajustar(
+            experiencia=_original(descricao), contexto=contexto, diretrizes=DiretrizesExperiencia()
+        )
+
+    def test_vaga_pede_ia_e_experiencia_cita_copilot_orienta_a_reescrever_responsabilidades_ou_contexto(self):
+        cliente = _cliente(RESPOSTA)
+
+        self._ajustar_com_vaga(cliente, "Fiz APIs em Python com GitHub Copilot.")
+
+        usuario = cliente.solicitar_json.call_args.kwargs["prompt_usuario"]
+        assert "Práticas da vaga que esta experiência sustenta" in usuario
+        assert "GitHub Copilot" in usuario
+        assert "responsabilidades ou o contexto" in usuario
+
+    def test_sem_ferramenta_de_ia_na_experiencia_nao_acrescenta_a_orientacao(self):
+        cliente = _cliente(RESPOSTA)
+
+        self._ajustar_com_vaga(cliente, "Fiz APIs em Python.")
+
+        usuario = cliente.solicitar_json.call_args.kwargs["prompt_usuario"]
+        assert "Práticas da vaga" not in usuario
+
+
 class TestAjustadorExperienciaOpenAIClientAjustar:
     def test_devolve_conquistas_e_contexto_preservando_cargo_empresa_e_periodo(self):
         resultado = _ajustar(_cliente(RESPOSTA))

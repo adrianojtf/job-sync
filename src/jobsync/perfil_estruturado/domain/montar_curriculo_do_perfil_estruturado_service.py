@@ -74,4 +74,5 @@ class MontarCurriculoDoPerfilEstruturado:
             email=perfil.email,
             linkedin=perfil.linkedin,
             secoes=tuple(secoes),
+            contato=perfil.contato,
         )

@@ -58,7 +58,7 @@ class TestAdicaoDeSkillRouter:
         assert resposta.status_code == 200
         corpo = resposta.json()
         experiencia = corpo["perfil"]["experiencias"][0]
-        assert experiencia["skills"] == ["Redis"]
+        assert experiencia["skills"] == [{"nome": "Redis", "origem": "ADICIONADA_ATS"}]
         assert experiencia["responsabilidades"] == ["Manter APIs com Redis."]
         assert corpo["perfil"]["tecnologias"] == ["Java", "Redis"]
         assert corpo["substituicoes_nao_encontradas"] == []
@@ -66,13 +66,13 @@ class TestAdicaoDeSkillRouter:
     def test_fica_gravado_no_perfil(self, client: TestClient, repositorio):
         client.post(URL, json=CORPO)
 
-        assert repositorio.buscar_por_perfil("adriano").experiencias[0].skills == ("Redis",)
+        assert repositorio.buscar_por_perfil("adriano").experiencias[0].nomes_das_skills == ("Redis",)
 
     def test_sem_substituicoes_grava_so_a_skill(self, client: TestClient):
         resposta = client.post(URL, json={"skill": "Redis"})
 
         assert resposta.status_code == 200
-        assert resposta.json()["perfil"]["experiencias"][0]["skills"] == ["Redis"]
+        assert resposta.json()["perfil"]["experiencias"][0]["skills"] == [{"nome": "Redis", "origem": "ADICIONADA_ATS"}]
 
     def test_original_que_mudou_informa_e_grava_so_a_skill(self, client: TestClient):
         corpo = {"skill": "Redis", "substituicoes": [{"original": "Texto que mudou.", "nova": "Texto que mudou com Redis."}]}
@@ -80,7 +80,7 @@ class TestAdicaoDeSkillRouter:
         resposta = client.post(URL, json=corpo)
 
         assert resposta.json()["substituicoes_nao_encontradas"] == ["Texto que mudou."]
-        assert resposta.json()["perfil"]["experiencias"][0]["skills"] == ["Redis"]
+        assert resposta.json()["perfil"]["experiencias"][0]["skills"] == [{"nome": "Redis", "origem": "ADICIONADA_ATS"}]
 
     def test_com_a_gravacao_desligada_devolve_o_perfil_sem_mudanca(self, client: TestClient, repositorio):
         repositorio.salvar(_perfil(gravar_elucidacoes_no_perfil=False))

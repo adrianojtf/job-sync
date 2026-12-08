@@ -2355,6 +2355,30 @@ export interface components {
             parecidas: string[];
         };
         /**
+         * ContatoSchema
+         * @description Telefone e cidade/UF do cabeçalho do currículo.
+         */
+        ContatoSchema: {
+            /**
+             * Telefone
+             * @description Telefone com DDD, no formato que aparecerá no currículo.
+             * @default
+             */
+            telefone?: string;
+            /**
+             * Cidade
+             * @description Cidade de residência.
+             * @default
+             */
+            cidade?: string;
+            /**
+             * Uf
+             * @description Sigla da unidade federativa.
+             * @default
+             */
+            uf?: string;
+        };
+        /**
          * ContextoVagaSchema
          * @description Contexto da vaga-alvo; presente na revisão do currículo adaptado, ausente em Meu perfil.
          */
@@ -3135,9 +3159,21 @@ export interface components {
             conquistas?: components["schemas"]["ConquistaRequest"][];
             /**
              * Skills
-             * @description Skills e tecnologias usadas na experiência (opcional).
+             * @description Skills e tecnologias usadas na experiência, cada uma com a origem (opcional).
              */
-            skills?: string[];
+            skills?: components["schemas"]["SkillRequest"][];
+            /**
+             * Tipo
+             * @description Emprego ou projeto pessoal; o projeto pessoal é sinalizado e comprimido no currículo.
+             * @default EMPREGO
+             * @enum {string}
+             */
+            tipo?: "EMPREGO" | "PROJETO_PESSOAL";
+            /**
+             * Produtos
+             * @description Produtos e sistemas nomeados da experiência, informados pelo usuário (opcional).
+             */
+            produtos?: string[];
         };
         /**
          * ExperienciaProfissionalResponse
@@ -3182,9 +3218,21 @@ export interface components {
             conquistas?: components["schemas"]["ConquistaResponse"][];
             /**
              * Skills
-             * @description Skills e tecnologias da experiência.
+             * @description Skills e tecnologias da experiência, com a origem de cada uma.
              */
-            skills?: string[];
+            skills?: components["schemas"]["SkillResponse"][];
+            /**
+             * Tipo
+             * @description Emprego ou projeto pessoal.
+             * @default EMPREGO
+             * @enum {string}
+             */
+            tipo?: "EMPREGO" | "PROJETO_PESSOAL";
+            /**
+             * Produtos
+             * @description Produtos e sistemas nomeados da experiência.
+             */
+            produtos?: string[];
         };
         /**
          * ExtracaoVagaRequest
@@ -3380,6 +3428,11 @@ export interface components {
              * @description Nível de proficiência: BASICO, INTERMEDIARIO, AVANCADO, FLUENTE ou NATIVO.
              */
             nivel: string;
+            /**
+             * Nivel Cefr
+             * @description Nível no quadro CEFR (A1 a C2), informado pelo usuário; o sistema não o deduz do nível acima.
+             */
+            nivel_cefr?: ("A1" | "A2" | "B1" | "B2" | "C1" | "C2") | null;
         };
         /**
          * IdiomaResponse
@@ -3396,6 +3449,11 @@ export interface components {
              * @description Nível de proficiência (BASICO, INTERMEDIARIO, AVANCADO, FLUENTE, NATIVO).
              */
             nivel: string;
+            /**
+             * Nivel Cefr
+             * @description Nível CEFR informado pelo usuário, se houver.
+             */
+            nivel_cefr?: ("A1" | "A2" | "B1" | "B2" | "C1" | "C2") | null;
         };
         /**
          * InformacaoDoAnuncioResponse
@@ -3438,6 +3496,11 @@ export interface components {
              * @description Texto do item, já revisado pelo candidato.
              */
             texto: string;
+            /**
+             * Substitui
+             * @description Texto da responsabilidade ou conquista que o item edita; nulo para adicionar um item novo.
+             */
+            substitui?: string | null;
         };
         /** ItemElucidadoResponse */
         ItemElucidadoResponse: {
@@ -3452,6 +3515,11 @@ export interface components {
              * @description Texto redigido a partir das respostas; nada foi salvo.
              */
             texto: string;
+            /**
+             * Substitui
+             * @description Texto da responsabilidade ou conquista existente que este item edita; nulo para um item novo.
+             */
+            substitui?: string | null;
         };
         /** ItensElucidadosResponse */
         ItensElucidadosResponse: {
@@ -3686,6 +3754,13 @@ export interface components {
              * @description Se o conteúdo novo aprovado na edição guiada por ATS também é gravado no perfil (JOB-0049). Omitido, mantém o valor salvo (ligado num perfil novo).
              */
             gravar_elucidacoes_no_perfil?: boolean | null;
+            /**
+             * Titulo Profissional
+             * @description Título sob o nome no currículo, escrito pelo usuário; vazio quando não há.
+             * @default
+             */
+            titulo_profissional?: string;
+            contato?: components["schemas"]["ContatoSchema"];
         };
         /**
          * PerfilEstruturadoResponse
@@ -3753,6 +3828,13 @@ export interface components {
              * @default true
              */
             gravar_elucidacoes_no_perfil?: boolean;
+            /**
+             * Titulo Profissional
+             * @description Título sob o nome no currículo; vazio quando não há.
+             * @default
+             */
+            titulo_profissional?: string;
+            contato?: components["schemas"]["ContatoSchema"];
         };
         /**
          * PerfilImportarPdfRequest
@@ -4274,6 +4356,41 @@ export interface components {
              */
             conteudo: string;
         };
+        /**
+         * SkillRequest
+         * @description Uma skill da experiência e a origem dela.
+         */
+        SkillRequest: {
+            /**
+             * Nome
+             * @description Nome da skill ou tecnologia.
+             */
+            nome: string;
+            /**
+             * Origem
+             * @description Origem da skill: informada pelo usuário, extraída de um texto ou adicionada na edição guiada por ATS. Um texto simples no lugar do objeto vale como informada.
+             * @default INFORMADA
+             * @enum {string}
+             */
+            origem?: "INFORMADA" | "EXTRAIDA" | "ADICIONADA_ATS";
+        };
+        /**
+         * SkillResponse
+         * @description Uma skill da experiência na resposta da API.
+         */
+        SkillResponse: {
+            /**
+             * Nome
+             * @description Nome da skill ou tecnologia.
+             */
+            nome: string;
+            /**
+             * Origem
+             * @description Origem da skill.
+             * @enum {string}
+             */
+            origem: "INFORMADA" | "EXTRAIDA" | "ADICIONADA_ATS";
+        };
         /** SolicitacaoRedefinicaoRequest */
         SolicitacaoRedefinicaoRequest: {
             /** Email */
@@ -4747,6 +4864,10 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /**
          * VersaoExigidaSchema
@@ -4951,7 +5072,7 @@ export interface operations {
                     "application/json": components["schemas"]["MensagemResponse"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5111,7 +5232,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemaResponse"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -6720,7 +6841,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemaResponse"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7146,7 +7267,7 @@ export interface operations {
                     "application/json": components["schemas"]["TokenCapturaResponse"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;

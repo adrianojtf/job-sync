@@ -29,7 +29,9 @@ const perfil: PerfilEstruturado = {
   ],
   formacoes: [{ instituicao: "UFSC", curso: "Computação", periodo: "2015" }],
   certificacoes: [{ nome: "AWS SAA", instituicao: "AWS", ano: "2023" }],
-  idiomas: [{ idioma: "Inglês", nivel: "AVANCADO" }],
+  idiomas: [{ idioma: "Inglês", nivel: "AVANCADO", nivel_cefr: null }],
+  titulo_profissional: "",
+  contato: { telefone: "", cidade: "", uf: "" },
   tecnologias: ["Java", "AWS"],
 };
 
@@ -56,9 +58,12 @@ describe("perfilParaFormulario", () => {
         responsabilidades: "",
         conquistas: [],
         skills: [],
+        origem_das_skills: {},
+        tipo: "EMPREGO",
+        produtos: [],
       },
     ]);
-    expect(formulario.idiomas).toEqual([{ idioma: "Inglês", nivel: "AVANCADO" }]);
+    expect(formulario.idiomas).toEqual([{ idioma: "Inglês", nivel: "AVANCADO", nivel_cefr: "" }]);
     expect(formulario.tecnologias).toEqual(["Java", "AWS"]);
   });
 });
@@ -78,6 +83,9 @@ describe("formularioParaEntrada", () => {
           responsabilidades: "",
           conquistas: [],
           skills: [],
+          origem_das_skills: {},
+          tipo: "EMPREGO" as const,
+          produtos: [] as string[],
         },
       ],
       tecnologias: [" Java", "AWS ", "", "Kafka"],
@@ -97,6 +105,8 @@ describe("formularioParaEntrada", () => {
         responsabilidades: [],
         conquistas: [],
         skills: [],
+        tipo: "EMPREGO",
+        produtos: [],
       },
     ]);
     expect(entrada.tecnologias).toEqual(["Java", "AWS", "Kafka"]);
@@ -105,7 +115,13 @@ describe("formularioParaEntrada", () => {
   it("faz o caminho de ida e volta sem perder dados", () => {
     const entrada = formularioParaEntrada(perfilParaFormulario(perfil), "adriano");
 
-    expect(entrada).toEqual({ ...perfil, gravar_elucidacoes_no_perfil: true });
+    const esperado = {
+      ...perfil,
+      experiencias: perfil.experiencias!.map((e) => ({ ...e, tipo: "EMPREGO", produtos: [] })),
+      gravar_elucidacoes_no_perfil: true,
+    };
+
+    expect(entrada).toEqual(esperado);
   });
 
   it("mantém a configuração de gravar a edição guiada por ATS desligada", () => {
@@ -157,6 +173,9 @@ describe("conquistas da experiência", () => {
           contexto: "",
           responsabilidades: "",
           skills: [],
+          origem_das_skills: {},
+          tipo: "EMPREGO" as const,
+          produtos: [] as string[],
           conquistas: [
             { texto: "  Reduzi o tempo de deploy.  ", origem: "MANUAL" },
             { texto: "   ", origem: "MANUAL" },
@@ -181,6 +200,9 @@ const BLOCOS = {
   responsabilidades: "Projetar telas\n\n  Testar entregas  \n",
   conquistas: [{ texto: "Atendi 1.000 usuários.", origem: "MANUAL" as const }],
   skills: ["Java", "SQL"],
+  origem_das_skills: {},
+  tipo: "EMPREGO" as const,
+  produtos: [] as string[],
 };
 
 describe("quatro blocos da experiência", () => {
@@ -196,7 +218,10 @@ describe("quatro blocos da experiência", () => {
           contexto: "ERP.",
           responsabilidades: ["Projetar telas", "Testar entregas"],
           conquistas: [],
-          skills: ["Java", "SQL"],
+          skills: [
+            { nome: "Java", origem: "INFORMADA" },
+            { nome: "SQL", origem: "ADICIONADA_ATS" },
+          ],
         },
       ],
     };
@@ -206,6 +231,7 @@ describe("quatro blocos da experiência", () => {
     expect(experiencia.contexto).toBe("ERP.");
     expect(experiencia.responsabilidades).toBe("Projetar telas\nTestar entregas");
     expect(experiencia.skills).toEqual(["Java", "SQL"]);
+    expect(experiencia.origem_das_skills).toEqual({ java: "INFORMADA", sql: "ADICIONADA_ATS" });
   });
 
   it("na entrada apara o contexto e separa as responsabilidades em lista sem linhas em branco", () => {
@@ -218,7 +244,10 @@ describe("quatro blocos da experiência", () => {
 
     expect(experiencia.contexto).toBe("ERP financeiro.");
     expect(experiencia.responsabilidades).toEqual(["Projetar telas", "Testar entregas"]);
-    expect(experiencia.skills).toEqual(["Java", "SQL"]);
+    expect(experiencia.skills).toEqual([
+      { nome: "Java", origem: "INFORMADA" },
+      { nome: "SQL", origem: "INFORMADA" },
+    ]);
   });
 
   it("temBlocos e ehLegada distinguem o perfil antigo do estruturado", () => {
@@ -231,6 +260,9 @@ describe("quatro blocos da experiência", () => {
       responsabilidades: "",
       conquistas: [],
       skills: [],
+      origem_das_skills: {},
+      tipo: "EMPREGO" as const,
+      produtos: [] as string[],
     };
     expect(temBlocos(antiga)).toBe(false);
     expect(ehLegada(antiga)).toBe(true);
@@ -254,5 +286,53 @@ describe("quatro blocos da experiência", () => {
     expect(textoDosBlocos(BLOCOS)).toBe(
       "Projetar telas\nTestar entregas\nAtendi 1.000 usuários.\nERP financeiro.\nJava, SQL",
     );
+  });
+});
+
+describe("qualidade do currículo no perfil (JOB-0053)", () => {
+  it("preserva a origem das skills e marca como informada a skill nova", () => {
+    const comOrigens: PerfilEstruturado = {
+      ...perfil,
+      experiencias: [
+        {
+          empresa: "Starian",
+          cargo: "Dev",
+          periodo: "2024",
+          descricao: "",
+          skills: [{ nome: "Java", origem: "ADICIONADA_ATS" }],
+        },
+      ],
+    };
+    const formulario = perfilParaFormulario(comOrigens);
+    formulario.experiencias[0]!.skills.push("SQL");
+
+    const skills = formularioParaEntrada(formulario, "adriano").experiencias![0]!.skills;
+
+    expect(skills).toEqual([
+      { nome: "Java", origem: "ADICIONADA_ATS" },
+      { nome: "SQL", origem: "INFORMADA" },
+    ]);
+  });
+
+  it("leva título, contato e nível CEFR do perfil ao formulário e de volta à entrada", () => {
+    const completo: PerfilEstruturado = {
+      ...perfil,
+      titulo_profissional: "Engenheiro de Software",
+      contato: { telefone: "11 99999-0000", cidade: "São Paulo", uf: "sp" },
+      idiomas: [{ idioma: "Inglês", nivel: "AVANCADO", nivel_cefr: "C1" }],
+    };
+
+    const formulario = perfilParaFormulario(completo);
+    const entrada = formularioParaEntrada(formulario, "adriano");
+
+    expect(formulario.titulo_profissional).toBe("Engenheiro de Software");
+    expect(entrada.contato).toEqual({ telefone: "11 99999-0000", cidade: "São Paulo", uf: "SP" });
+    expect(entrada.idiomas).toEqual([{ idioma: "Inglês", nivel: "AVANCADO", nivel_cefr: "C1" }]);
+  });
+
+  it("não converte o nível do idioma em CEFR sozinho", () => {
+    const entrada = formularioParaEntrada(perfilParaFormulario(perfil), "adriano");
+
+    expect(entrada.idiomas?.[0]?.nivel_cefr).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 """Testes do Domain Service MontarCurriculoDoPerfilEstruturado."""
 
 from jobsync.curriculo import TipoSecao
+from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
 from jobsync.perfil_estruturado import (
     Certificacao,
     Conquista,
@@ -8,7 +9,9 @@ from jobsync.perfil_estruturado import (
     FormacaoAcademica,
     Idioma,
     NivelIdioma,
+    OrigemSkill,
     PerfilEstruturado,
+    Skill,
 )
 from jobsync.perfil_estruturado.domain.montar_curriculo_do_perfil_estruturado_service import (
     MontarCurriculoDoPerfilEstruturado,
@@ -85,7 +88,7 @@ class TestMontarCurriculoComBlocos:
                     contexto="ERP financeiro.",
                     responsabilidades=("Projetar telas",),
                     conquistas=(Conquista("Atendi 1.000 usuários"),),
-                    skills=("Java", "SQL"),
+                    skills=(Skill("Java", OrigemSkill.INFORMADA), Skill("SQL", OrigemSkill.INFORMADA)),
                 ),
             )
         )
@@ -110,3 +113,13 @@ class TestMontarCurriculoComBlocos:
         curriculo = MontarCurriculoDoPerfilEstruturado().executar(perfil)
 
         assert curriculo.obter_secao(TipoSecao.EXPERIENCIAS).conteudo == "Eng. — TechCorp (2020-2022)\nBackend."
+
+
+class TestMontarCurriculoComContato:
+    def test_o_contato_do_perfil_vai_para_o_curriculo(self):
+        contato = ContatoDoCandidato(telefone="+55 11 99999-0000", cidade="São Paulo", uf="SP")
+        perfil = _perfil_vazio(resumo_profissional="Backend.", contato=contato)
+
+        curriculo = MontarCurriculoDoPerfilEstruturado().executar(perfil)
+
+        assert curriculo.contato == contato

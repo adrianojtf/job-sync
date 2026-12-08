@@ -68,7 +68,7 @@ def experiencias_do_perfil(
             conquistas=tuple(conquista.texto for conquista in experiencia.conquistas),
             contexto=experiencia.contexto,
             responsabilidades=experiencia.responsabilidades,
-            skills=experiencia.skills,
+            skills=experiencia.nomes_das_skills,
         )
         for experiencia in perfil.experiencias
     )

@@ -64,7 +64,7 @@ class TestAplicarElucidacaoRouter:
         assert resposta.status_code == 200
         experiencia = resposta.json()["experiencias"][1]
         assert experiencia["responsabilidades"] == ["Usei Kafka em eventos."]
-        assert experiencia["skills"] == ["Kafka"]
+        assert experiencia["skills"] == [{"nome": "Kafka", "origem": "ADICIONADA_ATS"}]
         assert experiencia["conquistas"] == [{"texto": "Reduzi a latência em 30%.", "origem": "ELUCIDACAO_ATS"}]
 
     def test_item_com_substitui_edita_a_responsabilidade_existente(self, client: TestClient, repositorio):
@@ -92,7 +92,7 @@ class TestAplicarElucidacaoRouter:
     def test_os_itens_ficam_gravados_no_perfil(self, client: TestClient, repositorio):
         client.post(URL, json=CORPO)
 
-        assert repositorio.buscar_por_perfil("adriano").experiencias[1].skills == ("Kafka",)
+        assert repositorio.buscar_por_perfil("adriano").experiencias[1].nomes_das_skills == ("Kafka",)
 
     def test_com_a_gravacao_desligada_devolve_o_perfil_sem_mudanca_e_informa_a_configuracao(
         self, client: TestClient, repositorio

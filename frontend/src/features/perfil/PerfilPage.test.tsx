@@ -132,6 +132,8 @@ describe("PerfilPage", () => {
           email: "ana@email.com",
           linkedin: "",
           resumo_profissional: "",
+          titulo_profissional: "",
+          contato: { telefone: "", cidade: "", uf: "" },
           experiencias: [
             {
               empresa: "Olist",
@@ -142,11 +144,13 @@ describe("PerfilPage", () => {
               responsabilidades: [],
               conquistas: [],
               skills: [],
+              tipo: "EMPREGO",
+              produtos: [],
             },
           ],
           formacoes: [],
           certificacoes: [],
-          idiomas: [{ idioma: "Inglês", nivel: "FLUENTE" }],
+          idiomas: [{ idioma: "Inglês", nivel: "FLUENTE", nivel_cefr: null }],
           tecnologias: ["Python", "FastAPI"],
           gravar_elucidacoes_no_perfil: true,
         },
@@ -628,7 +632,10 @@ const PERFIL_COM_BLOCOS: PerfilEstruturado = {
       contexto: "ERP financeiro.",
       responsabilidades: ["Projetar telas", "Testar entregas"],
       conquistas: [{ texto: "Atendi 1.000 usuários.", origem: "MANUAL" }],
-      skills: ["Java", "SQL"],
+      skills: [
+        { nome: "Java", origem: "INFORMADA" },
+        { nome: "SQL", origem: "INFORMADA" },
+      ],
     },
   ],
 };
@@ -675,7 +682,10 @@ describe("PerfilPage — quatro blocos por experiência", () => {
           {
             contexto: "ERP financeiro.",
             responsabilidades: ["Projetar telas", "Testar entregas"],
-            skills: ["Java", "Flyway"],
+            skills: [
+              { nome: "Java", origem: "INFORMADA" },
+              { nome: "Flyway", origem: "INFORMADA" },
+            ],
           },
         ],
       },
@@ -780,7 +790,7 @@ describe("PerfilPage — migração de perfil antigo", () => {
         contexto: "Empresa de dados.",
         responsabilidades: ["Desenvolver APIs"],
         conquistas: [{ texto: "Reduzi o tempo de resposta.", origem: "MANUAL" }],
-        skills: ["Java"],
+        skills: [{ nome: "Java", origem: "INFORMADA" }],
       },
     ],
   };
@@ -881,7 +891,10 @@ const PERFIL_VARIOS: PerfilEstruturado = {
       contexto: "Primeira linha.\nSegunda.",
       responsabilidades: ["Projetar"],
       conquistas: [],
-      skills: ["Java", "SQL"],
+      skills: [
+        { nome: "Java", origem: "INFORMADA" },
+        { nome: "SQL", origem: "INFORMADA" },
+      ],
     },
     {
       empresa: "Beta",

@@ -2,7 +2,9 @@ from jobsync.entrypoints.api.curriculo_pre_montado import PerfilDeOrigemDoPerfil
 from jobsync.perfil_estruturado.domain.perfil_estruturado import (
     Conquista,
     ExperienciaProfissional,
+    OrigemSkill,
     PerfilEstruturado,
+    Skill,
 )
 from jobsync.perfil_estruturado.domain.perfil_estruturado_repository import PerfilEstruturadoRepository
 
@@ -36,7 +38,7 @@ def _perfil() -> PerfilEstruturado:
                 conquistas=(Conquista("Reduzi a latência em 40%"),),
                 contexto="Plataforma de pagamentos",
                 responsabilidades=("Manter APIs",),
-                skills=("Python",),
+                skills=(Skill("Python", OrigemSkill.INFORMADA),),
             ),
         ),
         formacoes=(),

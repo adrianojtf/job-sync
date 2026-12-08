@@ -38,6 +38,7 @@ import {
   FORMACAO_VAZIA,
   formularioParaEntrada,
   IDIOMA_VAZIO,
+  NIVEIS_CEFR,
   NIVEIS_IDIOMA,
   perfilParaFormulario,
   type FormularioPerfil,
@@ -186,6 +187,7 @@ function FormularioPerfilEstruturado({ perfilSalvo }: { perfilSalvo: PerfilEstru
       <form onSubmit={enviar} noValidate className={estilos.secoes}>
         <PainelDadosPessoais
           form={form}
+          comContato
           sugerirResumo={sugestoes.secao("PERFIL", "Perfil")}
           recolhivel={{
             chaveDeArmazenamento: chaveDeCartoes("dados"),
@@ -276,6 +278,13 @@ function FormularioPerfilEstruturado({ perfilSalvo }: { perfilSalvo: PerfilEstru
           campos={[
             { chave: "idioma", rotulo: "Idioma", obrigatorio: "Informe o idioma." },
             { chave: "nivel", rotulo: "Nível", tipoCampo: "select", opcoes: NIVEIS_IDIOMA },
+            {
+              chave: "nivel_cefr",
+              rotulo: "Nível CEFR",
+              tipoCampo: "select",
+              opcoes: NIVEIS_CEFR,
+              ajuda: "Informe só se souber: o sistema não converte o nível em CEFR.",
+            },
           ]}
           modo="linha"
           reordenavel

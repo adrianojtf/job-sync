@@ -115,10 +115,7 @@ class NormalizadorDeCompetencias:
         return not any(contem_palavra(normalizado, frase) for frase in _FRASES_QUE_MARCAM_NAO_TECNICO)
 
     def _chave(self, item: str) -> str:
-        entrada = self._catalogo.entrada_do_termo(_ESPACOS.sub(" ", item).strip())
-        if entrada is not None:
-            return entrada.canonico
-        return _ESPACOS.sub(" ", normalizar_para_comparacao(item))
+        return self._catalogo.chave_canonica(item)
 
     def _grafia_do_catalogo(self, item: str) -> str | None:
         entrada = self._catalogo.entrada_do_termo(item)

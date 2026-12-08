@@ -1,5 +1,5 @@
 from jobsync.entrypoints.api.curriculo_pre_montado import experiencias_do_perfil
-from jobsync.perfil_estruturado import Conquista, ExperienciaProfissional, PerfilEstruturado
+from jobsync.perfil_estruturado import Conquista, ExperienciaProfissional, OrigemSkill, PerfilEstruturado, Skill
 
 
 def _perfil(*experiencias: ExperienciaProfissional) -> PerfilEstruturado:
@@ -25,7 +25,7 @@ class TestExperienciasDoPerfil:
                 conquistas=(Conquista("Atendi 1.000 usuários"),),
                 contexto="ERP financeiro.",
                 responsabilidades=("Projetar telas",),
-                skills=("Java", "SQL"),
+                skills=(Skill("Java", OrigemSkill.INFORMADA), Skill("SQL", OrigemSkill.INFORMADA)),
             )
         )
 

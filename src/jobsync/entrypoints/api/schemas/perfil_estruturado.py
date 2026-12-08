@@ -6,7 +6,7 @@ import base64
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from jobsync.curriculo.domain.achado_ats import DestinoDoConteudo
 from jobsync.perfil_estruturado.domain.perfil_estruturado import (
@@ -18,8 +18,13 @@ from jobsync.perfil_estruturado.domain.perfil_estruturado import (
     Idioma,
     NivelIdioma,
     OrigemConquista,
+    OrigemSkill,
     PerfilEstruturado,
+    Skill,
+    TipoExperiencia,
 )
+from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 from jobsync.perfil_estruturado.service_layer.aplicar_adicao_de_skill_no_perfil import (
     AplicarAdicaoDeSkillNoPerfilInputDto,
     AplicarAdicaoDeSkillNoPerfilOutputDto,
@@ -41,6 +46,44 @@ from jobsync.perfil_estruturado.service_layer.verificar_conquistas_parecidas.dto
 
 
 OrigemConquistaSchema = Literal["MANUAL", "RESPOSTA_PERGUNTA", "ELUCIDACAO_ATS"]
+OrigemSkillSchema = Literal["INFORMADA", "EXTRAIDA", "ADICIONADA_ATS"]
+TipoExperienciaSchema = Literal["EMPREGO", "PROJETO_PESSOAL"]
+NivelCefrSchema = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
+
+
+class SkillRequest(BaseModel):
+    """Uma skill da experiência e a origem dela."""
+
+    nome: str = Field(description="Nome da skill ou tecnologia.")
+    origem: OrigemSkillSchema = Field(
+        default="INFORMADA",
+        description=(
+            "Origem da skill: informada pelo usuário, extraída de um texto ou adicionada na edição guiada por ATS. "
+            "Um texto simples no lugar do objeto vale como informada."
+        ),
+    )
+
+
+class SkillResponse(BaseModel):
+    """Uma skill da experiência na resposta da API."""
+
+    nome: str = Field(description="Nome da skill ou tecnologia.")
+    origem: OrigemSkillSchema = Field(description="Origem da skill.")
+
+
+class ContatoSchema(BaseModel):
+    """Telefone e cidade/UF do cabeçalho do currículo."""
+
+    telefone: str = Field(default="", description="Telefone com DDD, no formato que aparecerá no currículo.")
+    cidade: str = Field(default="", description="Cidade de residência.")
+    uf: str = Field(default="", description="Sigla da unidade federativa.")
+
+    def para_dominio(self) -> ContatoDoCandidato:
+        return ContatoDoCandidato(telefone=self.telefone, cidade=self.cidade, uf=self.uf)
+
+    @classmethod
+    def de_dominio(cls, contato: ContatoDoCandidato) -> ContatoSchema:
+        return cls(telefone=contato.telefone, cidade=contato.cidade, uf=contato.uf)
 
 
 class ConquistaRequest(BaseModel):
@@ -154,10 +197,25 @@ class ExperienciaProfissionalRequest(BaseModel):
         default_factory=list,
         description="Principais realizações: o banco de conquistas da experiência (opcional).",
     )
-    skills: list[str] = Field(
+    skills: list[SkillRequest] = Field(
         default_factory=list,
-        description="Skills e tecnologias usadas na experiência (opcional).",
+        description="Skills e tecnologias usadas na experiência, cada uma com a origem (opcional).",
     )
+    tipo: TipoExperienciaSchema = Field(
+        default="EMPREGO",
+        description="Emprego ou projeto pessoal; o projeto pessoal é sinalizado e comprimido no currículo.",
+    )
+    produtos: list[str] = Field(
+        default_factory=list,
+        description="Produtos e sistemas nomeados da experiência, informados pelo usuário (opcional).",
+    )
+
+    @field_validator("skills", mode="before")
+    @classmethod
+    def _skill_em_texto_vale_como_informada(cls, valor):
+        if not isinstance(valor, list):
+            return valor
+        return [{"nome": item} if isinstance(item, str) else item for item in valor]
 
 
 class FormacaoAcademicaRequest(BaseModel):
@@ -181,6 +239,10 @@ class IdiomaRequest(BaseModel):
 
     idioma: str = Field(description="Nome do idioma (ex: 'Inglês', 'Espanhol').")
     nivel: str = Field(description="Nível de proficiência: BASICO, INTERMEDIARIO, AVANCADO, FLUENTE ou NATIVO.")
+    nivel_cefr: NivelCefrSchema | None = Field(
+        default=None,
+        description="Nível no quadro CEFR (A1 a C2), informado pelo usuário; o sistema não o deduz do nível acima.",
+    )
 
 
 class PerfilEstruturadoRequest(BaseModel):
@@ -257,6 +319,13 @@ class PerfilEstruturadoRequest(BaseModel):
             "Omitido, mantém o valor salvo (ligado num perfil novo)."
         ),
     )
+    titulo_profissional: str = Field(
+        default="",
+        description="Título sob o nome no currículo, escrito pelo usuário; vazio quando não há.",
+    )
+    contato: ContatoSchema = Field(
+        default_factory=ContatoSchema, description="Telefone e cidade/UF do cabeçalho do currículo."
+    )
 
     def to_dto(self) -> SalvarPerfilEstruturadoInputDto:
         return SalvarPerfilEstruturadoInputDto(
@@ -276,7 +345,9 @@ class PerfilEstruturadoRequest(BaseModel):
                     ),
                     contexto=exp.contexto,
                     responsabilidades=tuple(exp.responsabilidades),
-                    skills=tuple(exp.skills),
+                    skills=tuple(Skill(s.nome, OrigemSkill[s.origem]) for s in exp.skills),
+                    tipo=TipoExperiencia[exp.tipo],
+                    produtos=tuple(exp.produtos),
                 )
                 for exp in self.experiencias
             ),
@@ -300,11 +371,14 @@ class PerfilEstruturadoRequest(BaseModel):
                 Idioma(
                     idioma=idi.idioma,
                     nivel=NivelIdioma[idi.nivel.upper()],
+                    nivel_cefr=NivelCefr(idi.nivel_cefr) if idi.nivel_cefr else None,
                 )
                 for idi in self.idiomas
             ),
             tecnologias=tuple(self.tecnologias),
             gravar_elucidacoes_no_perfil=self.gravar_elucidacoes_no_perfil,
+            titulo_profissional=self.titulo_profissional,
+            contato=self.contato.para_dominio(),
         )
 
 
@@ -340,7 +414,11 @@ class ExperienciaProfissionalResponse(BaseModel):
         default_factory=list,
         description="Principais realizações: o banco de conquistas da experiência.",
     )
-    skills: list[str] = Field(default_factory=list, description="Skills e tecnologias da experiência.")
+    skills: list[SkillResponse] = Field(
+        default_factory=list, description="Skills e tecnologias da experiência, com a origem de cada uma."
+    )
+    tipo: TipoExperienciaSchema = Field(default="EMPREGO", description="Emprego ou projeto pessoal.")
+    produtos: list[str] = Field(default_factory=list, description="Produtos e sistemas nomeados da experiência.")
 
 
 class FormacaoAcademicaResponse(BaseModel):
@@ -364,6 +442,7 @@ class IdiomaResponse(BaseModel):
 
     idioma: str = Field(description="Nome do idioma.")
     nivel: str = Field(description="Nível de proficiência (BASICO, INTERMEDIARIO, AVANCADO, FLUENTE, NATIVO).")
+    nivel_cefr: NivelCefrSchema | None = Field(default=None, description="Nível CEFR informado pelo usuário, se houver.")
 
 
 class PerfilEstruturadoResponse(BaseModel):
@@ -400,6 +479,10 @@ class PerfilEstruturadoResponse(BaseModel):
         default=True,
         description="Se o conteúdo novo aprovado na edição guiada por ATS também é gravado no perfil.",
     )
+    titulo_profissional: str = Field(default="", description="Título sob o nome no currículo; vazio quando não há.")
+    contato: ContatoSchema = Field(
+        default_factory=ContatoSchema, description="Telefone e cidade/UF do cabeçalho do currículo."
+    )
 
     @classmethod
     def from_dto(
@@ -424,7 +507,9 @@ class PerfilEstruturadoResponse(BaseModel):
                     conquistas=[
                         ConquistaResponse(texto=c.texto, origem=c.origem.name) for c in exp.conquistas
                     ],
-                    skills=list(exp.skills),
+                    skills=[SkillResponse(nome=s.nome, origem=s.origem.name) for s in exp.skills],
+                    tipo=exp.tipo.name,
+                    produtos=list(exp.produtos),
                 )
                 for exp in dto.experiencias
             ],
@@ -448,12 +533,15 @@ class PerfilEstruturadoResponse(BaseModel):
                 IdiomaResponse(
                     idioma=idi.idioma,
                     nivel=idi.nivel.name,
+                    nivel_cefr=idi.nivel_cefr.value if idi.nivel_cefr else None,
                 )
                 for idi in dto.idiomas
             ],
             tecnologias=list(dto.tecnologias),
             tecnologias_incluidas=list(tecnologias_incluidas),
             gravar_elucidacoes_no_perfil=getattr(dto, "gravar_elucidacoes_no_perfil", True),
+            titulo_profissional=getattr(dto, "titulo_profissional", ""),
+            contato=ContatoSchema.de_dominio(getattr(dto, "contato", ContatoDoCandidato())),
         )
 
 

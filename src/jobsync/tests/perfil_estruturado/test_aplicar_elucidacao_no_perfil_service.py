@@ -2,7 +2,13 @@
 import pytest
 
 from jobsync.curriculo.domain.achado_ats import DestinoDoConteudo
-from jobsync.perfil_estruturado import ExperienciaProfissional, OrigemConquista, PerfilEstruturado
+from jobsync.perfil_estruturado import (
+    ExperienciaProfissional,
+    OrigemConquista,
+    OrigemSkill,
+    PerfilEstruturado,
+    Skill,
+)
 from jobsync.perfil_estruturado.adapters.perfil_estruturado_repository_fake import (
     PerfilEstruturadoRepositoryFake,
 )
@@ -30,7 +36,7 @@ def _perfil(**overrides) -> PerfilEstruturado:
                 "2022",
                 "",
                 conquistas=(Conquista("Reduzi o tempo de deploy em 30%."),),
-                skills=("Java",),
+                skills=(Skill("Java", OrigemSkill.INFORMADA),),
             ),
         ),
         formacoes=(),
@@ -58,6 +64,11 @@ def _executar(repositorio, *itens, **kwargs) -> PerfilEstruturado:
 
 
 class TestAplicarElucidacaoNoPerfil:
+    def test_skill_gravada_pela_elucidacao_guiada_por_ats_guarda_essa_origem(self, repositorio):
+        perfil = _executar(repositorio, ItemParaOPerfil(DestinoDoConteudo.SKILL, "Kafka"))
+
+        assert perfil.experiencias[1].skills[-1] == Skill("Kafka", OrigemSkill.ADICIONADA_ATS)
+
     def test_grava_cada_item_no_campo_do_seu_destino(self, repositorio):
         perfil = _executar(
             repositorio,
@@ -69,7 +80,7 @@ class TestAplicarElucidacaoNoPerfil:
 
         experiencia = perfil.experiencias[1]
         assert experiencia.responsabilidades == ("Usei Kafka em eventos.",)
-        assert experiencia.skills == ("Java", "Kafka")
+        assert experiencia.nomes_das_skills == ("Java", "Kafka")
         assert experiencia.contexto == "Plataforma de pagamentos."
         assert [c.texto for c in experiencia.conquistas] == [
             "Reduzi o tempo de deploy em 30%.",
@@ -85,7 +96,7 @@ class TestAplicarElucidacaoNoPerfil:
         _executar(repositorio, ItemParaOPerfil(DestinoDoConteudo.SKILL, "Kafka"))
 
         salvo = repositorio.buscar_por_perfil("adriano")
-        assert salvo.experiencias[1].skills == ("Java", "Kafka")
+        assert salvo.experiencias[1].nomes_das_skills == ("Java", "Kafka")
         assert salvo.experiencias[0] == _perfil().experiencias[0]
 
     def test_conquista_parecida_com_uma_guardada_e_ignorada(self, repositorio):
@@ -100,8 +111,8 @@ class TestAplicarElucidacaoNoPerfil:
 
         perfil = _executar(repositorio, ItemParaOPerfil(DestinoDoConteudo.SKILL, "Kafka"))
 
-        assert perfil.experiencias[1].skills == ("Java",)
-        assert repositorio.buscar_por_perfil("adriano").experiencias[1].skills == ("Java",)
+        assert perfil.experiencias[1].nomes_das_skills == ("Java",)
+        assert repositorio.buscar_por_perfil("adriano").experiencias[1].nomes_das_skills == ("Java",)
 
     def test_perfil_inexistente_levanta_erro(self, repositorio):
         with pytest.raises(PerfilEstruturadoNaoEncontrado):
@@ -124,7 +135,7 @@ class TestAplicarElucidacaoNoPerfil:
                 ItemParaOPerfil(DestinoDoConteudo.RESPONSABILIDADE, "   "),
             )
 
-        assert repositorio.buscar_por_perfil("adriano").experiencias[1].skills == ("Java",)
+        assert repositorio.buscar_por_perfil("adriano").experiencias[1].nomes_das_skills == ("Java",)
 
 
 class TestEdicaoDeItemExistente:
@@ -140,7 +151,7 @@ class TestEdicaoDeItemExistente:
                 "",
                 responsabilidades=("Manter APIs.", "Fazer code review."),
                 conquistas=(Conquista("Reduzi o tempo de deploy em 30%."),),
-                skills=("Java",),
+                skills=(Skill("Java", OrigemSkill.INFORMADA),),
             ),
         )
         repositorio.salvar(_perfil(experiencias=experiencias))

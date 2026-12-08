@@ -291,6 +291,13 @@ class CatalogoDeEquivalencias:
         chave = normalizar_para_comparacao(termo)
         return next((entrada for entrada in self._entradas if chave in entrada.nomes), None)
 
+    def chave_canonica(self, termo: str) -> str:
+        """A chave que iguala sinônimos e variações de caixa, acento e espaços; vale para termo fora do catálogo."""
+        entrada = self.entrada_do_termo(termo)
+        if entrada is not None:
+            return entrada.canonico
+        return " ".join(normalizar_para_comparacao(termo).split())
+
     def termos_da_mesma_familia(self, termo: str) -> tuple[str, ...]:
         chave = normalizar_para_comparacao(termo)
         familias = {e.familia for e in self._entradas if chave in e.nomes and e.familia}

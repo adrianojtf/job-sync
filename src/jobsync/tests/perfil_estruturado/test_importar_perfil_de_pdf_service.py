@@ -76,7 +76,7 @@ class TestImportarPerfilDePdfComBlocos:
         resultado = use_case.executar(ImportarPerfilDePdfInputDto(pdf_curriculo=b"pdf"))
 
         assert [e.empresa for e in resultado.experiencias] == [f"Empresa {n}" for n in range(6)]
-        assert [e.skills for e in resultado.experiencias] == [(f"Tec{n}",) for n in range(6)]
+        assert [e.nomes_das_skills for e in resultado.experiencias] == [(f"Tec{n}",) for n in range(6)]
         assert all(e.descricao == "" for e in resultado.experiencias)
 
     def test_sem_estruturador_devolve_as_experiencias_como_extraidas(self):

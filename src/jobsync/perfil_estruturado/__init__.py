@@ -9,7 +9,10 @@ from jobsync.perfil_estruturado.domain.perfil_estruturado import (
     Idioma,
     NivelIdioma,
     OrigemConquista,
+    OrigemSkill,
     PerfilEstruturado,
+    Skill,
+    TipoExperiencia,
 )
 from jobsync.perfil_estruturado.domain.extrator_perfil_estruturado_port import ExtratorPerfilEstruturadoPort
 from jobsync.perfil_estruturado.domain.perfil_estruturado_repository import PerfilEstruturadoRepository
@@ -23,6 +26,9 @@ __all__ = [
     "FormacaoAcademica",
     "Idioma",
     "NivelIdioma",
+    "OrigemSkill",
+    "Skill",
+    "TipoExperiencia",
     "OrigemConquista",
     "PerfilEstruturado",
     "PerfilEstruturadoRepository",

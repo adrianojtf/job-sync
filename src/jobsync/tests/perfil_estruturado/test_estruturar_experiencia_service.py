@@ -4,7 +4,12 @@ from jobsync.perfil_estruturado.domain.completador_blocos_experiencia_port impor
 )
 from jobsync.perfil_estruturado.domain.estruturar_experiencia_service import EstruturarExperienciaService
 from jobsync.perfil_estruturado.domain.exceptions import CompletarBlocosIndisponivel
-from jobsync.perfil_estruturado.domain.perfil_estruturado import Conquista, ExperienciaProfissional
+from jobsync.perfil_estruturado.domain.perfil_estruturado import (
+    Conquista,
+    ExperienciaProfissional,
+    OrigemSkill,
+    Skill,
+)
 
 GERADOS = BlocosExperiencia(
     contexto="Contexto gerado.",
@@ -46,7 +51,7 @@ class TestEstruturarExperienciaService:
         assert resultado.contexto == "ERP."
         assert resultado.responsabilidades == ("Projetar",)
         assert [c.texto for c in resultado.conquistas] == ["Atendi 1.000 usuários"]
-        assert resultado.skills == ("Java", "SQL")
+        assert resultado.nomes_das_skills == ("Java", "SQL")
         assert resultado.descricao == ""
 
     def test_a_ia_recebe_so_o_que_falta_e_o_reconhecido_prevalece(self):
@@ -61,7 +66,7 @@ class TestEstruturarExperienciaService:
         assert pedido.resto == "Atuei em fintech."
         assert pedido.cargo == "Dev"
         assert idioma == "pt"
-        assert resultado.skills == ("Java", "SQL")
+        assert resultado.nomes_das_skills == ("Java", "SQL")
         assert resultado.contexto == "Contexto gerado."
         assert resultado.responsabilidades == ("Responsabilidade gerada.",)
         assert [c.texto for c in resultado.conquistas] == ["Realização gerada."]
@@ -83,14 +88,30 @@ class TestEstruturarExperienciaService:
             _experiencia("Technologies: Java\nAtuei em fintech.")
         )
 
-        assert resultado.skills == ("Java",)
+        assert resultado.nomes_das_skills == ("Java",)
         assert resultado.contexto == ""
         assert resultado.descricao == "Atuei em fintech."
 
     def test_sem_completador_so_reconhece(self):
         resultado = EstruturarExperienciaService(None).executar(_experiencia("Technologies: Java"))
 
-        assert resultado.skills == ("Java",)
+        assert resultado.nomes_das_skills == ("Java",)
+
+    def test_skill_reconhecida_ou_gerada_e_extraida(self):
+        resultado = EstruturarExperienciaService(CompletadorFake()).executar(
+            _experiencia("Technologies: Java | SQL")
+        )
+
+        assert {skill.origem for skill in resultado.skills} == {OrigemSkill.EXTRAIDA}
+
+    def test_skill_que_ja_estava_na_experiencia_mantem_a_origem(self):
+        experiencia = _experiencia(
+            "Technologies: java | SQL", skills=(Skill("Java", OrigemSkill.INFORMADA),)
+        )
+
+        resultado = EstruturarExperienciaService(None).executar(experiencia)
+
+        assert resultado.skills == (Skill("Java", OrigemSkill.INFORMADA),)
 
     def test_blocos_ja_preenchidos_no_perfil_prevalecem_sobre_o_texto(self):
         completador = CompletadorFake()
@@ -99,14 +120,14 @@ class TestEstruturarExperienciaService:
             contexto="Do perfil.",
             conquistas=(Conquista("Já cadastrada."),),
             responsabilidades=("Do perfil",),
-            skills=("Java",),
+            skills=(Skill("Java", OrigemSkill.INFORMADA),),
         )
 
         resultado = EstruturarExperienciaService(completador).executar(experiencia)
 
         assert completador.chamadas == []
         assert resultado.contexto == "Do perfil."
-        assert resultado.skills == ("Java",)
+        assert resultado.nomes_das_skills == ("Java",)
         assert [c.texto for c in resultado.conquistas] == ["Já cadastrada."]
 
     def test_preserva_cargo_empresa_e_periodo(self):

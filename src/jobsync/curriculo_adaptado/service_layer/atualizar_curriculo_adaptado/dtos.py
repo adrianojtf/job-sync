@@ -13,3 +13,4 @@ class AtualizarCurriculoAdaptadoInputDto:
     perfil_identificador: str
     rascunho: RascunhoCurriculoAdaptado
     data_referencia: date | None = None
+    criticas_reconhecidas: bool = False

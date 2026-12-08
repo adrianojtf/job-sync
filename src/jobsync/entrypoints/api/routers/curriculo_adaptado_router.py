@@ -35,6 +35,13 @@ _INVALIDO = {
         "model": ProblemaResponse,
         "description": "Rascunho ou dados da vaga inválidos.",
     },
+    status.HTTP_409_CONFLICT: {
+        "model": ProblemaResponse,
+        "description": (
+            "Há pendências críticas e `criticas_reconhecidas` não foi enviado "
+            "(código `PENDENCIAS_CRITICAS`)."
+        ),
+    },
 }
 
 

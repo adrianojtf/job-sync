@@ -4,6 +4,8 @@ import type {
   AdaptarCurriculoEntrada,
   AnalisarAtsEntrada,
   AvaliacaoCoerencia,
+  AuditarCurriculoEntrada,
+  AuditoriaDoCurriculo,
   AvaliarCoerenciaEntrada,
   AdicaoDeSkillEntrada,
   AdicaoDeSkillNoPerfil,
@@ -299,6 +301,10 @@ export class HttpApiClient implements ApiClient {
       corpo: dados,
       ia: true,
     });
+  }
+
+  auditarCurriculo(dados: AuditarCurriculoEntrada): Promise<AuditoriaDoCurriculo> {
+    return this.requisitar("POST", "/v1/curriculos/auditar", { corpo: dados });
   }
 
   avaliarCoerencia(dados: AvaliarCoerenciaEntrada): Promise<AvaliacaoCoerencia> {

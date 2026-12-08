@@ -485,6 +485,26 @@ describe("HttpApiClient", () => {
     expect(resposta.nome_arquivo).toBe("Ana.pdf");
   });
 
+  it("audita o rascunho pela rota local, sem marcar a chamada como de IA", async () => {
+    let corpoRecebido: unknown;
+    servidorApi.use(
+      http.post(`${BASE}/v1/curriculos/auditar`, async ({ request }) => {
+        corpoRecebido = await request.json();
+        return HttpResponse.json({ pendencias: [], criticas: 0, atencao: 0 });
+      }),
+    );
+    const dados = {
+      perfil_identificador: "ana",
+      curriculo_em_edicao: { nome_completo: "Ana", secoes: [], experiencias: [] },
+      analise_vaga: { requisitos: [], ambiguidade: [], texto_original: "Vaga." },
+    };
+
+    const resposta = await criarCliente().auditarCurriculo(dados);
+
+    expect(corpoRecebido).toEqual(dados);
+    expect(resposta.criticas).toBe(0);
+  });
+
   it("pede sugestão de seção pela rota de IA e devolve o texto sugerido", async () => {
     let corpoRecebido: unknown;
     servidorApi.use(

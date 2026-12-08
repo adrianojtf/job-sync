@@ -36,6 +36,7 @@ import { PontosParaConferir } from "./PontosParaConferir";
 import { SecoesRecolhiveis } from "./SecoesRecolhiveis";
 import estilos from "./RevisaoCurriculoAdaptado.module.css";
 import { LacunasTecnologiaAviso } from "./LacunasTecnologiaAviso";
+import { useAuditoriaDoRascunho } from "./use-auditoria-do-rascunho";
 import { SkillsDaExperiencia } from "./SkillsDaExperiencia";
 import { AdicionarResponsabilidadeModal } from "./AdicionarResponsabilidadeModal";
 import { AdicionarSkillModal } from "./AdicionarSkillModal";
@@ -65,7 +66,11 @@ interface Props {
   contextoVaga: ContextoVaga;
   gerando: boolean;
   erro?: string;
-  aoConfirmar: (rascunho: RascunhoCurriculoAdaptado) => void;
+  /** O segundo argumento só vem quando o usuário escolheu gerar mesmo com pendências críticas. */
+  aoConfirmar: (
+    rascunho: RascunhoCurriculoAdaptado,
+    opcoes?: { criticasReconhecidas: true },
+  ) => void;
   aoVoltar: () => void;
   /** "edicao": currículo já salvo (JOB-0041); salvar gera o PDF de novo, e voltar não perde a vaga. */
   modo?: "revisao" | "edicao";
@@ -135,13 +140,24 @@ export function RevisaoCurriculoAdaptado({
     contextoVaga,
   });
   const { registrarEdicao } = coerencia;
+  const auditoria = useAuditoriaDoRascunho({
+    habilitado: guiaAts !== undefined && experienciasEstruturadas,
+    perfil: guiaAts?.perfilIdentificador ?? "",
+    analiseVaga: contextoVaga.analise_vaga,
+    pendenciasIniciais: rascunho.pendencias ?? [],
+    obterRascunho: () => formularioParaRascunho(form.getValues(), rascunho),
+  });
+  const registrarEdicaoNaAuditoria = auditoria.registrarEdicao;
   useEffect(
     () =>
       form.subscribe({
         formState: { values: true },
-        callback: ({ name }) => registrarEdicao(chaveDoCampoEditado(name)),
+        callback: ({ name }) => {
+          registrarEdicao(chaveDoCampoEditado(name));
+          registrarEdicaoNaAuditoria();
+        },
       }),
-    [form, registrarEdicao],
+    [form, registrarEdicao, registrarEdicaoNaAuditoria],
   );
   const competenciasRef = useRef<HTMLDivElement>(null);
   const irParaSecao = (chave: ChaveDaSecao) => {
@@ -178,9 +194,12 @@ export function RevisaoCurriculoAdaptado({
       />
     );
 
-  const confirmar = form.handleSubmit((valores) =>
-    aoConfirmar(formularioParaRascunho(valores, rascunho)),
-  );
+  const criticas = auditoria.pendencias.filter((p) => p.severidade === "CRITICA").length;
+  const confirmar = form.handleSubmit((valores) => {
+    const confirmado = formularioParaRascunho(valores, rascunho);
+    if (criticas > 0) aoConfirmar(confirmado, { criticasReconhecidas: true });
+    else aoConfirmar(confirmado);
+  });
   const voltar = () => (isDirty ? setConfirmandoSaida(true) : aoVoltar());
 
   const ajustesDeTecnologia = rascunho.ajustes_tecnologia ?? [];
@@ -207,7 +226,11 @@ export function RevisaoCurriculoAdaptado({
 
       <div className={`${estilos.pagina} ${guiaAts ? estilos.comLateral : ""}`}>
         <div className={estilos.principal}>
-          <PontosParaConferir quantidade={pontosParaConferir}>
+          <PontosParaConferir
+            quantidade={pontosParaConferir}
+            pendencias={auditoria.pendencias}
+            aoIrParaSecao={() => irParaSecao("experiencia:0")}
+          >
             {experienciasEstruturadas && (
               <Aviso tom="alerta">
                 A IA pode ter estimado métricas e volumes nas experiências, trocado tecnologias por
@@ -360,9 +383,11 @@ export function RevisaoCurriculoAdaptado({
               <Button type="submit" variante="primary" carregando={gerando}>
                 {gerando
                   ? "Gerando PDF…"
-                  : emEdicao
-                    ? "Salvar alterações"
-                    : "Confirmar e gerar PDF"}
+                  : criticas > 0
+                    ? `${emEdicao ? "Salvar" : "Gerar"} mesmo assim (${criticas} ${criticas === 1 ? "crítica pendente" : "críticas pendentes"})`
+                    : emEdicao
+                      ? "Salvar alterações"
+                      : "Confirmar e gerar PDF"}
               </Button>
             </BarraDeAcoes>
           </form>

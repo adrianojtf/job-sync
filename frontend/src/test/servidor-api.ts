@@ -38,6 +38,10 @@ const leiturasPadrao = [
   http.get(`${API_TESTE}/v1/curriculos`, () => HttpResponse.json({ items: [], total: 0 })),
   // Consulta, sem efeito colateral: sem lacunas, "Gerar currículo adaptado" segue direto para a geração.
   http.post(`${API_TESTE}/v1/curriculos/lacunas`, () => HttpResponse.json({ lacunas: [] })),
+  // Consulta local, sem IA nem efeito colateral: a revisão reaudita a cada edição.
+  http.post(`${API_TESTE}/v1/curriculos/auditar`, () =>
+    HttpResponse.json({ pendencias: [], criticas: 0, atencao: 0 }),
+  ),
   // Aquece a análise da vaga em segundo plano (JOB-0051); a tela ignora o resultado.
   http.post(`${API_TESTE}/v1/vagas/pre-analises`, () => new HttpResponse(null, { status: 202 })),
   http.get(`${API_TESTE}/v1/curriculos-adaptados`, () =>

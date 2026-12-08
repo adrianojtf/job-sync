@@ -20,3 +20,4 @@ class SalvarCurriculoAdaptadoInputDto:
     descricao_vaga: str
     analise_vaga: AnaliseVaga
     data_referencia: date | None = None
+    criticas_reconhecidas: bool = False

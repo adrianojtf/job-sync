@@ -51,6 +51,26 @@ def ha_critica(pendencias: Iterable[PendenciaDoCurriculo]) -> bool:
     return any(pendencia.severidade == SeveridadeDaPendencia.CRITICA for pendencia in pendencias)
 
 
+class PendenciasCriticasNaoReconhecidas(RuntimeError):
+    """O rascunho tem pendências críticas e o usuário ainda não escolheu gerar mesmo assim."""
+
+    def __init__(self, quantidade: int) -> None:
+        self.quantidade = quantidade
+        super().__init__(
+            f"O currículo tem {quantidade} pendência(s) crítica(s). "
+            "Resolva ou reconheça para gerar o PDF."
+        )
+
+
+def exigir_reconhecimento_das_criticas(
+    pendencias: Iterable[PendenciaDoCurriculo], reconhecidas: bool
+) -> None:
+    """O checkpoint do PDF: crítica sem o "gerar mesmo assim" do usuário não passa; atenção passa."""
+    criticas = sum(1 for p in pendencias if p.severidade == SeveridadeDaPendencia.CRITICA)
+    if criticas and not reconhecidas:
+        raise PendenciasCriticasNaoReconhecidas(criticas)
+
+
 def resumo_para_log(pendencias: Iterable[PendenciaDoCurriculo]) -> str:
     """Contagens por código e por severidade, sem nenhum texto do currículo: o que pode ir a log."""
     pendencias = tuple(pendencias)

@@ -94,6 +94,66 @@ function renderizar(props: Partial<Parameters<typeof RevisaoCurriculoAdaptado>[0
   return { aoConfirmar, aoVoltar, ...resultado };
 }
 
+const criticaDaAuditoria = {
+  codigo: "OBRIGATORIO_SEM_EVIDENCIA" as const,
+  severidade: "CRITICA" as const,
+  secao: "Vaga",
+  mensagem: "A vaga exige Kafka e o seu perfil não traz evidência.",
+  acao: "Se você tem essa experiência, inclua-a no perfil.",
+};
+
+const atencaoDaAuditoria = {
+  ...criticaDaAuditoria,
+  codigo: "METRICA_FRACA" as const,
+  severidade: "ATENCAO" as const,
+};
+
+describe("RevisaoCurriculoAdaptado - pendências antes do PDF", () => {
+  it("com crítica, o botão mostra quantas restam e confirma como gerar mesmo assim", async () => {
+    const usuario = userEvent.setup();
+    const { aoConfirmar } = renderizar({
+      rascunho: { ...rascunhoDoPerfil, pendencias: [criticaDaAuditoria] },
+    });
+
+    expect(screen.queryByRole("button", { name: "Confirmar e gerar PDF" })).not.toBeInTheDocument();
+    await usuario.click(
+      screen.getByRole("button", { name: "Gerar mesmo assim (1 crítica pendente)" }),
+    );
+
+    expect(aoConfirmar).toHaveBeenCalledTimes(1);
+    expect(aoConfirmar.mock.calls[0]?.[1]).toEqual({ criticasReconhecidas: true });
+  });
+
+  it("lista a pendência crítica no bloco de pontos para conferir", () => {
+    renderizar({ rascunho: { ...rascunhoDoPerfil, pendencias: [criticaDaAuditoria] } });
+
+    expect(screen.getByText(criticaDaAuditoria.mensagem)).toBeInTheDocument();
+  });
+
+  it("pendência de atenção nunca muda o botão nem exige reconhecimento", async () => {
+    const usuario = userEvent.setup();
+    const { aoConfirmar } = renderizar({
+      rascunho: { ...rascunhoDoPerfil, pendencias: [atencaoDaAuditoria] },
+    });
+
+    await usuario.click(screen.getByRole("button", { name: "Confirmar e gerar PDF" }));
+
+    expect(aoConfirmar).toHaveBeenCalledTimes(1);
+    expect(aoConfirmar.mock.calls[0]).toHaveLength(1);
+  });
+
+  it("no modo de edição o botão diz salvar mesmo assim", () => {
+    renderizar({
+      modo: "edicao",
+      rascunho: { ...rascunhoDoPerfil, pendencias: [criticaDaAuditoria, criticaDaAuditoria] },
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Salvar mesmo assim (2 críticas pendentes)" }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("RevisaoCurriculoAdaptado", () => {
   it("mostra todas as seções do rascunho, editáveis ao mesmo tempo", () => {
     renderizar();

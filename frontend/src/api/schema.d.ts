@@ -2486,6 +2486,12 @@ export interface components {
              * @description Data de referência para o nome do arquivo.
              */
             data_referencia?: string | null;
+            /**
+             * Criticas Reconhecidas
+             * @description O usuário escolheu gerar o PDF mesmo com pendências críticas.
+             * @default false
+             */
+            criticas_reconhecidas?: boolean;
         };
         /**
          * CurriculoAdaptadoPdfResponse
@@ -2658,6 +2664,12 @@ export interface components {
              * @description Data de referência para o nome do arquivo.
              */
             data_referencia?: string | null;
+            /**
+             * Criticas Reconhecidas
+             * @description O usuário escolheu gerar o PDF mesmo com pendências críticas.
+             * @default false
+             */
+            criticas_reconhecidas?: boolean;
         };
         /**
          * CurriculoAtualSchema
@@ -3447,6 +3459,12 @@ export interface components {
              * @description Data de referência para composição do nome do arquivo.
              */
             data_referencia?: string | null;
+            /**
+             * Criticas Reconhecidas
+             * @description O usuário escolheu gerar o PDF mesmo com pendências críticas.
+             * @default false
+             */
+            criticas_reconhecidas?: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -4214,7 +4232,7 @@ export interface components {
             ajustes_tecnologia?: components["schemas"]["AjusteTecnologiaSchema"][];
             /**
              * Pendencias
-             * @description Pendências da auditoria (JOB-0053). Informativo: o servidor as recalcula e ignora o que o cliente envia.
+             * @description Pendências da auditoria (JOB-0053), como a tela as recebeu. Na geração do PDF, as críticas exigem `criticas_reconhecidas`; nas demais rotas são só informativas.
              */
             pendencias?: components["schemas"]["PendenciaDoCurriculoSchema"][];
             contato?: components["schemas"]["ContatoSchema"];
@@ -6155,6 +6173,15 @@ export interface operations {
                     "application/json": components["schemas"]["CurriculoRevisadoResponse"];
                 };
             };
+            /** @description Há pendências críticas e `criticas_reconhecidas` não foi enviado (código `PENDENCIAS_CRITICAS`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
             /** @description Rascunho ou dados da vaga inválidos. */
             422: {
                 headers: {
@@ -6380,6 +6407,15 @@ export interface operations {
                     "application/json": components["schemas"]["CurriculoAdaptadoPdfResponse"];
                 };
             };
+            /** @description Há pendências críticas e `criticas_reconhecidas` não foi enviado (código `PENDENCIAS_CRITICAS`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
             /** @description Rascunho ou dados da vaga inválidos. */
             422: {
                 headers: {
@@ -6459,6 +6495,15 @@ export interface operations {
             };
             /** @description Currículo adaptado inexistente ou de outro perfil. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description Há pendências críticas e `criticas_reconhecidas` não foi enviado (código `PENDENCIAS_CRITICAS`). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -21,7 +21,11 @@ from jobsync.curriculo import (
     TipoSecao,
 )
 from jobsync.curriculo.domain.avaliacao_coerencia import AvaliacaoCoerencia, AvaliacaoSecao
-from jobsync.curriculo.domain.pendencia_do_curriculo import PendenciaDoCurriculo, SeveridadeDaPendencia
+from jobsync.curriculo.domain.pendencia_do_curriculo import (
+    CodigoDePendencia,
+    PendenciaDoCurriculo,
+    SeveridadeDaPendencia,
+)
 from jobsync.curriculo.domain.perfil_de_origem import PerfilDeOrigem
 from jobsync.curriculo.domain.refino import MAXIMO_SUGESTOES_ANTERIORES
 from jobsync.curriculo.domain.rascunho_curriculo_adaptado import (
@@ -472,6 +476,15 @@ class PendenciaDoCurriculoSchema(BaseModel):
     mensagem: str = Field(description="O que foi encontrado.")
     acao: str = Field(description="O que o usuário pode fazer.")
 
+    def to_domain(self) -> PendenciaDoCurriculo:
+        return PendenciaDoCurriculo(
+            codigo=CodigoDePendencia(self.codigo),
+            severidade=SeveridadeDaPendencia(self.severidade),
+            secao=self.secao,
+            mensagem=self.mensagem,
+            acao=self.acao,
+        )
+
     @classmethod
     def from_domain(cls, pendencia: PendenciaDoCurriculo) -> PendenciaDoCurriculoSchema:
         return cls(
@@ -569,8 +582,8 @@ class RascunhoCurriculoAdaptadoSchema(BaseModel):
     pendencias: list[PendenciaDoCurriculoSchema] = Field(
         default_factory=list,
         description=(
-            "Pendências da auditoria (JOB-0053). Informativo: o servidor as recalcula e ignora "
-            "o que o cliente envia."
+            "Pendências da auditoria (JOB-0053), como a tela as recebeu. Na geração do PDF, as "
+            "críticas exigem `criticas_reconhecidas`; nas demais rotas são só informativas."
         ),
     )
     contato: ContatoSchema = Field(
@@ -626,6 +639,13 @@ class RascunhoCurriculoAdaptadoSchema(BaseModel):
 
     def to_domain(self) -> RascunhoCurriculoAdaptado:
         """Converte para o domínio; levanta ValueError se o rascunho for inválido."""
+        return self._revisado().com_pendencias(())
+
+    def to_domain_com_pendencias(self) -> RascunhoCurriculoAdaptado:
+        """Como `to_domain`, mas leva as pendências que o cliente recebeu da auditoria."""
+        return self._revisado().com_pendencias(p.to_domain() for p in self.pendencias)
+
+    def _revisado(self) -> RascunhoCurriculoAdaptado:
         return RascunhoCurriculoAdaptado.revisado(
             nome_completo=self.nome_completo,
             email=self.email,
@@ -686,10 +706,16 @@ class GerarPdfCurriculoRevisadoRequest(BaseModel):
         description="Data de referência para composição do nome do arquivo.",
     )
 
+    criticas_reconhecidas: bool = Field(
+        default=False,
+        description="O usuário escolheu gerar o PDF mesmo com pendências críticas.",
+    )
+
     def to_dto(self) -> GerarPdfCurriculoRevisadoInputDto:
         """Converte para o DTO; levanta ValueError se o rascunho for inválido."""
         return GerarPdfCurriculoRevisadoInputDto(
-            rascunho=self.rascunho.to_domain(),
+            rascunho=self.rascunho.to_domain_com_pendencias(),
+            criticas_reconhecidas=self.criticas_reconhecidas,
             idioma_alvo=self.idioma_alvo,
             cargo_alvo=self.cargo_alvo,
             empresa_alvo=self.empresa_alvo,

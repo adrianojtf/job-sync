@@ -40,6 +40,7 @@ from jobsync.curriculo.service_layer.avaliar_coerencia_curriculo_adaptado.except
     AvaliacaoCoerenciaIndisponivel,
     PerfilDeOrigemNaoEncontrado,
 )
+from jobsync.curriculo.domain.pendencia_do_curriculo import PendenciasCriticasNaoReconhecidas
 from jobsync.curriculo.service_layer.sugestao_ia_indisponivel import SugestaoIAIndisponivel
 
 logger = logging.getLogger(__name__)
@@ -52,6 +53,7 @@ def _problem_response(
     detail: str,
     type_slug: str,
     headers: dict[str, str] | None = None,
+    extras: dict[str, object] | None = None,
 ) -> JSONResponse:
     return JSONResponse(
         status_code=status_code,
@@ -62,6 +64,7 @@ def _problem_response(
             "status": status_code,
             "detail": detail,
             "instance": str(request.url),
+            **(extras or {}),
         },
     )
 
@@ -103,6 +106,19 @@ def adicionar_handlers_excecao(app: FastAPI) -> None:
             title="Avaliação de coerência indisponível",
             detail=str(exc),
             type_slug="avaliacao-coerencia-indisponivel",
+        )
+
+    @app.exception_handler(PendenciasCriticasNaoReconhecidas)
+    async def _pendencias_criticas_handler(
+        request: Request, exc: PendenciasCriticasNaoReconhecidas
+    ) -> JSONResponse:
+        return _problem_response(
+            request=request,
+            status_code=status.HTTP_409_CONFLICT,
+            title="Pendências críticas no currículo",
+            detail=str(exc),
+            type_slug="pendencias-criticas",
+            extras={"codigo": "PENDENCIAS_CRITICAS", "criticas": exc.quantidade},
         )
 
     @app.exception_handler(PerfilDeOrigemNaoEncontrado)

@@ -2,6 +2,8 @@ import type {
   AdaptarCurriculoEntrada,
   AnalisarAtsEntrada,
   AvaliacaoCoerencia,
+  AuditarCurriculoEntrada,
+  AuditoriaDoCurriculo,
   AvaliarCoerenciaEntrada,
   AdicaoDeSkillEntrada,
   AdicaoDeSkillNoPerfil,
@@ -125,6 +127,11 @@ export interface ApiClient {
    * É um aviso: nada é salvo nem bloqueado. Responde 502 se o provedor estiver indisponível.
    */
   avaliarCoerencia(dados: AvaliarCoerenciaEntrada): Promise<AvaliacaoCoerencia>;
+  /**
+   * Audita o rascunho em edição (JOB-0053): local, síncrono e sem IA. Devolve as pendências, as
+   * críticas primeiro.
+   */
+  auditarCurriculo(dados: AuditarCurriculoEntrada): Promise<AuditoriaDoCurriculo>;
   /** Sugere, via IA, um novo texto para uma seção (JOB-0034). Nada é alterado no servidor. */
   sugerirAjusteSecao(dados: SugerirAjusteSecaoEntrada): Promise<SugestaoSecao>;
   /** Sugere, via IA, uma nova descrição para uma experiência (JOB-0034). */

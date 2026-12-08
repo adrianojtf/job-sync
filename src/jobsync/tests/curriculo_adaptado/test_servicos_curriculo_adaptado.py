@@ -6,6 +6,14 @@ from unittest.mock import Mock
 import pytest
 
 from jobsync.curriculo import Curriculo, GeradorPdfPort, RascunhoCurriculoAdaptado, TipoSecao
+from jobsync.curriculo.domain.pendencia_do_curriculo import (
+    CodigoDePendencia,
+    PendenciaDoCurriculo,
+    SeveridadeDaPendencia,
+)
+from jobsync.curriculo.service_layer.gerar_pdf_curriculo_revisado import (
+    PendenciasCriticasNaoReconhecidas,
+)
 from jobsync.curriculo_adaptado.adapters import CurriculoAdaptadoRepositoryFake
 from jobsync.curriculo_adaptado.domain.exceptions import CurriculoAdaptadoNaoEncontrado
 from jobsync.curriculo_adaptado.service_layer.atualizar_curriculo_adaptado import (
@@ -303,5 +311,73 @@ class TestAtualizarCurriculoAdaptadoComCurriculoSalvo:
         resultado = AtualizarCurriculoAdaptado(
             repositorio, gerador_pdf, relogio=lambda: DEPOIS
         ).executar(self._dto())
+
+        assert resultado.pdf_bytes == b"%PDF-gerado"
+
+
+def _com_critica(origem: RascunhoCurriculoAdaptado) -> RascunhoCurriculoAdaptado:
+    return origem.com_pendencias(
+        [
+            PendenciaDoCurriculo(
+                codigo=CodigoDePendencia.OBRIGATORIO_SEM_EVIDENCIA,
+                severidade=SeveridadeDaPendencia.CRITICA,
+                secao="Competências",
+                mensagem="Requisito obrigatório sem evidência.",
+                acao="Remova a menção ou confirme no perfil.",
+            )
+        ]
+    )
+
+
+class TestCheckpointDasPendenciasCriticas:
+    def test_salvar_com_critica_sem_reconhecimento_nao_salva_nem_gera_pdf(self, repositorio, gerador_pdf):
+        servico = SalvarCurriculoAdaptado(repositorio, gerador_pdf, relogio=lambda: AGORA)
+
+        with pytest.raises(PendenciasCriticasNaoReconhecidas):
+            servico.executar(_dto_de_salvar(rascunho=_com_critica(rascunho())))
+
+        gerador_pdf.gerar.assert_not_called()
+        assert repositorio.listar_por_perfil("ana") == ()
+
+    def test_salvar_com_critica_reconhecida_salva_e_gera_pdf(self, repositorio, gerador_pdf):
+        servico = SalvarCurriculoAdaptado(repositorio, gerador_pdf, relogio=lambda: AGORA)
+
+        resultado = servico.executar(
+            _dto_de_salvar(rascunho=_com_critica(rascunho()), criticas_reconhecidas=True)
+        )
+
+        assert resultado.pdf_bytes == b"%PDF-gerado"
+
+    def test_atualizar_com_critica_sem_reconhecimento_nao_altera_nem_gera_pdf(
+        self, repositorio, gerador_pdf
+    ):
+        repositorio.salvar(curriculo_adaptado())
+        servico = AtualizarCurriculoAdaptado(repositorio, gerador_pdf, relogio=lambda: DEPOIS)
+
+        with pytest.raises(PendenciasCriticasNaoReconhecidas):
+            servico.executar(
+                AtualizarCurriculoAdaptadoInputDto(
+                    curriculo_id="adaptado-1",
+                    perfil_identificador="ana",
+                    rascunho=_com_critica(_revisado()),
+                    data_referencia=DATA,
+                )
+            )
+
+        gerador_pdf.gerar.assert_not_called()
+
+    def test_atualizar_com_critica_reconhecida_gera_pdf(self, repositorio, gerador_pdf):
+        repositorio.salvar(curriculo_adaptado())
+        servico = AtualizarCurriculoAdaptado(repositorio, gerador_pdf, relogio=lambda: DEPOIS)
+
+        resultado = servico.executar(
+            AtualizarCurriculoAdaptadoInputDto(
+                curriculo_id="adaptado-1",
+                perfil_identificador="ana",
+                rascunho=_com_critica(_revisado()),
+                data_referencia=DATA,
+                criticas_reconhecidas=True,
+            )
+        )
 
         assert resultado.pdf_bytes == b"%PDF-gerado"

@@ -433,6 +433,7 @@ def _gerar_pdf_sem_revisao(
             cargo_alvo=input_dto.cargo_alvo,
             empresa_alvo=input_dto.empresa_alvo,
             data_referencia=input_dto.data_referencia,
+            criticas_reconhecidas=True,
         )
     )
 
@@ -711,6 +712,13 @@ def gerar_rascunho_adaptado(
         status.HTTP_422_UNPROCESSABLE_ENTITY: {
             "model": ProblemaResponse,
             "description": "Rascunho ou dados da vaga inválidos.",
+        },
+        status.HTTP_409_CONFLICT: {
+            "model": ProblemaResponse,
+            "description": (
+                "Há pendências críticas e `criticas_reconhecidas` não foi enviado "
+                "(código `PENDENCIAS_CRITICAS`)."
+            ),
         },
     },
 )

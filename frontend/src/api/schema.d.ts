@@ -278,6 +278,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/curriculos/auditar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Auditar o currículo adaptado em edição
+         * @description Aponta as pendências do rascunho (requisito obrigatório sem evidência, nível de idioma, versão não citada, métrica repetida, voz e tempo misturados e outras). Roda no servidor, sem IA, para a tela atualizar as pendências a cada edição. Pendência crítica exige o reconhecimento antes do PDF; pendência de atenção nunca bloqueia. O texto e o resultado não são persistidos nem vão para log.
+         */
+        post: operations["auditar_curriculo_adaptado_v1_curriculos_auditar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/curriculos/avaliacoes-coerencia": {
         parameters: {
             query?: never;
@@ -1559,6 +1579,53 @@ export interface components {
              * @description Itens aprovados.
              */
             itens: components["schemas"]["ItemElucidadoAprovadoRequest"][];
+        };
+        /**
+         * AuditarCurriculoRequest
+         * @description Payload para auditar o rascunho em edição: local, síncrono e sem IA.
+         */
+        AuditarCurriculoRequest: {
+            /**
+             * Perfil Identificador
+             * @description Perfil estruturado de origem do rascunho, lido no servidor como base de evidência.
+             */
+            perfil_identificador: string;
+            /**
+             * Idioma Alvo
+             * @description Idioma do rascunho.
+             * @default pt
+             */
+            idioma_alvo?: string;
+            /** @description Rascunho como está na tela de revisão. Precisa ter experiências estruturadas. */
+            curriculo_em_edicao: components["schemas"]["RascunhoCurriculoAdaptadoSchema"];
+            /** @description Análise da vaga devolvida na adaptação; o cliente a reenvia para evitar nova análise por IA. */
+            analise_vaga: components["schemas"]["AnaliseVagaSchema"];
+            /**
+             * Data Referencia
+             * @description Data usada como 'hoje' nos períodos em andamento; padrão: a data do servidor.
+             */
+            data_referencia?: string | null;
+        };
+        /**
+         * AuditoriaDoCurriculoResponse
+         * @description Pendências do rascunho, para a tela atualizar a cada edição.
+         */
+        AuditoriaDoCurriculoResponse: {
+            /**
+             * Pendencias
+             * @description Pendências, as críticas primeiro.
+             */
+            pendencias: components["schemas"]["PendenciaDoCurriculoSchema"][];
+            /**
+             * Criticas
+             * @description Quantas pendências exigem o reconhecimento antes do PDF.
+             */
+            criticas: number;
+            /**
+             * Atencao
+             * @description Quantas pendências são só avisos.
+             */
+            atencao: number;
         };
         /**
          * AvaliacaoCoerenciaResponse
@@ -3650,6 +3717,39 @@ export interface components {
             sugestoes_anteriores?: string[];
         };
         /**
+         * PendenciaDoCurriculoSchema
+         * @description Uma pendência da auditoria: o que o usuário precisa conferir antes do PDF.
+         */
+        PendenciaDoCurriculoSchema: {
+            /**
+             * Codigo
+             * @description Código estável da regra de auditoria.
+             * @enum {string}
+             */
+            codigo: "OBRIGATORIO_SEM_EVIDENCIA" | "IDIOMA_ABAIXO_DO_NIVEL" | "IDIOMA_SEM_NIVEL_CEFR" | "VERSAO_NAO_CONFIRMADA" | "METRICA_REPETIDA" | "RESPONSABILIDADES_CLONADAS" | "SKILL_SEM_EVIDENCIA" | "VOZ_OU_TEMPO_MISTURADOS" | "METRICA_FRACA" | "PROJETO_PESSOAL_EM_DESTAQUE" | "PERIODOS_SOBREPOSTOS";
+            /**
+             * Severidade
+             * @description Crítica exige o reconhecimento antes do PDF; atenção nunca bloqueia.
+             * @enum {string}
+             */
+            severidade: "CRITICA" | "ATENCAO";
+            /**
+             * Secao
+             * @description Parte do currículo a que a pendência se refere.
+             */
+            secao: string;
+            /**
+             * Mensagem
+             * @description O que foi encontrado.
+             */
+            mensagem: string;
+            /**
+             * Acao
+             * @description O que o usuário pode fazer.
+             */
+            acao: string;
+        };
+        /**
          * PerfilEstruturadoRequest
          * @description Payload para salvar ou atualizar o perfil estruturado de um usuário.
          * @example {
@@ -4112,6 +4212,12 @@ export interface components {
              * @description Trocas de tecnologia feitas pela IA nas experiências (informativo). Ignorado na geração do PDF revisado.
              */
             ajustes_tecnologia?: components["schemas"]["AjusteTecnologiaSchema"][];
+            /**
+             * Pendencias
+             * @description Pendências da auditoria (JOB-0053). Informativo: o servidor as recalcula e ignora o que o cliente envia.
+             */
+            pendencias?: components["schemas"]["PendenciaDoCurriculoSchema"][];
+            contato?: components["schemas"]["ContatoSchema"];
         };
         /**
          * RedigirElucidacaoRequest
@@ -4299,6 +4405,11 @@ export interface components {
              * @default false
              */
             descritivo?: boolean;
+            /**
+             * Nivel Minimo
+             * @description Nível CEFR mínimo de um idioma, só quando o anúncio o declara (por exemplo, Inglês B2).
+             */
+            nivel_minimo?: ("A1" | "A2" | "B1" | "B2" | "C1" | "C2") | null;
         };
         /** RespostaDoCandidatoRequest */
         RespostaDoCandidatoRequest: {
@@ -5382,6 +5493,57 @@ export interface operations {
             };
             /** @description O provedor de avaliação está indisponível. */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
+    auditar_curriculo_adaptado_v1_curriculos_auditar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditarCurriculoRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditoriaDoCurriculoResponse"];
+                };
+            };
+            /** @description O perfil informado não pertence ao usuário autenticado. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description O perfil de origem do rascunho não foi encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description Perfil, rascunho ou análise da vaga ausente ou inválido, ou rascunho sem experiências estruturadas (origem em PDF). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

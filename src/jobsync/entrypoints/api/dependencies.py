@@ -51,6 +51,7 @@ from jobsync.curriculo.service_layer.adaptar_curriculo_para_vaga import (
     AdaptarCurriculoParaVaga,
 )
 from jobsync.curriculo.service_layer.analisar_ats_vaga import AnalisarAtsVaga
+from jobsync.curriculo.service_layer.auditar_curriculo_adaptado import AuditarCurriculoAdaptado
 from jobsync.curriculo.service_layer.avaliar_coerencia_curriculo_adaptado import (
     AvaliacaoCoerenciaIndisponivel,
     AvaliarCoerenciaCurriculoAdaptado,
@@ -530,6 +531,16 @@ def obter_service_avaliar_coerencia(
 ServiceAvaliarCoerenciaDep = Annotated[
     AvaliarCoerenciaCurriculoAdaptado, Depends(obter_service_avaliar_coerencia)
 ]
+
+
+def obter_service_auditar_curriculo(
+    repositorio: Annotated[PerfilEstruturadoRepository, Depends(obter_repositorio_perfil_estruturado)],
+) -> AuditarCurriculoAdaptado:
+    """Monta a auditoria do rascunho em edição: local, sem IA e sem chave de provedor."""
+    return AuditarCurriculoAdaptado(perfis=PerfilDeOrigemDoPerfilEstruturado(repositorio))
+
+
+ServiceAuditarCurriculoDep = Annotated[AuditarCurriculoAdaptado, Depends(obter_service_auditar_curriculo)]
 
 
 def obter_service_capturar_vaga(

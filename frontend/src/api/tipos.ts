@@ -83,3 +83,6 @@ export type EncaixeDeSkillEntrada = Esquemas["EncaixeDeSkillRequest"];
 export type PropostaDeEncaixe = Esquemas["PropostaDeEncaixeResponse"];
 export type AdicaoDeSkillEntrada = Esquemas["AdicaoDeSkillRequest"];
 export type AdicaoDeSkillNoPerfil = Esquemas["AdicaoDeSkillNoPerfilResponse"];
+export type PendenciaDoCurriculo = Esquemas["PendenciaDoCurriculoSchema"];
+export type AuditoriaDoCurriculo = Esquemas["AuditoriaDoCurriculoResponse"];
+export type AuditarCurriculoEntrada = Esquemas["AuditarCurriculoRequest"];

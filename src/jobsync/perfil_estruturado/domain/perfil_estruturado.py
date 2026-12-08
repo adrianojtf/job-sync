@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from enum import Enum, auto
 
 from jobsync.perfil_estruturado.domain.blocos_experiencia import chave_de_tecnologia
-from jobsync.perfil_estruturado.domain.conquistas_parecidas import sao_parecidas
+from jobsync.shared_kernel.domain.conquistas_parecidas import sao_parecidas
 from jobsync.perfil_estruturado.domain.exceptions import ExperienciaNaoEncontrada
 from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
 from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr

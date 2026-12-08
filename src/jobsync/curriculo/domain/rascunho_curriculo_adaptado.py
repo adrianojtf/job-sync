@@ -19,6 +19,7 @@ from jobsync.curriculo.domain.curriculo import Curriculo, SecaoCurriculo, TipoSe
 from jobsync.curriculo.domain.equivalencia_tecnologia import AjusteTecnologia
 from jobsync.curriculo.domain.experiencia_adaptada import ExperienciaAdaptada
 from jobsync.curriculo.domain.normalizador_de_competencias import NormalizadorDeCompetencias
+from jobsync.curriculo.domain.pendencia_do_curriculo import PendenciaDoCurriculo
 from jobsync.curriculo.domain.rotulos_experiencia import rotulo_contexto
 from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
 
@@ -55,6 +56,8 @@ class RascunhoCurriculoAdaptado:
     """Trocas de tecnologia que a IA fez nas experiências, para o usuário conferir na revisão."""
     contato: ContatoDoCandidato = ContatoDoCandidato()
     """Telefone e cidade/UF do cabeçalho; o e-mail e o LinkedIn seguem nos campos acima."""
+    pendencias: tuple[PendenciaDoCurriculo, ...] = ()
+    """O que a auditoria apontou (JOB-0053); informativo, nunca vira conteúdo do PDF."""
 
     def __post_init__(self) -> None:
         if not _preenchido(self.nome_completo):
@@ -91,6 +94,7 @@ class RascunhoCurriculoAdaptado:
         titulo_experiencias: str = TITULO_EXPERIENCIAS_PADRAO,
         competencias: Iterable[CategoriaEditada] | None = None,
         titulo_competencias: str = TITULO_COMPETENCIAS_PADRAO,
+        contato: ContatoDoCandidato = ContatoDoCandidato(),
     ) -> RascunhoCurriculoAdaptado:
         """Monta o rascunho editado pelo usuário, descartando trechos deixados em branco."""
         return cls(
@@ -122,7 +126,12 @@ class RascunhoCurriculoAdaptado:
                 )
             ),
             titulo_competencias=titulo_competencias,
+            contato=contato,
         )
+
+    def com_pendencias(self, pendencias: Iterable[PendenciaDoCurriculo]) -> RascunhoCurriculoAdaptado:
+        """Rascunho novo com as pendências da auditoria; o conteúdo não muda."""
+        return replace(self, pendencias=tuple(pendencias))
 
     def com_skills_nas_competencias(self) -> RascunhoCurriculoAdaptado:
         """Rascunho novo com as skills das experiências que faltam nas competências, em "Tecnologias".

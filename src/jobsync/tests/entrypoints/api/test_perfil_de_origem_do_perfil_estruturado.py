@@ -1,10 +1,16 @@
+from dataclasses import replace
+
 from jobsync.entrypoints.api.curriculo_pre_montado import PerfilDeOrigemDoPerfilEstruturado
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 from jobsync.perfil_estruturado.domain.perfil_estruturado import (
     Conquista,
     ExperienciaProfissional,
+    Idioma,
+    NivelIdioma,
     OrigemSkill,
     PerfilEstruturado,
     Skill,
+    TipoExperiencia,
 )
 from jobsync.perfil_estruturado.domain.perfil_estruturado_repository import PerfilEstruturadoRepository
 
@@ -96,3 +102,37 @@ class TestPerfilDeOrigemDoPerfilEstruturado:
 
         assert origem.experiencias == ()
         assert origem.termos_pessoais == ("Maria Silva", "maria@exemplo.com")
+
+
+class TestQualidadeDoCurriculoNoPerfilDeOrigem:
+    def test_traz_os_idiomas_com_o_nivel_cefr_informado_e_sem_conversao(self):
+        perfil = replace(
+            _perfil(),
+            idiomas=(
+                Idioma("Inglês", NivelIdioma.INTERMEDIARIO, NivelCefr.B1),
+                Idioma("Espanhol", NivelIdioma.BASICO),
+            ),
+        )
+
+        origem = PerfilDeOrigemDoPerfilEstruturado(RepositorioFake(perfil)).buscar("perfil-1")
+
+        assert [(i.idioma, i.nivel, i.nivel_cefr) for i in origem.idiomas] == [
+            ("Inglês", "Intermediário", NivelCefr.B1),
+            ("Espanhol", "Básico", None),
+        ]
+
+    def test_traz_o_tipo_da_experiencia_e_as_skills_que_o_usuario_informou(self):
+        base = _perfil()
+        experiencia = replace(
+            base.experiencias[0],
+            tipo=TipoExperiencia.PROJETO_PESSOAL,
+            skills=(Skill("Python", OrigemSkill.INFORMADA), Skill("Kafka", OrigemSkill.ADICIONADA_ATS)),
+        )
+
+        origem = PerfilDeOrigemDoPerfilEstruturado(RepositorioFake(replace(base, experiencias=(experiencia,)))).buscar(
+            "perfil-1"
+        )
+
+        assert origem.experiencias[0].projeto_pessoal is True
+        assert origem.experiencias[0].skills == ("Python", "Kafka")
+        assert origem.experiencias[0].skills_informadas == ("Python",)

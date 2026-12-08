@@ -12,6 +12,7 @@ from dataclasses import replace
 
 from jobsync.ats_score.domain.avaliacao_requisito import AvaliacaoRequisito, SituacaoRequisito
 from jobsync.shared_kernel.domain.catalogo_equivalencias import CatalogoDeEquivalencias, TipoDeCobertura
+from jobsync.shared_kernel.domain.idiomas import IDIOMAS as _IDIOMAS
 from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 from jobsync.shared_kernel.domain.menciona_termo import contem_palavra, normalizar_para_comparacao
 from jobsync.vaga.domain.analise_vaga import CategoriaRequisitoTecnico, RequisitoTecnico, VersaoExigida
@@ -27,14 +28,6 @@ _ORDEM = (
 )
 _FORTES = (TipoDeCobertura.EXATA, TipoDeCobertura.SINONIMO)
 _NAO_COMPARAVEIS_LEXICALMENTE = (CategoriaRequisitoTecnico.IDIOMA, CategoriaRequisitoTecnico.SOFT_SKILL)
-
-_IDIOMAS = {
-    "ingles": ("ingles", "english"),
-    "espanhol": ("espanhol", "spanish", "castellano"),
-    "portugues": ("portugues", "portuguese"),
-    "frances": ("frances", "french"),
-    "alemao": ("alemao", "german"),
-}
 
 _TECNICO, _TECNOLOGO, _BACHAREL, _POS, _MESTRE, _DOUTOR = 1, 2, 3, 4, 5, 6
 _NIVEIS_DE_ENSINO = (

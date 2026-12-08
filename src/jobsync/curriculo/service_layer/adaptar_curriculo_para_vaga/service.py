@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from datetime import date
 
 from jobsync.curriculo import (
     ContextoVaga,
@@ -23,6 +24,9 @@ from jobsync.curriculo import (
     TipoSecao,
 )
 from jobsync.curriculo.domain.ajustador_experiencia_port import AjustadorExperienciaPort
+from jobsync.curriculo.domain.auditoria_do_curriculo import AuditoriaDoCurriculo
+from jobsync.curriculo.domain.pendencia_do_curriculo import resumo_para_log
+from jobsync.curriculo.domain.perfil_de_origem import PerfilDeOrigem
 from jobsync.curriculo.domain.ajustador_texto_port import AjustadorTextoPort
 from jobsync.curriculo.domain.avaliacao_experiencia import ExperienciaParaAvaliacao
 from jobsync.curriculo.domain.avaliador_experiencia_port import AvaliadorExperienciaPort
@@ -72,6 +76,7 @@ class AdaptarCurriculoParaVaga:
         avaliador_experiencia: AvaliadorExperienciaPort | None = None,
         identificador_equivalencias: IdentificadorEquivalenciasPort | None = None,
         executor: ExecutorDeTarefas | None = None,
+        auditoria: AuditoriaDoCurriculo | None = None,
     ) -> None:
         self._extrator = extrator
         self._analisador_vaga = analisador_vaga
@@ -81,6 +86,7 @@ class AdaptarCurriculoParaVaga:
         self._avaliador_experiencia = avaliador_experiencia
         self._identificador_equivalencias = identificador_equivalencias
         self._executor = executor or ExecutorSequencial()
+        self._auditoria = auditoria or AuditoriaDoCurriculo()
 
     def executar(self, input_dto: AdaptarCurriculoParaVagaInputDto) -> AdaptarCurriculoParaVagaOutputDto:
         AdaptarCurriculoParaVagaInputValidator.validar(input_dto)
@@ -112,6 +118,7 @@ class AdaptarCurriculoParaVaga:
             ),
         )
         rascunho = self._montar_rascunho(curriculo_original, input_dto, contexto).com_skills_nas_competencias()
+        rascunho = self._auditar(rascunho, curriculo_original, input_dto, analise_vaga)
         avaliacoes_experiencias = self._avaliar_experiencias(
             tuple(experiencia.para_avaliacao() for experiencia in rascunho.experiencias or ()),
             input_dto.descricao_vaga,
@@ -130,6 +137,33 @@ class AdaptarCurriculoParaVaga:
             avaliacao_vaga=avaliacao_vaga,
             status_avaliacao_vaga=status_avaliacao_vaga,
             avaliacoes_experiencias=avaliacoes_experiencias,
+        )
+
+    def _auditar(
+        self,
+        rascunho: RascunhoCurriculoAdaptado,
+        curriculo_original: Curriculo,
+        input_dto: AdaptarCurriculoParaVagaInputDto,
+        analise_vaga: AnaliseVaga,
+    ) -> RascunhoCurriculoAdaptado:
+        """Anexa as pendências da auditoria local, sem IA; o conteúdo do rascunho não muda."""
+        perfil = input_dto.perfil_de_origem or self._perfil_do_curriculo(curriculo_original, input_dto)
+        hoje = input_dto.data_referencia or date.today()
+        with medir_etapa("auditar_curriculo"):
+            pendencias = self._auditoria.auditar(rascunho, perfil, analise_vaga, hoje)
+        logger.info("Auditoria do rascunho: %s.", resumo_para_log(pendencias))
+        return rascunho.com_pendencias(pendencias)
+
+    @staticmethod
+    def _perfil_do_curriculo(
+        curriculo: Curriculo, input_dto: AdaptarCurriculoParaVagaInputDto
+    ) -> PerfilDeOrigem:
+        """Sem perfil estruturado (fonte em PDF), o texto inteiro do currículo de partida é a base."""
+        return PerfilDeOrigem(
+            termos_pessoais=(),
+            resumo_profissional="\n".join(secao.conteudo for secao in curriculo.secoes),
+            experiencias=input_dto.experiencias_profissionais or (),
+            tecnologias=(),
         )
 
     def _analisar_vaga(self, input_dto: AdaptarCurriculoParaVagaInputDto) -> AnaliseVaga:
@@ -213,6 +247,7 @@ class AdaptarCurriculoParaVaga:
                 else TITULO_EXPERIENCIAS_PADRAO
             ),
             ajustes_tecnologia=plano.ajustes,
+            contato=curriculo.contato,
         )
 
     def _ajustar_secao(

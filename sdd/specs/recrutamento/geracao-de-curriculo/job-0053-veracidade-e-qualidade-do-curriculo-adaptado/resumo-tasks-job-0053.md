@@ -6,7 +6,7 @@
 - [x] 2.0 Normalizador de competências e correção de com_skills_nas_competencias
 - [x] 3.0 Modelo do perfil: Skill com origem, CEFR, tipo, título, contato e migração 0008
 - [x] 4.0 Idioma com nível mínimo e versão no analisador, no casador léxico e no ATS
-- [ ] 5.0 Auditoria do currículo, pendências e endpoint de auditoria
+- [x] 5.0 Auditoria do currículo, pendências e endpoint de auditoria
 - [ ] 6.0 Checkpoint do PDF e interface de pendências
 - [ ] 7.0 Prompts e redação: sem métrica inventada, voz e tempo, alocação de conquistas
 - [ ] 8.0 Adição rápida de skill mais segura

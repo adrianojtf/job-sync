@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from jobsync.entrypoints.api.schemas.avaliacao import (
     ResultadoDimensaoAvaliacaoResponse,
 )
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 from jobsync.vaga import (
     AnaliseVaga,
     AvaliacaoDescricaoVaga,
@@ -313,6 +314,10 @@ class RequisitoTecnicoSchema(BaseModel):
         default=False, description="Verdadeiro para requisito eliminatório declarado (idioma, setor)."
     )
     descritivo: bool = Field(default=False, description="Verdadeiro quando o requisito não nomeia tecnologia.")
+    nivel_minimo: Literal["A1", "A2", "B1", "B2", "C1", "C2"] | None = Field(
+        default=None,
+        description="Nível CEFR mínimo de um idioma, só quando o anúncio o declara (por exemplo, Inglês B2).",
+    )
 
     @classmethod
     def from_domain(cls, requisito: RequisitoTecnico) -> "RequisitoTecnicoSchema":
@@ -332,6 +337,7 @@ class RequisitoTecnicoSchema(BaseModel):
             trecho_origem=requisito.trecho_origem,
             barreira=requisito.barreira,
             descritivo=requisito.descritivo,
+            nivel_minimo=requisito.nivel_minimo.value if requisito.nivel_minimo else None,
         )
 
     def to_domain(self) -> RequisitoTecnico:
@@ -350,6 +356,7 @@ class RequisitoTecnicoSchema(BaseModel):
             trecho_origem=self.trecho_origem,
             barreira=self.barreira,
             descritivo=self.descritivo,
+            nivel_minimo=NivelCefr(self.nivel_minimo) if self.nivel_minimo else None,
         )
 
 

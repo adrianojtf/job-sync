@@ -2,7 +2,7 @@
 
 import pytest
 
-from jobsync.perfil_estruturado.domain.conquistas_parecidas import sao_parecidas
+from jobsync.shared_kernel.domain.conquistas_parecidas import sao_parecidas
 
 
 class TestSaoParecidas:

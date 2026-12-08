@@ -10,7 +10,7 @@ from __future__ import annotations
 from jobsync.curriculo import Curriculo, SecaoCurriculo, TipoSecao
 from jobsync.perfil_estruturado.domain.perfil_estruturado import PerfilEstruturado
 
-_NIVEL_LABEL = {
+NIVEL_LABEL = {
     "BASICO": "Básico",
     "INTERMEDIARIO": "Intermediário",
     "AVANCADO": "Avançado",
@@ -58,7 +58,7 @@ class MontarCurriculoDoPerfilEstruturado:
 
         if perfil.idiomas:
             conteudo = "\n".join(
-                f"{idioma.idioma} — {_NIVEL_LABEL[idioma.nivel.name]}" for idioma in perfil.idiomas
+                f"{idioma.idioma} — {NIVEL_LABEL[idioma.nivel.name]}" for idioma in perfil.idiomas
             )
             secoes.append(SecaoCurriculo(TipoSecao.IDIOMAS, _TITULOS[TipoSecao.IDIOMAS], conteudo))
 

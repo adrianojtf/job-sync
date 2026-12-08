@@ -28,6 +28,10 @@ from jobsync.curriculo import (
     TipoSecao,
 )
 from jobsync.curriculo.domain.ajustador_experiencia_port import AjustadorExperienciaPort
+from jobsync.curriculo.domain.pendencia_do_curriculo import CodigoDePendencia, SeveridadeDaPendencia
+from jobsync.curriculo.domain.perfil_de_origem import IdiomaDoPerfil, PerfilDeOrigem
+from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 from jobsync.curriculo.domain.ajustador_texto_port import AjustadorTextoPort
 from jobsync.curriculo.domain.avaliador_experiencia_port import AvaliadorExperienciaPort
 from jobsync.curriculo.domain.extrator_curriculo_port import ExtratorCurriculoPort
@@ -36,6 +40,7 @@ from jobsync.vaga import (
     AnaliseVaga,
     AvaliacaoDescricaoVaga,
     CategoriaRequisitoTecnico,
+    ImportanciaRequisito,
     OrigemRequisitoTecnico,
     RequisitoTecnico,
     TipoRequisitoTecnico,
@@ -1140,6 +1145,94 @@ class TestCompetenciasLimpasNaAdaptacao:
 
         assert _tags(rascunho) == ["PostgreSQL", "Flyway"]
         assert rascunho.lacunas_tecnologia == ("Kubernetes",)
+
+
+def _requisito_obrigatorio(nome, **campos):
+    return RequisitoTecnico(
+        nome=nome,
+        categoria=campos.pop("categoria", CategoriaRequisitoTecnico.TECNOLOGIA),
+        tipo=TipoRequisitoTecnico.EXPLICITO,
+        origem=OrigemRequisitoTecnico.DESCRICAO_VAGA,
+        importancia=ImportanciaRequisito.OBRIGATORIO,
+        importancia_incerta=False,
+        **campos,
+    )
+
+
+class TestAuditoriaNaAdaptacao:
+    def test_o_rascunho_sai_com_as_pendencias_da_auditoria(self):
+        rascunho = _adaptar_vaga(
+            _curriculo_com_tecnologias("Java"),
+            AjustadorTextoFake(),
+            requisitos=(_requisito_obrigatorio("Kafka"),),
+        ).rascunho
+
+        assert [p.codigo for p in rascunho.pendencias] == [CodigoDePendencia.OBRIGATORIO_SEM_EVIDENCIA]
+        assert rascunho.pendencias[0].severidade == SeveridadeDaPendencia.CRITICA
+
+    def test_requisito_presente_no_curriculo_de_origem_nao_gera_pendencia(self):
+        rascunho = _adaptar_vaga(
+            _curriculo_com_tecnologias("Java, Kafka"),
+            AjustadorTextoFake(),
+            requisitos=(_requisito_obrigatorio("Kafka"),),
+        ).rascunho
+
+        assert rascunho.pendencias == ()
+
+    def test_usa_o_perfil_de_origem_informado_para_o_nivel_de_idioma(self):
+        perfil = PerfilDeOrigem(
+            termos_pessoais=(),
+            resumo_profissional="Engenheira.",
+            experiencias=(),
+            tecnologias=("Java",),
+            idiomas=(IdiomaDoPerfil("Inglês", "Intermediário", NivelCefr.B1),),
+        )
+        analise = AnaliseVaga(
+            requisitos=(_requisito_obrigatorio("Inglês", categoria=CategoriaRequisitoTecnico.IDIOMA, nivel_minimo=NivelCefr.B2),),
+            ambiguidade=(),
+            texto_original="Vaga",
+        )
+        caso_de_uso = AdaptarCurriculoParaVaga(
+            ExtratorFake(_curriculo_com_tecnologias("Java")), JobDescriptionAnalyzerFake(analise), AjustadorTextoFake()
+        )
+
+        resultado = caso_de_uso.executar(
+            AdaptarCurriculoParaVagaInputDto(
+                pdf_curriculo=b"pdf",
+                descricao_vaga="Vaga",
+                idioma_alvo="pt",
+                cargo_alvo="Engenheiro",
+                empresa_alvo="TechCorp",
+                perfil_de_origem=perfil,
+            )
+        )
+
+        assert [p.codigo for p in resultado.rascunho.pendencias] == [CodigoDePendencia.IDIOMA_ABAIXO_DO_NIVEL]
+
+    def test_o_log_traz_so_contagens_por_codigo_e_severidade(self, caplog):
+        import logging
+
+        with caplog.at_level(logging.INFO):
+            _adaptar_vaga(
+                _curriculo_com_tecnologias("Java"),
+                AjustadorTextoFake(),
+                requisitos=(_requisito_obrigatorio("Kafka"),),
+            )
+
+        mensagens = " ".join(r.getMessage() for r in caplog.records)
+        assert "OBRIGATORIO_SEM_EVIDENCIA=1" in mensagens
+        assert "criticas=1" in mensagens
+        assert "Kafka" not in mensagens and "Engenheira" not in mensagens
+
+
+class TestContatoNoRascunhoAdaptado:
+    def test_o_contato_do_curriculo_de_origem_chega_ao_rascunho(self):
+        contato = ContatoDoCandidato(telefone="+55 11 99999-0000", cidade="São Paulo", uf="SP")
+        curriculo = replace(_curriculo_com_tecnologias("Java"), contato=contato)
+
+        rascunho = _adaptar_vaga(curriculo, AjustadorTextoFake()).rascunho
+
+        assert rascunho.contato == contato
 
 
 class TestAdaptarCurriculoParaVagaMedicao:

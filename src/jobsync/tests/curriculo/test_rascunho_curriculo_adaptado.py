@@ -1,6 +1,11 @@
 """Testes do agregado RascunhoCurriculoAdaptado."""
 import pytest
 
+from jobsync.curriculo.domain.pendencia_do_curriculo import (
+    CodigoDePendencia,
+    PendenciaDoCurriculo,
+    SeveridadeDaPendencia,
+)
 from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
 from jobsync.curriculo import (
     AjusteTecnologia,
@@ -415,3 +420,26 @@ class TestRascunhoComContato:
         curriculo = _rascunho(contato=contato).para_curriculo("pt")
 
         assert curriculo.contato == contato
+
+
+class TestRascunhoComPendencias:
+    def _pendencia(self):
+        return PendenciaDoCurriculo(
+            CodigoDePendencia.METRICA_FRACA,
+            SeveridadeDaPendencia.ATENCAO,
+            "Experiências",
+            "Conquista sem número.",
+            "Inclua o resultado.",
+        )
+
+    def test_nasce_sem_pendencias(self):
+        assert _rascunho().pendencias == ()
+
+    def test_com_pendencias_devolve_um_rascunho_novo_sem_alterar_o_conteudo(self):
+        original = _rascunho(experiencias=(_experiencia(),))
+
+        auditado = original.com_pendencias([self._pendencia()])
+
+        assert auditado.pendencias == (self._pendencia(),)
+        assert original.pendencias == ()
+        assert auditado.experiencias == original.experiencias

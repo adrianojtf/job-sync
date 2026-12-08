@@ -27,7 +27,7 @@ Enquadrar o currículo: título sob o nome, tamanho controlado e projeto pessoal
 - `OrcamentoDeCurriculo`: limites de itens (conquistas e depois responsabilidades) por posição: 8 no cargo mais recente, 6 no segundo e no terceiro, 4 nos demais e 2 no projeto pessoal sem relação com a vaga. São estimativas a calibrar; não medi o tamanho real do PDF em páginas.
 - Projeto pessoal: a pendência de atenção (task 5.0) o sinaliza e o orçamento o comprime. A ordem cronológica não muda.
 - O título aparece na revisão num campo editável sempre visível ("Título sob o nome"), fora do cartão recolhido. A confirmação é o envio do formulário com o campo à vista; não há um passo separado.
-- PDF: o título sai logo abaixo do nome, antes da linha de contato. Os metadados do PDF e o idioma dos períodos (RF21, RF25 a RF27) são da task 10.0.
+- PDF: o título sai logo abaixo do nome, antes da linha de contato. Os metadados do PDF, o idioma dos períodos e o contato (RF21, RF25 a RF27) são da task 1.0, já concluída; a 10.0 não os toca.
 - Fonte em PDF (sem perfil estruturado): não há cargos exercidos conhecidos, então o título fica vazio em vez de ser inventado.
 
 ## Detalhes de Implementação

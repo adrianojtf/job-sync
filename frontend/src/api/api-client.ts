@@ -46,6 +46,9 @@ import type {
   Lacunas,
   LacunasEntrada,
   PerfilEstruturado,
+  PerguntaDeCompletude,
+  PerguntasDeCompletudeEntrada,
+  RespostaDeCompletude,
   PerfilEstruturadoEntrada,
   RascunhoAdaptado,
   SalvarCurriculoAdaptadoEntrada,
@@ -112,6 +115,13 @@ export interface ApiClient {
     perfil: string,
     experienciaIndice: number,
     itens: ItemElucidadoAprovado[],
+  ): Promise<PerfilEstruturado>;
+  /** Perguntas de produtos, framework do cargo atual e versão; locais e sem IA, não salvam nada (JOB-0053). */
+  gerarPerguntasDeCompletude(dados: PerguntasDeCompletudeEntrada): Promise<PerguntaDeCompletude[]>;
+  /** Grava no perfil as respostas que o usuário confirmou, se o perfil permitir (JOB-0053). */
+  aplicarCompletudeNoPerfil(
+    perfil: string,
+    respostas: RespostaDeCompletude[],
   ): Promise<PerfilEstruturado>;
   /** Reescritas propostas para incluir uma skill do ATS em responsabilidades existentes; não salva nada (JOB-0050). */
   proporEncaixesDeSkill(dados: EncaixeDeSkillEntrada): Promise<PropostaDeEncaixe[]>;

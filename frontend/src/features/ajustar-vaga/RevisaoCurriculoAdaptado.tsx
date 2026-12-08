@@ -37,10 +37,12 @@ import { SecoesRecolhiveis } from "./SecoesRecolhiveis";
 import estilos from "./RevisaoCurriculoAdaptado.module.css";
 import { LacunasTecnologiaAviso } from "./LacunasTecnologiaAviso";
 import { useAuditoriaDoRascunho } from "./use-auditoria-do-rascunho";
+import { useCompletudeDoPerfil } from "./use-completude-do-perfil";
 import { SkillsDaExperiencia } from "./SkillsDaExperiencia";
 import { AdicionarResponsabilidadeModal } from "./AdicionarResponsabilidadeModal";
 import { AdicionarSkillModal } from "./AdicionarSkillModal";
 import { achadosDaExperiencia, achadosDasTecnologias, achadosDoResumo } from "./achados-por-secao";
+import { CompletarPerfil } from "./CompletarPerfil";
 import { ElucidarEMelhorar } from "./ElucidarEMelhorar";
 import type { GuiaAts } from "./guia-ats";
 import { PainelAts } from "./PainelAts";
@@ -148,6 +150,11 @@ export function RevisaoCurriculoAdaptado({
     obterRascunho: () => formularioParaRascunho(form.getValues(), rascunho),
   });
   const registrarEdicaoNaAuditoria = auditoria.registrarEdicao;
+  const completude = useCompletudeDoPerfil({
+    habilitado: guiaAts !== undefined && experienciasEstruturadas,
+    perfil: guiaAts?.perfilIdentificador ?? "",
+    analiseVaga: contextoVaga.analise_vaga,
+  });
   useEffect(
     () =>
       form.subscribe({
@@ -227,7 +234,9 @@ export function RevisaoCurriculoAdaptado({
       <div className={`${estilos.pagina} ${guiaAts ? estilos.comLateral : ""}`}>
         <div className={estilos.principal}>
           <PontosParaConferir
-            quantidade={pontosParaConferir}
+            quantidade={
+              pontosParaConferir + (completude.perguntas.length > 0 || completude.mensagem ? 1 : 0)
+            }
             pendencias={auditoria.pendencias}
             aoIrParaSecao={() => irParaSecao("experiencia:0")}
           >
@@ -241,6 +250,12 @@ export function RevisaoCurriculoAdaptado({
             )}
             <AjusteTecnologiaLista ajustes={ajustesDeTecnologia} />
             <LacunasTecnologiaAviso lacunas={lacunas} />
+            <CompletarPerfil
+              perguntas={completude.perguntas}
+              aoGravar={(respondidas) => void completude.gravar(respondidas)}
+              gravando={completude.gravando}
+              mensagem={completude.mensagem}
+            />
           </PontosParaConferir>
 
           <AvisoAlteracoesNaoSalvas alterado={isDirty} saidaConfirmada={saidaConfirmada} />

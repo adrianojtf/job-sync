@@ -49,6 +49,9 @@ import type {
   Lacunas,
   LacunasEntrada,
   PerfilEstruturado,
+  PerguntaDeCompletude,
+  PerguntasDeCompletudeEntrada,
+  RespostaDeCompletude,
   PerfilEstruturadoEntrada,
   RascunhoAdaptado,
   Problema,
@@ -261,6 +264,26 @@ export class HttpApiClient implements ApiClient {
       caminho`/v1/perfil-estruturado/${perfil}/experiencias/${String(experienciaIndice)}/elucidacoes`,
       { corpo: { itens } },
     );
+  }
+
+  async gerarPerguntasDeCompletude(
+    dados: PerguntasDeCompletudeEntrada,
+  ): Promise<PerguntaDeCompletude[]> {
+    const resposta = await this.requisitar<{ perguntas: PerguntaDeCompletude[] }>(
+      "POST",
+      "/v1/curriculos/perguntas-de-completude",
+      { corpo: dados },
+    );
+    return resposta.perguntas;
+  }
+
+  aplicarCompletudeNoPerfil(
+    perfil: string,
+    respostas: RespostaDeCompletude[],
+  ): Promise<PerfilEstruturado> {
+    return this.requisitar("POST", caminho`/v1/perfil-estruturado/${perfil}/completudes`, {
+      corpo: { confirmado: true, respostas },
+    });
   }
 
   async proporEncaixesDeSkill(dados: EncaixeDeSkillEntrada): Promise<PropostaDeEncaixe[]> {

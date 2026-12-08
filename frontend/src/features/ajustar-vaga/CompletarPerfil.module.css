@@ -1,0 +1,22 @@
+.bloco {
+  display: grid;
+  gap: 8px;
+}
+.titulo {
+  font-weight: 700;
+}
+.pergunta {
+  display: grid;
+  gap: 4px;
+}
+.pergunta input {
+  padding: 6px 8px;
+  border: 1px solid #d9c28f;
+  border-radius: var(--raio-lg);
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+.mensagem:empty {
+  display: none;
+}

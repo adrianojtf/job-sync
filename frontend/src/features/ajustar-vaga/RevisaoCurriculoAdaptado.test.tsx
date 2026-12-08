@@ -135,6 +135,74 @@ describe("RevisaoCurriculoAdaptado - título sob o nome", () => {
   });
 });
 
+describe("RevisaoCurriculoAdaptado - completar o perfil", () => {
+  const guiaAts = { perfilIdentificador: "ana", gravarNoPerfil: true, experienciasDoPerfil: [] };
+  const pergunta = {
+    tipo: "PRODUTOS",
+    texto: "Quais produtos ou sistemas você atendeu como Dev na TechCorp?",
+    experiencia_indice: 0,
+    tecnologia: null,
+  };
+
+  it("pergunta o que falta e só grava no perfil depois do clique", async () => {
+    const usuario = userEvent.setup();
+    let corpo: unknown;
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/curriculos/perguntas-de-completude`, () =>
+        HttpResponse.json({ perguntas: [pergunta] }),
+      ),
+      http.post(`${API_TESTE}/v1/perfil-estruturado/ana/completudes`, async ({ request }) => {
+        corpo = await request.json();
+        return HttpResponse.json({
+          perfil_identificador: "ana",
+          gravar_elucidacoes_no_perfil: true,
+        });
+      }),
+    );
+    renderizar({ guiaAts });
+
+    await usuario.click(await screen.findByText(/pontos? para conferir/i));
+    await usuario.type(screen.getByRole("textbox", { name: pergunta.texto }), "Portal, App Beta");
+    expect(corpo).toBeUndefined();
+    await usuario.click(screen.getByRole("button", { name: "Gravar no perfil" }));
+
+    expect(await screen.findByText(/Gravado no perfil/)).toBeInTheDocument();
+    expect(corpo).toEqual({
+      confirmado: true,
+      respostas: [
+        { tipo: "PRODUTOS", experiencia_indice: 0, resposta: "Portal, App Beta", tecnologia: null },
+      ],
+    });
+    expect(screen.queryByRole("textbox", { name: pergunta.texto })).not.toBeInTheDocument();
+  });
+
+  it("avisa que nada foi gravado quando o perfil tem a gravação desligada", async () => {
+    const usuario = userEvent.setup();
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/curriculos/perguntas-de-completude`, () =>
+        HttpResponse.json({ perguntas: [pergunta] }),
+      ),
+      http.post(`${API_TESTE}/v1/perfil-estruturado/ana/completudes`, () =>
+        HttpResponse.json({ perfil_identificador: "ana", gravar_elucidacoes_no_perfil: false }),
+      ),
+    );
+    renderizar({ guiaAts });
+
+    await usuario.click(await screen.findByText(/pontos? para conferir/i));
+    await usuario.type(screen.getByRole("textbox", { name: pergunta.texto }), "Portal");
+    await usuario.click(screen.getByRole("button", { name: "Gravar no perfil" }));
+
+    expect(await screen.findByText(/Nada foi gravado/)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: pergunta.texto })).toHaveValue("Portal");
+  });
+
+  it("sem perfil de origem não pergunta nada", () => {
+    renderizar();
+
+    expect(screen.queryByText("Complete o seu perfil")).not.toBeInTheDocument();
+  });
+});
+
 describe("RevisaoCurriculoAdaptado - pendências antes do PDF", () => {
   it("com crítica, o botão mostra quantas restam e confirma como gerar mesmo assim", async () => {
     const usuario = userEvent.setup();

@@ -109,16 +109,27 @@ class AuditoriaDoCurriculo:
         ]
         return tuple(sorted(pendencias, key=lambda p: p.severidade != SeveridadeDaPendencia.CRITICA))
 
-    def _da_vaga(self, perfil: PerfilDeOrigem, analise: AnaliseVaga) -> list[PendenciaDoCurriculo]:
+    def tecnologias_com_versao_nao_citada(self, perfil: PerfilDeOrigem, analise: AnaliseVaga) -> tuple[str, ...]:
+        """As tecnologias cuja versão a vaga pede e o perfil não cita: o que o sistema pergunta ao usuário."""
+        return tuple(
+            avaliacao.requisito.nome
+            for avaliacao in self._avaliacoes_da_vaga(perfil, analise)
+            if avaliacao.motivo == "VERSAO_NAO_CITADA"
+        )
+
+    def _avaliacoes_da_vaga(self, perfil: PerfilDeOrigem, analise: AnaliseVaga) -> list[AvaliacaoRequisito]:
         requisitos = [
             r for r in analise.requisitos if r.categoria in _CATEGORIAS_AUDITADAS and not r.descritivo
         ]
         if not requisitos:
             return []
         texto = "\n".join([perfil.texto_base, *(idioma.como_texto for idioma in perfil.idiomas)])
+        return list(self._casador.avaliar(requisitos, texto))
+
+    def _da_vaga(self, perfil: PerfilDeOrigem, analise: AnaliseVaga) -> list[PendenciaDoCurriculo]:
         pendencias: list[PendenciaDoCurriculo] = []
         ausentes_por_grupo: dict[str, list[str]] = {}
-        for avaliacao in self._casador.avaliar(requisitos, texto):
+        for avaliacao in self._avaliacoes_da_vaga(perfil, analise):
             requisito = avaliacao.requisito
             if avaliacao.motivo in _MOTIVOS:
                 pendencias.append(self._pendencia_de_motivo(avaliacao))

@@ -941,6 +941,57 @@ describe("HttpApiClient — elucidação guiada por ATS", () => {
   });
 });
 
+describe("HttpApiClient — completude do perfil", () => {
+  it("pede as perguntas e devolve a lista", async () => {
+    let corpo: unknown;
+    servidorApi.use(
+      http.post(`${BASE}/v1/curriculos/perguntas-de-completude`, async ({ request }) => {
+        corpo = await request.json();
+        return HttpResponse.json({
+          perguntas: [
+            { tipo: "PRODUTOS", texto: "Quais produtos?", experiencia_indice: 0, tecnologia: null },
+          ],
+        });
+      }),
+    );
+
+    const perguntas = await criarCliente().gerarPerguntasDeCompletude({
+      perfil_identificador: "ana",
+      analise_vaga: { requisitos: [], texto_original: "Vaga." },
+    });
+
+    expect(corpo).toEqual({
+      perfil_identificador: "ana",
+      analise_vaga: { requisitos: [], texto_original: "Vaga." },
+    });
+    expect(perguntas).toEqual([
+      { tipo: "PRODUTOS", texto: "Quais produtos?", experiencia_indice: 0, tecnologia: null },
+    ]);
+  });
+
+  it("grava as respostas confirmadas no perfil", async () => {
+    let caminhoPedido = "";
+    let corpo: unknown;
+    servidorApi.use(
+      http.post(`${BASE}/v1/perfil-estruturado/ana/completudes`, async ({ request }) => {
+        caminhoPedido = new URL(request.url).pathname;
+        corpo = await request.json();
+        return HttpResponse.json({ perfil_identificador: "ana" });
+      }),
+    );
+
+    await criarCliente().aplicarCompletudeNoPerfil("ana", [
+      { tipo: "PRODUTOS", experiencia_indice: 0, resposta: "Portal" },
+    ]);
+
+    expect(caminhoPedido).toBe("/v1/perfil-estruturado/ana/completudes");
+    expect(corpo).toEqual({
+      confirmado: true,
+      respostas: [{ tipo: "PRODUTOS", experiencia_indice: 0, resposta: "Portal" }],
+    });
+  });
+});
+
 describe("HttpApiClient — adição rápida de skill do ATS", () => {
   it("pede as propostas de encaixe e devolve a lista", async () => {
     let corpo: unknown;

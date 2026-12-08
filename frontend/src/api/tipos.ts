@@ -86,3 +86,6 @@ export type AdicaoDeSkillNoPerfil = Esquemas["AdicaoDeSkillNoPerfilResponse"];
 export type PendenciaDoCurriculo = Esquemas["PendenciaDoCurriculoSchema"];
 export type AuditoriaDoCurriculo = Esquemas["AuditoriaDoCurriculoResponse"];
 export type AuditarCurriculoEntrada = Esquemas["AuditarCurriculoRequest"];
+export type PerguntaDeCompletude = Esquemas["PerguntaDeCompletudeSchema"];
+export type PerguntasDeCompletudeEntrada = Esquemas["GerarPerguntasDeCompletudeRequest"];
+export type RespostaDeCompletude = Esquemas["RespostaDeCompletudeRequest"];

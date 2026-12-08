@@ -11,7 +11,7 @@
 - [x] 7.0 Prompts e redação: sem métrica inventada, voz e tempo, alocação de conquistas
 - [x] 8.0 Adição rápida de skill mais segura
 - [x] 9.0 Título, orçamento de tamanho e projeto pessoal
-- [ ] 10.0 Perguntas de elucidação para produtos, framework por cargo e versão
+- [x] 10.0 Perguntas de elucidação para produtos, framework por cargo e versão
 
 ## Dependências
 

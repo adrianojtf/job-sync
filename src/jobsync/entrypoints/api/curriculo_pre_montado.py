@@ -71,6 +71,7 @@ def experiencias_do_perfil(
             responsabilidades=experiencia.responsabilidades,
             skills=experiencia.nomes_das_skills,
             projeto_pessoal=experiencia.tipo == TipoExperiencia.PROJETO_PESSOAL,
+            produtos=experiencia.produtos,
             skills_informadas=tuple(
                 skill.nome for skill in experiencia.skills if skill.origem == OrigemSkill.INFORMADA
             ),

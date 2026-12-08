@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from jobsync.curriculo.domain.achado_ats import DestinoDoConteudo
+from jobsync.curriculo.domain.completude_do_perfil import TipoDePerguntaDeCompletude
 from jobsync.perfil_estruturado.domain.perfil_estruturado import (
     Certificacao,
     Conquista,
@@ -29,6 +30,10 @@ from jobsync.perfil_estruturado.service_layer.aplicar_adicao_de_skill_no_perfil 
     AplicarAdicaoDeSkillNoPerfilInputDto,
     AplicarAdicaoDeSkillNoPerfilOutputDto,
     SubstituicaoDeResponsabilidade,
+)
+from jobsync.perfil_estruturado.service_layer.aplicar_completude_no_perfil import (
+    AplicarCompletudeNoPerfilInputDto,
+    RespostaDeCompletude,
 )
 from jobsync.perfil_estruturado.service_layer.aplicar_elucidacao_no_perfil import (
     AplicarElucidacaoNoPerfilInputDto,
@@ -145,6 +150,36 @@ class AplicarElucidacaoRequest(BaseModel):
             perfil_identificador=perfil_identificador,
             experiencia_indice=experiencia_indice,
             itens=tuple(ItemParaOPerfil(DestinoDoConteudo[item.destino], item.texto, item.substitui) for item in self.itens),
+        )
+
+
+class RespostaDeCompletudeRequest(BaseModel):
+    """O que o candidato respondeu a uma pergunta de completude (JOB-0053)."""
+
+    tipo: Literal["PRODUTOS", "FRAMEWORK_DO_CARGO", "VERSAO_DA_TECNOLOGIA"] = Field(
+        description="A pergunta respondida."
+    )
+    experiencia_indice: int = Field(ge=0, description="Posição da experiência no perfil.")
+    resposta: str = Field(min_length=1, description="O que o candidato escreveu; produtos vão separados por vírgula.")
+    tecnologia: str | None = Field(default=None, description="A tecnologia da versão; obrigatória nesse tipo.")
+
+
+class AplicarCompletudeRequest(BaseModel):
+    """Respostas que o candidato revisou e mandou gravar no perfil."""
+
+    confirmado: bool = Field(description="O candidato revisou as respostas. Sem `true`, nada é gravado.")
+    respostas: list[RespostaDeCompletudeRequest] = Field(min_length=1, description="Respostas a gravar.")
+
+    def to_dto(self, perfil_identificador: str) -> AplicarCompletudeNoPerfilInputDto:
+        return AplicarCompletudeNoPerfilInputDto(
+            perfil_identificador=perfil_identificador,
+            respostas=tuple(
+                RespostaDeCompletude(
+                    TipoDePerguntaDeCompletude[r.tipo], r.experiencia_indice, r.resposta, r.tecnologia
+                )
+                for r in self.respostas
+            ),
+            confirmado=self.confirmado,
         )
 
 

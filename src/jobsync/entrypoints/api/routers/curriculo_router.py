@@ -45,6 +45,7 @@ from jobsync.entrypoints.api.dependencies import (
     ServiceAdaptarCurriculoDep,
     ServiceAnalisarAtsVagaDep,
     ServiceAuditarCurriculoDep,
+    ServiceGerarPerguntasDeCompletudeDep,
     ServiceAvaliarCoerenciaDep,
     ServiceAvaliarExperienciaDep,
     ServiceBuscarPerfilEstruturadoDep,
@@ -62,6 +63,10 @@ from jobsync.entrypoints.api.dependencies import (
     ServiceSugerirAjusteExperienciaDep,
     ServiceSugerirAjusteSecaoCurriculoDep,
     ServiceSugerirTextoDeItemDep,
+)
+from jobsync.entrypoints.api.schemas.completude import (
+    GerarPerguntasDeCompletudeRequest,
+    PerguntasDeCompletudeResponse,
 )
 from jobsync.entrypoints.api.schemas.curriculo import (
     AdaptarCurriculoRequest,
@@ -183,6 +188,37 @@ def auditar_curriculo_adaptado(
             detail=str(erro),
         )
     return AuditoriaDoCurriculoResponse.from_domain(pendencias)
+
+
+@router.post(
+    "/curriculos/perguntas-de-completude",
+    response_model=PerguntasDeCompletudeResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Perguntar o que falta no perfil: produtos, framework do cargo atual e versão",
+    description=(
+        "Devolve as perguntas que completam o perfil: produtos e sistemas nomeados de cada experiência sem "
+        "eles, o framework principal do cargo atual e a versão das tecnologias que a vaga pede com versão "
+        "e o perfil não cita. Roda no servidor, sem IA. O sistema só pergunta: nada é inferido nem gravado. "
+        "A resposta entra no perfil só depois da confirmação do usuário."
+    ),
+    responses={
+        status.HTTP_404_NOT_FOUND: {"model": ProblemaResponse, "description": "O perfil não foi encontrado."},
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "model": ProblemaResponse,
+            "description": "Perfil ou análise da vaga ausente ou inválido.",
+        },
+    },
+)
+def gerar_perguntas_de_completude(
+    body: GerarPerguntasDeCompletudeRequest,
+    service: ServiceGerarPerguntasDeCompletudeDep,
+) -> PerguntasDeCompletudeResponse:
+    """Devolve as perguntas de completude do perfil para a vaga."""
+    try:
+        perguntas = service.executar(body.to_dto())
+    except ValueError as erro:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro))
+    return PerguntasDeCompletudeResponse.from_domain(perguntas)
 
 
 @router.post(

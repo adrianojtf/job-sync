@@ -304,6 +304,39 @@ class PerfilEstruturado:
 
         return self._com_experiencia_atualizada(indice, adicionar)
 
+    def com_produtos_na_experiencia(self, indice: int, produtos: tuple[str, ...]) -> PerfilEstruturado:
+        """Perfil novo com os produtos no fim da experiência; um nome já presente não se repete."""
+
+        def adicionar(experiencia: ExperienciaProfissional) -> ExperienciaProfissional:
+            existentes = {normalizar_texto(item) for item in experiencia.produtos}
+            novos: list[str] = []
+            for produto in produtos:
+                chave = normalizar_texto(produto)
+                if chave not in existentes:
+                    existentes.add(chave)
+                    novos.append(produto)
+            return replace(experiencia, produtos=(*experiencia.produtos, *novos))
+
+        return self._com_experiencia_atualizada(indice, adicionar)
+
+    def com_versao_na_skill(self, indice: int, tecnologia: str, versao: str) -> PerfilEstruturado:
+        """Perfil novo com a skill da experiência renomeada com a versão que o usuário informou.
+
+        A skill vira "Java 17" na mesma posição e passa a ter a origem INFORMADA. Levanta ValueError
+        se a experiência não tem a tecnologia: a versão não cria uma skill que o usuário não atestou.
+        """
+
+        def versionar(experiencia: ExperienciaProfissional) -> ExperienciaProfissional:
+            chave = chave_de_tecnologia(tecnologia)
+            posicoes = [i for i, skill in enumerate(experiencia.skills) if chave_de_tecnologia(skill.nome) == chave]
+            if not posicoes:
+                raise ValueError("A experiência não cita essa tecnologia.")
+            skills = list(experiencia.skills)
+            skills[posicoes[0]] = Skill(f"{skills[posicoes[0]].nome} {versao}", OrigemSkill.INFORMADA)
+            return replace(experiencia, skills=tuple(skills))
+
+        return self._com_experiencia_atualizada(indice, versionar)
+
     def com_responsabilidade_substituida(self, indice: int, original: str, nova: str) -> PerfilEstruturado:
         """Perfil novo com a responsabilidade trocada na mesma posição; levanta ValueError se não existir."""
 

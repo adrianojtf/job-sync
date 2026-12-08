@@ -42,6 +42,10 @@ const leiturasPadrao = [
   http.post(`${API_TESTE}/v1/curriculos/auditar`, () =>
     HttpResponse.json({ pendencias: [], criticas: 0, atencao: 0 }),
   ),
+  // Perguntas de completude do perfil: locais, sem IA (JOB-0053).
+  http.post(`${API_TESTE}/v1/curriculos/perguntas-de-completude`, () =>
+    HttpResponse.json({ perguntas: [] }),
+  ),
   // Aquece a análise da vaga em segundo plano (JOB-0051); a tela ignora o resultado.
   http.post(`${API_TESTE}/v1/vagas/pre-analises`, () => new HttpResponse(null, { status: 202 })),
   http.get(`${API_TESTE}/v1/curriculos-adaptados`, () =>

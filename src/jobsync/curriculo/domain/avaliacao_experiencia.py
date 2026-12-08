@@ -23,6 +23,8 @@ class ExperienciaParaAvaliacao:
     """Experiência do tipo projeto pessoal, e não um emprego."""
     skills_informadas: tuple[str, ...] = ()
     """Skills que o próprio usuário informou; as demais vieram da extração ou da edição por ATS."""
+    produtos: tuple[str, ...] = ()
+    """Produtos e sistemas nomeados que o usuário informou para a experiência."""
 
     @property
     def tem_blocos(self) -> bool:

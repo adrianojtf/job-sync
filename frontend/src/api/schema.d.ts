@@ -298,6 +298,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/curriculos/perguntas-de-completude": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Perguntar o que falta no perfil: produtos, framework do cargo atual e versão
+         * @description Devolve as perguntas que completam o perfil: produtos e sistemas nomeados de cada experiência sem eles, o framework principal do cargo atual e a versão das tecnologias que a vaga pede com versão e o perfil não cita. Roda no servidor, sem IA. O sistema só pergunta: nada é inferido nem gravado. A resposta entra no perfil só depois da confirmação do usuário.
+         */
+        post: operations["gerar_perguntas_de_completude_v1_curriculos_perguntas_de_completude_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/curriculos/avaliacoes-coerencia": {
         parameters: {
             query?: never;
@@ -1130,6 +1150,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/perfil-estruturado/{perfil_identificador}/completudes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gravar no perfil as respostas de produtos, framework do cargo e versão
+         * @description Grava nas experiências do perfil o que o candidato respondeu e confirmou: produtos, framework do cargo atual (skill com origem INFORMADA) e versão da tecnologia. Sem `confirmado: true` nada é gravado. Só grava se o perfil tiver `gravar_elucidacoes_no_perfil` ligado; desligado, devolve o perfil sem mudança.
+         */
+        post: operations["aplicar_completude_no_perfil_v1_perfil_estruturado__perfil_identificador__completudes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/perfil-estruturado/{perfil_identificador}/experiencias/{experiencia_indice}/adicoes-de-skill": {
         parameters: {
             query?: never;
@@ -1568,6 +1608,22 @@ export interface components {
              * @description Senioridade da vaga, quando o texto a indica.
              */
             senioridade?: ("JUNIOR" | "PLENO" | "SENIOR") | null;
+        };
+        /**
+         * AplicarCompletudeRequest
+         * @description Respostas que o candidato revisou e mandou gravar no perfil.
+         */
+        AplicarCompletudeRequest: {
+            /**
+             * Confirmado
+             * @description O candidato revisou as respostas. Sem `true`, nada é gravado.
+             */
+            confirmado: boolean;
+            /**
+             * Respostas
+             * @description Respostas a gravar.
+             */
+            respostas: components["schemas"]["RespostaDeCompletudeRequest"][];
         };
         /**
          * AplicarElucidacaoRequest
@@ -3466,6 +3522,19 @@ export interface components {
              */
             criticas_reconhecidas?: boolean;
         };
+        /**
+         * GerarPerguntasDeCompletudeRequest
+         * @description Payload para pedir as perguntas: sem IA, só o perfil e a análise da vaga.
+         */
+        GerarPerguntasDeCompletudeRequest: {
+            /**
+             * Perfil Identificador
+             * @description Perfil estruturado lido no servidor.
+             */
+            perfil_identificador: string;
+            /** @description Análise da vaga devolvida na adaptação; o cliente a reenvia para evitar nova análise por IA. */
+            analise_vaga: components["schemas"]["AnaliseVagaSchema"];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -3995,6 +4064,30 @@ export interface components {
              */
             total: number;
         };
+        /** PerguntaDeCompletudeSchema */
+        PerguntaDeCompletudeSchema: {
+            /**
+             * Tipo
+             * @description O que a pergunta completa no perfil.
+             * @enum {string}
+             */
+            tipo: "PRODUTOS" | "FRAMEWORK_DO_CARGO" | "VERSAO_DA_TECNOLOGIA";
+            /**
+             * Texto
+             * @description A pergunta, em português do Brasil.
+             */
+            texto: string;
+            /**
+             * Experiencia Indice
+             * @description Posição da experiência do perfil a que a pergunta se refere.
+             */
+            experiencia_indice: number;
+            /**
+             * Tecnologia
+             * @description A tecnologia da versão; nulo nos outros tipos.
+             */
+            tecnologia?: string | null;
+        };
         /** PerguntaDeElucidacaoResponse */
         PerguntaDeElucidacaoResponse: {
             /**
@@ -4007,6 +4100,14 @@ export interface components {
              * @description Falso para a pergunta que pode ficar sem resposta.
              */
             obrigatoria: boolean;
+        };
+        /** PerguntasDeCompletudeResponse */
+        PerguntasDeCompletudeResponse: {
+            /**
+             * Perguntas
+             * @description Perguntas ainda sem resposta no perfil.
+             */
+            perguntas: components["schemas"]["PerguntaDeCompletudeSchema"][];
         };
         /** PerguntasDeElucidacaoResponse */
         PerguntasDeElucidacaoResponse: {
@@ -4434,6 +4535,33 @@ export interface components {
              * @description Nível CEFR mínimo de um idioma, só quando o anúncio o declara (por exemplo, Inglês B2).
              */
             nivel_minimo?: ("A1" | "A2" | "B1" | "B2" | "C1" | "C2") | null;
+        };
+        /**
+         * RespostaDeCompletudeRequest
+         * @description O que o candidato respondeu a uma pergunta de completude (JOB-0053).
+         */
+        RespostaDeCompletudeRequest: {
+            /**
+             * Tipo
+             * @description A pergunta respondida.
+             * @enum {string}
+             */
+            tipo: "PRODUTOS" | "FRAMEWORK_DO_CARGO" | "VERSAO_DA_TECNOLOGIA";
+            /**
+             * Experiencia Indice
+             * @description Posição da experiência no perfil.
+             */
+            experiencia_indice: number;
+            /**
+             * Resposta
+             * @description O que o candidato escreveu; produtos vão separados por vírgula.
+             */
+            resposta: string;
+            /**
+             * Tecnologia
+             * @description A tecnologia da versão; obrigatória nesse tipo.
+             */
+            tecnologia?: string | null;
         };
         /** RespostaDoCandidatoRequest */
         RespostaDoCandidatoRequest: {
@@ -5567,6 +5695,48 @@ export interface operations {
                 };
             };
             /** @description Perfil, rascunho ou análise da vaga ausente ou inválido, ou rascunho sem experiências estruturadas (origem em PDF). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
+    gerar_perguntas_de_completude_v1_curriculos_perguntas_de_completude_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GerarPerguntasDeCompletudeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerguntasDeCompletudeResponse"];
+                };
+            };
+            /** @description O perfil não foi encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description Perfil ou análise da vaga ausente ou inválido. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7367,6 +7537,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AplicarElucidacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerfilEstruturadoResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aplicar_completude_no_perfil_v1_perfil_estruturado__perfil_identificador__completudes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                perfil_identificador: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AplicarCompletudeRequest"];
             };
         };
         responses: {

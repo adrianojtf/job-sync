@@ -11,6 +11,7 @@ from jobsync.entrypoints.api.autorizacao import exigir_perfil_da_requisicao
 from jobsync.entrypoints.api.dependencies import (
     ServiceAdicionarConquistaAExperienciaDep,
     ServiceAplicarAdicaoDeSkillNoPerfilDep,
+    ServiceAplicarCompletudeNoPerfilDep,
     ServiceAplicarElucidacaoNoPerfilDep,
     ServiceBuscarPerfilEstruturadoDep,
     ServiceImportarPerfilDePdfDep,
@@ -21,6 +22,7 @@ from jobsync.entrypoints.api.dependencies import (
 from jobsync.entrypoints.api.schemas.perfil_estruturado import (
     AdicaoDeSkillNoPerfilResponse,
     AdicaoDeSkillRequest,
+    AplicarCompletudeRequest,
     AplicarElucidacaoRequest,
     ConquistaAprovadaRequest,
     ConquistasParecidasRequest,
@@ -207,6 +209,33 @@ def aplicar_elucidacao_no_perfil(
     """Aplica os itens aprovados à experiência e devolve o perfil atualizado."""
     try:
         perfil = service.executar(body.to_dto(perfil_identificador, experiencia_indice))
+    except (PerfilEstruturadoNaoEncontrado, ExperienciaNaoEncontrada) as erro:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(erro))
+    except ValueError as erro:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro))
+    return PerfilEstruturadoResponse.from_dto(perfil)
+
+
+@router.post(
+    "/perfil-estruturado/{perfil_identificador}/completudes",
+    response_model=PerfilEstruturadoResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Gravar no perfil as respostas de produtos, framework do cargo e versão",
+    description=(
+        "Grava nas experiências do perfil o que o candidato respondeu e confirmou: produtos, framework do "
+        "cargo atual (skill com origem INFORMADA) e versão da tecnologia. Sem `confirmado: true` nada é "
+        "gravado. Só grava se o perfil tiver `gravar_elucidacoes_no_perfil` ligado; desligado, devolve o "
+        "perfil sem mudança."
+    ),
+)
+def aplicar_completude_no_perfil(
+    perfil_identificador: str,
+    body: AplicarCompletudeRequest,
+    service: ServiceAplicarCompletudeNoPerfilDep,
+) -> PerfilEstruturadoResponse:
+    """Aplica as respostas confirmadas e devolve o perfil atualizado."""
+    try:
+        perfil = service.executar(body.to_dto(perfil_identificador))
     except (PerfilEstruturadoNaoEncontrado, ExperienciaNaoEncontrada) as erro:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(erro))
     except ValueError as erro:

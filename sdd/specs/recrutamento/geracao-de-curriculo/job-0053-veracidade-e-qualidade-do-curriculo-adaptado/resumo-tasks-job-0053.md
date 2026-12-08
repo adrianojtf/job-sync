@@ -8,7 +8,7 @@
 - [x] 4.0 Idioma com nível mínimo e versão no analisador, no casador léxico e no ATS
 - [x] 5.0 Auditoria do currículo, pendências e endpoint de auditoria
 - [x] 6.0 Checkpoint do PDF e interface de pendências
-- [ ] 7.0 Prompts e redação: sem métrica inventada, voz e tempo, alocação de conquistas
+- [x] 7.0 Prompts e redação: sem métrica inventada, voz e tempo, alocação de conquistas
 - [ ] 8.0 Adição rápida de skill mais segura
 - [ ] 9.0 Título, orçamento de tamanho e projeto pessoal
 - [ ] 10.0 Perguntas de elucidação para produtos, framework por cargo e versão

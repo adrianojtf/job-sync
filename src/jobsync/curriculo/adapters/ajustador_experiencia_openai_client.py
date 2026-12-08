@@ -1,18 +1,25 @@
 """Adapter OpenAI para adaptar uma experiência profissional por vez, nos quatro blocos (uma chamada)."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 from jobsync.curriculo.domain.ajustador_experiencia_port import AjustadorExperienciaPort
 from jobsync.curriculo.domain.avaliacao_experiencia import ExperienciaParaAvaliacao
 from jobsync.curriculo.domain.contexto_vaga import ContextoVaga
 from jobsync.curriculo.domain.equivalencia_tecnologia import DiretrizesExperiencia
 from jobsync.curriculo.adapters.prompt_contexto_vaga import (
+    REGRA_DE_VOZ_E_TEMPO,
     REGRA_RESPONSABILIDADES_IMPLICITAS,
     REGRA_SELECAO_DE_CONQUISTAS,
+    REGRA_SEM_METRICA_INVENTADA,
+    REGRA_SKILLS_DO_PERFIL,
+    bloco_outros_cargos_da_empresa,
     linha_cargo_alvo,
 )
 from jobsync.curriculo.adapters.prompt_refino import bloco_refino
 from jobsync.curriculo.domain.experiencia_adaptada import ExperienciaAdaptada
 from jobsync.curriculo.domain.praticas_da_vaga import praticas_sustentadas
+from jobsync.shared_kernel.domain.texto_normalizado import normalizar_texto
 from jobsync.curriculo.domain.refino import PedidoRefino
 from jobsync.shared_kernel.adapters.cliente_openai_client import ClienteOpenAI
 from jobsync.curriculo.adapters.anonimizacao_do_contexto import anonimizar_para_envio
@@ -44,8 +51,9 @@ Regras:
   saída, cada uma começando com verbo de ação, sem repetir as conquistas.
 - Skills: as tecnologias e competências usadas na experiência, sem repetição, priorizando as da vaga
   que o texto sustenta.
-- Prefira sempre os números e fatos da descrição original. Quando ela não trouxer número,
-  você pode propor métricas e volumes plausíveis e conservadores.
+- Prefira sempre os números e fatos da descrição original. {REGRA_SEM_METRICA_INVENTADA}
+- {REGRA_DE_VOZ_E_TEMPO}
+- {REGRA_SKILLS_DO_PERFIL}
 - Contexto: de 1 a 3 frases sobre a empresa, a área e o papel, sem repetir as conquistas.
 - Destaque o que é mais relevante para a vaga. Use o cargo-alvo para escolher a ênfase e o vocabulário.
 - Não invente empresas nem datas. Não acrescente tecnologias além das que estão no texto e das trocas indicadas.
@@ -69,7 +77,7 @@ class AjustadorExperienciaOpenAIClient(AjustadorExperienciaPort):
         if not self._tem_conteudo(experiencia):
             return self._sem_conteudo(experiencia)
 
-        return self._solicitar(
+        adaptada = self._solicitar(
             cargo=experiencia.cargo,
             empresa=experiencia.empresa,
             periodo=experiencia.periodo,
@@ -79,9 +87,11 @@ class AjustadorExperienciaOpenAIClient(AjustadorExperienciaPort):
                 f"{self._conquistas_cadastradas(experiencia.conquistas)}"
                 f"{self._ajustes_de_tecnologia(diretrizes)}"
                 f"{self._praticas_da_vaga(experiencia, contexto)}"
+                f"{bloco_outros_cargos_da_empresa(diretrizes.outros_cargos_da_empresa)}"
             ),
             contexto=contexto,
         )
+        return replace(adaptada, skills=self._skills_do_perfil(adaptada.skills, experiencia, diretrizes))
 
     def refinar(
         self, experiencia: ExperienciaAdaptada, contexto: ContextoVaga, refino: PedidoRefino
@@ -165,6 +175,20 @@ class AjustadorExperienciaOpenAIClient(AjustadorExperienciaPort):
             for pratica in praticas
         ]
         return "\n\nPráticas da vaga que esta experiência sustenta:\n" + "\n".join(linhas)
+
+    @staticmethod
+    def _skills_do_perfil(
+        skills: tuple[str, ...], experiencia: ExperienciaParaAvaliacao, diretrizes: DiretrizesExperiencia
+    ) -> tuple[str, ...]:
+        """Descarta a skill que a IA acrescentou sem o texto da experiência, o cadastro ou uma troca indicada."""
+        base = f" {normalizar_texto(experiencia.texto_completo)} "
+        permitidas = {normalizar_texto(s) for s in experiencia.skills}
+        permitidas |= {normalizar_texto(troca.alvo) for troca in diretrizes.trocar}
+        return tuple(
+            skill
+            for skill in skills
+            if normalizar_texto(skill) in permitidas or f" {normalizar_texto(skill)} " in base
+        )
 
     @staticmethod
     def _sem_conteudo(experiencia: ExperienciaParaAvaliacao) -> ExperienciaAdaptada:

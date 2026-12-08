@@ -32,7 +32,9 @@ REGRA_RESUMO_ADERENTE_A_VAGA = (
     "ponto e vírgula e não fale da vaga nem da oportunidade. Omita o tema que o histórico não "
     "sustenta. Mantenha-se fiel aos fatos originais: não invente anos de experiência, cargos, "
     "empresas, tecnologias, práticas nem métricas, exceto as tecnologias equivalentes indicadas "
-    "nesta instrução."
+    "nesta instrução. Cite no máximo uma métrica, só se ela estiver no histórico do "
+    "candidato, e não a copie de um cargo: o resumo apresenta o candidato, não repete o que "
+    "os cargos já dizem."
 )
 """Regra do resumo (JOB-0040): curto, no eixo do cargo-alvo, sem copiar a vaga nem inventar fatos.
 
@@ -40,12 +42,44 @@ Até 3 parágrafos curtos: o limite de 60 palavras e 3 frases vale para cada par
 """
 
 
+REGRA_SEM_METRICA_INVENTADA = (
+    "Nunca invente nem estime métrica, volume ou número que o texto de origem não traga: sem número "
+    "no original, escreva a conquista pelo resultado qualitativo que o texto sustenta."
+)
+"""RF6 (JOB-0053): o sistema nunca propõe número que o usuário não informou."""
+
+REGRA_DE_VOZ_E_TEMPO = (
+    "Escreva todas as frases na mesma voz: verbo de ação no início e sem sujeito explícito (sem "
+    "\"eu\", \"nós\" nem \"o candidato\"). Use o tempo presente na experiência atual e o passado "
+    "na experiência encerrada."
+)
+"""RF19 (JOB-0053): voz e tempo uniformes em todo o currículo."""
+
+REGRA_SKILLS_DO_PERFIL = (
+    "Liste somente as skills que o texto da experiência cita ou que já estão cadastradas nela; "
+    "não acrescente nenhuma da vaga."
+)
+"""RF4 (JOB-0053): skill da vaga sem evidência nunca entra."""
+
+
+def bloco_outros_cargos_da_empresa(outros_cargos: tuple[str, ...]) -> str:
+    """Resumo dos outros cargos do candidato na mesma empresa, para diferenciar o escopo (RF8)."""
+    if not outros_cargos:
+        return ""
+    linhas = "\n".join(f"- {cargo}" for cargo in outros_cargos)
+    return (
+        "\n\nOutros cargos na mesma empresa (não repita o que eles já cobrem):\n"
+        f"{linhas}\n"
+        "Diferencie o escopo desta experiência do escopo dos outros cargos."
+    )
+
+
 REGRA_SELECAO_DE_CONQUISTAS = (
     "Há conquistas cadastradas pelo usuário para esta experiência. Escolha de 3 a 5 delas, as mais "
     "aderentes à vaga e ao cargo-alvo, com a mais relevante primeiro. "
     "Reescreva a redação para adequar o vocabulário à vaga, sem acrescentar fato, número, "
-    "resultado, tecnologia ou prática que a conquista não tenha; esta regra prevalece sobre a permissão "
-    "de propor métricas. Se houver menos de 3 conquistas cadastradas, use todas e complete as demais a "
+    "resultado, tecnologia ou prática que a conquista não tenha; nunca proponha número novo. "
+    "Se houver menos de 3 conquistas cadastradas, use todas e complete as demais a "
     "partir da descrição original. Se nenhuma se relacionar com a vaga, escolha as 3 mais próximas, sem "
     "forçar uma relação inexistente."
 )

@@ -31,8 +31,8 @@ Regras:
 - Responsabilidades: de 3 a 5 frases curtas sobre o que o profissional faz no dia a dia, cada uma com verbo de ação.
 - Realizações: de 3 a 5 frases curtas com verbo de ação e, quando houver dado, o resultado medido.
 - Skills: tecnologias e competências realmente citadas ou claramente implícitas no texto, sem repetição.
-- Prefira sempre os fatos e números do texto original. Quando faltarem, proponha contextos, volumes e métricas
-  plausíveis e conservadores para o setor e o papel (ex.: em sistema bancário, transações, conciliação, prazos).
+- Prefira sempre os fatos e números do texto original. Nunca invente nem estime métrica, volume ou número que
+  o texto não traga: sem número, escreva o resultado qualitativo que o texto sustenta.
 - Não invente empresas, datas nem formações. Não altere cargo, empresa nem período e não os repita no texto.
 """
 

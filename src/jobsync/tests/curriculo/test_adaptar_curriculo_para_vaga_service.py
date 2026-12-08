@@ -5,6 +5,12 @@ qualquer infraestrutura real (PDF, LLM, etc.), conforme Hexagonal Architecture.
 """
 import pytest
 from dataclasses import replace
+from unittest.mock import Mock
+
+from jobsync.curriculo.adapters.ajustador_experiencia_openai_client import (
+    AjustadorExperienciaOpenAIClient,
+)
+from jobsync.shared_kernel.adapters.cliente_openai_client import ClienteOpenAI
 
 from jobsync.curriculo.service_layer.adaptar_curriculo_para_vaga import (
     AdaptarCurriculoParaVaga,
@@ -755,6 +761,90 @@ class TestAdaptarCurriculoParaVagaComBancoDeConquistas:
             caso_de_uso.executar(_input_estruturado())
 
         assert "experiencias_com_banco" not in " ".join(r.getMessage() for r in caplog.records)
+
+
+class TestAdaptarCurriculoParaVagaAlocaConquistasEDiferenciaCargos:
+    REPETIDA = "Reduzi o tempo de resposta das APIs em 40%."
+
+    def _experiencias(self, empresa_b: str = "TechCorp") -> tuple[ExperienciaParaAvaliacao, ...]:
+        return (
+            ExperienciaParaAvaliacao(
+                cargo="Tech Lead", empresa="Starian", periodo="2022-2024",
+                descricao="Liderei o time de pagamentos.", conquistas=(self.REPETIDA,),
+            ),
+            ExperienciaParaAvaliacao(
+                cargo="Desenvolvedora", empresa=empresa_b, periodo="2019-2022",
+                descricao="Mantive serviços em Go.", conquistas=(self.REPETIDA, "Liderei 5 pessoas."),
+            ),
+        )
+
+    def test_a_conquista_repetida_vai_so_a_um_cargo_pela_posicao_de_origem(self):
+        caso_de_uso, _, ajustador_experiencia = _caso_com_identificador(None)
+        entrada = replace(_input_estruturado(), experiencias_profissionais=self._experiencias())
+
+        caso_de_uso.executar(entrada)
+
+        assert [e.conquistas for e in ajustador_experiencia.recebidas] == [
+            (self.REPETIDA,),
+            ("Liderei 5 pessoas.",),
+        ]
+
+    def test_cargos_da_mesma_empresa_recebem_o_resumo_do_outro(self):
+        caso_de_uso, _, ajustador_experiencia = _caso_com_identificador(None)
+        entrada = replace(
+            _input_estruturado(), experiencias_profissionais=self._experiencias(empresa_b="Starian")
+        )
+
+        caso_de_uso.executar(entrada)
+
+        primeiro, segundo = ajustador_experiencia.diretrizes
+        assert primeiro.outros_cargos_da_empresa == ("Desenvolvedora: Mantive serviços em Go.",)
+        assert segundo.outros_cargos_da_empresa == ("Tech Lead: Liderei o time de pagamentos.",)
+
+    def test_cargos_de_empresas_diferentes_nao_trocam_resumo(self):
+        caso_de_uso, _, ajustador_experiencia = _caso_com_identificador(None)
+        entrada = replace(_input_estruturado(), experiencias_profissionais=self._experiencias())
+
+        caso_de_uso.executar(entrada)
+
+        assert all(d.outros_cargos_da_empresa == () for d in ajustador_experiencia.diretrizes)
+
+
+class TestCasoDeOuroDoPerfilComDoisCargosNaMesmaEmpresa:
+    """Perfil parecido com o que motivou o JOB-0053: dois cargos na mesma empresa e a mesma métrica."""
+
+    METRICA = "Reduzi o tempo de processamento dos lotes em 35%."
+
+    def test_prompts_sem_metrica_repetida_com_escopo_diferenciado_e_sem_skill_inventada(self):
+        openai = Mock(spec=ClienteOpenAI)
+        openai.solicitar_json.return_value = {
+            "conquistas": ["Entreguei a integração."],
+            "skills": ["Java", "Kafka"],
+        }
+        experiencias = (
+            ExperienciaParaAvaliacao(
+                cargo="Tech Lead", empresa="Kron", periodo="2023-2025",
+                descricao="Liderei o time de integrações em Java.", conquistas=(self.METRICA,),
+            ),
+            ExperienciaParaAvaliacao(
+                cargo="Desenvolvedor Sênior", empresa="Kron", periodo="2020-2023",
+                descricao="Desenvolvi serviços de lotes em Java.", conquistas=(self.METRICA,),
+            ),
+        )
+        caso_de_uso = AdaptarCurriculoParaVaga(
+            ExtratorFake(_curriculo_exemplo()),
+            JobDescriptionAnalyzerFake(AnaliseVaga(requisitos=(), ambiguidade=(), texto_original="vaga")),
+            AjustadorTextoFake(),
+            ajustador_experiencia=AjustadorExperienciaOpenAIClient(openai),
+        )
+
+        resultado = caso_de_uso.executar(replace(_input_estruturado(), experiencias_profissionais=experiencias))
+
+        prompts = [c.kwargs["prompt_usuario"] for c in openai.solicitar_json.call_args_list]
+        assert sum(self.METRICA in prompt for prompt in prompts) == 1
+        assert all("Outros cargos na mesma empresa" in prompt for prompt in prompts)
+        assert all(experiencia.skills == ("Java",) for experiencia in resultado.rascunho.experiencias)
+        assert all("plausíveis" not in c.kwargs["prompt_sistema"] for c in openai.solicitar_json.call_args_list)
 
 
 class AjustadorTextoDeTecnologiasFake(AjustadorTextoFake):

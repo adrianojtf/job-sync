@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date
 
 from jobsync.curriculo import (
@@ -24,7 +25,10 @@ from jobsync.curriculo import (
     TipoSecao,
 )
 from jobsync.curriculo.domain.ajustador_experiencia_port import AjustadorExperienciaPort
+from jobsync.curriculo.domain.alocador_de_conquistas import AlocadorDeConquistas, afinidade_com_a_vaga
 from jobsync.curriculo.domain.auditoria_do_curriculo import AuditoriaDoCurriculo
+from jobsync.curriculo.domain.equivalencia_tecnologia import DiretrizesExperiencia
+from jobsync.shared_kernel.domain.texto_normalizado import normalizar_texto
 from jobsync.curriculo.domain.pendencia_do_curriculo import resumo_para_log
 from jobsync.curriculo.domain.perfil_de_origem import PerfilDeOrigem
 from jobsync.curriculo.domain.ajustador_texto_port import AjustadorTextoPort
@@ -350,13 +354,47 @@ class AdaptarCurriculoParaVaga:
         plano: PlanoAdaptacao,
     ) -> list[Callable[[], ExperienciaAdaptada]]:
         ajustador = self._ajustador_experiencia
+        experiencias = self._alocar_conquistas(experiencias, contexto)
         self._registrar_banco_de_conquistas(experiencias)
         return [
             lambda indice=indice, original=original: self._ajustar_experiencia(
-                ajustador, indice, original, contexto, plano, len(experiencias)
+                ajustador,
+                indice,
+                original,
+                contexto,
+                replace(
+                    plano.diretrizes(indice),
+                    outros_cargos_da_empresa=self._outros_cargos_da_empresa(experiencias, indice),
+                ),
+                len(experiencias),
             )
             for indice, original in enumerate(experiencias)
         ]
+
+    @staticmethod
+    def _alocar_conquistas(
+        experiencias: tuple[ExperienciaParaAvaliacao, ...], contexto: ContextoVaga
+    ) -> tuple[ExperienciaParaAvaliacao, ...]:
+        """Cada conquista do banco fica em um único cargo (RF7); o texto de origem não muda."""
+        alocacao = AlocadorDeConquistas().alocar(experiencias, afinidade_com_a_vaga(contexto.analise_vaga))
+        return tuple(
+            replace(experiencia, conquistas=alocacao[indice])
+            for indice, experiencia in enumerate(experiencias)
+        )
+
+    @staticmethod
+    def _outros_cargos_da_empresa(
+        experiencias: tuple[ExperienciaParaAvaliacao, ...], indice: int
+    ) -> tuple[str, ...]:
+        """Resumo dos demais cargos na mesma empresa, para a IA diferenciar o escopo (RF8)."""
+        empresa = normalizar_texto(experiencias[indice].empresa)
+        if not empresa:
+            return ()
+        return tuple(
+            f"{outra.cargo}: {outra.descricao.strip()}"
+            for posicao, outra in enumerate(experiencias)
+            if posicao != indice and normalizar_texto(outra.empresa) == empresa
+        )
 
     @staticmethod
     def _ajustar_experiencia(
@@ -364,13 +402,11 @@ class AdaptarCurriculoParaVaga:
         indice: int,
         original: ExperienciaParaAvaliacao,
         contexto: ContextoVaga,
-        plano: PlanoAdaptacao,
+        diretrizes: DiretrizesExperiencia,
         total: int,
     ) -> ExperienciaAdaptada:
         with medir_etapa("ajustar_experiencia", indice=indice, total=total):
-            return ajustador.ajustar(
-                experiencia=original, contexto=contexto, diretrizes=plano.diretrizes(indice)
-            )
+            return ajustador.ajustar(experiencia=original, contexto=contexto, diretrizes=diretrizes)
 
     @staticmethod
     def _registrar_banco_de_conquistas(experiencias: tuple[ExperienciaParaAvaliacao, ...]) -> None:

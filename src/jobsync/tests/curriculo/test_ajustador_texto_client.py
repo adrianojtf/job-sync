@@ -147,12 +147,21 @@ def test_prompt_de_experiencias_usa_o_rotulo_de_contexto_do_idioma_alvo() -> Non
     assert '"Contexto: ..."' not in prompt
 
 
-def test_prompt_de_experiencias_permite_estimar_metricas_quando_o_original_nao_tem_numero() -> None:
+def test_prompt_de_experiencias_nunca_estima_metricas_quando_o_original_nao_tem_numero() -> None:
     prompt = _prompt_da_secao(TipoSecao.EXPERIENCIAS, "pt")
 
     assert "Prefira sempre os números do original" in prompt
-    assert "métricas e volumes plausíveis e conservadores" in prompt
+    assert "plausíveis" not in prompt
+    assert "Nunca invente nem estime métrica, volume ou número" in prompt
+    assert "sem sujeito" in prompt
     assert "Preserve empresas, cargos e datas exatamente como no original" in prompt
+
+
+def test_prompt_do_resumo_cita_metrica_no_maximo_uma_vez_e_sem_copiar_de_um_cargo() -> None:
+    prompt = _prompt_da_secao(TipoSecao.PERFIL, "pt")
+
+    assert "no máximo uma métrica" in prompt
+    assert "não a copie" in prompt
 
 
 def test_prompt_das_outras_secoes_nao_recebe_o_padrao_de_conquistas_e_contexto() -> None:

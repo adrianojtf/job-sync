@@ -17,11 +17,19 @@ Mudar a redação para respeitar as regras de veracidade e dar ao LLM o contexto
 
 ## Subtarefas
 
-- [ ] 7.1 Testes vermelhos: prompts sem os trechos proibidos, skill fora do perfil descartada, alocador com empate.
-- [ ] 7.2 Implementar alocador e novas regras de prompt.
-- [ ] 7.3 Integrar no `AdaptarCurriculoParaVaga` (a ordem de chamadas paralelas não muda).
-- [ ] 7.4 Teste de serviço com o perfil de fixture parecido com o da Kron (caso de ouro).
-- [ ] 7.5 Refatorar e rodar a regressão.
+- [x] 7.1 Testes vermelhos: prompts sem os trechos proibidos, skill fora do perfil descartada, alocador com empate.
+- [x] 7.2 Implementar alocador e novas regras de prompt.
+- [x] 7.3 Integrar no `AdaptarCurriculoParaVaga` (a ordem de chamadas paralelas não muda).
+- [x] 7.4 Teste de serviço com o perfil de fixture parecido com o da Kron (caso de ouro).
+- [x] 7.5 Refatorar e rodar a regressão.
+
+## Registro da execução
+
+- O mesmo texto "propor métricas plausíveis" também estava em `melhorador_texto_curriculo_openai_client.py`; removido pela mesma regra (RF6).
+- A skill que a IA devolve só fica se o texto da experiência a cita, se ela está cadastrada na experiência ou se é o alvo de uma troca de tecnologia indicada. O resto é descartado no adapter.
+- O alocador compara conquistas por `sao_parecidas` e mede a afinidade pelos requisitos da vaga citados na conquista. Ambos são estimativas a calibrar.
+- Cargos na mesma empresa recebem o resumo do outro (cargo e descrição) em `DiretrizesExperiencia.outros_cargos_da_empresa`. O texto passa pela anonimização do prompt.
+- Não coberto: o resumo profissional ganhou a regra no prompt (no máximo uma métrica, sem copiar de um cargo), mas a regra não é verificada em código.
 
 ## Detalhes de Implementação
 
@@ -37,8 +45,8 @@ Complexidade: high. Dependências: 5.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes de unidade dos componentes novos e alterados.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes de unidade dos componentes novos e alterados.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

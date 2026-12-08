@@ -71,7 +71,8 @@ class TestCompletadorBlocosExperienciaOpenAIClient:
         sistema = cliente.solicitar_json.call_args.kwargs["prompt_sistema"]
         assert "de 3 a 5" in sistema
         assert "de 1 a 3 frases" in sistema
-        assert "plausíveis" in sistema
+        assert "plausíveis" not in sistema
+        assert "Nunca invente nem estime métrica, volume ou número" in sistema
         assert "Não altere" in sistema
 
     def test_listas_com_mais_de_cinco_itens_sao_cortadas_em_cinco(self):

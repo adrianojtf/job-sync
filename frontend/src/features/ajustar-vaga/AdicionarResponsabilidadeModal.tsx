@@ -11,6 +11,7 @@ import { aplicarItens } from "./aplicar-elucidacao";
 import { formularioParaExperienciaAdaptada, type FormularioRevisao } from "./formulario-revisao";
 import type { GuiaAts } from "./guia-ats";
 import { indiceNoPerfil } from "./indice-no-perfil";
+import { confirmacoesCompletas } from "./confirmacoes-da-selecao";
 import { SelecaoDeExperiencias } from "./SelecaoDeExperiencias";
 
 interface Props {
@@ -50,17 +51,25 @@ export function AdicionarResponsabilidadeModal({
   const [marcadas, setMarcadas] = useState<number[]>(
     !achado.lacuna_real && achado.indice_experiencia != null ? [achado.indice_experiencia] : [],
   );
-  const [confirmou, setConfirmou] = useState(false);
+  const [confirmadas, setConfirmadas] = useState<number[]>([]);
   const [texto, setTexto] = useState(comoFrase(achado.requisito));
   const [concluido, setConcluido] = useState(false);
   const [aplicando, setAplicando] = useState(false);
   const [avisos, setAvisos] = useState<string[]>([]);
 
-  const alternar = (indice: number) =>
-    setMarcadas((atuais) =>
-      atuais.includes(indice) ? atuais.filter((i) => i !== indice) : [...atuais, indice],
-    );
-  const liberado = (!achado.lacuna_real || confirmou) && marcadas.length > 0 && texto.trim() !== "";
+  const alternar = (indice: number) => {
+    // Desmarcar uma experiência desfaz a confirmação dela: marcar de novo pede confirmar de novo.
+    if (marcadas.includes(indice)) {
+      setConfirmadas((atuais) => atuais.filter((confirmada) => confirmada !== indice));
+      setMarcadas(marcadas.filter((i) => i !== indice));
+    } else {
+      setMarcadas([...marcadas, indice]);
+    }
+  };
+  const liberado =
+    (!achado.lacuna_real || confirmacoesCompletas(marcadas, confirmadas)) &&
+    marcadas.length > 0 &&
+    texto.trim() !== "";
 
   /** Pede à IA o texto melhorado; a experiência enviada é a primeira marcada, se tiver algum conteúdo. */
   const sugerir: SugerirComRefino<string> = async (textoAtual, refino) => {
@@ -172,8 +181,14 @@ export function AdicionarResponsabilidadeModal({
             marcadas={marcadas}
             aoAlternar={alternar}
             lacunaReal={achado.lacuna_real}
-            confirmou={confirmou}
-            aoConfirmar={setConfirmou}
+            confirmadas={confirmadas}
+            aoConfirmar={(indice, confirmou) =>
+              setConfirmadas((atuais) =>
+                confirmou
+                  ? [...new Set([...atuais, indice])]
+                  : atuais.filter((confirmada) => confirmada !== indice),
+              )
+            }
           />
           <Field
             tipoCampo="textarea"

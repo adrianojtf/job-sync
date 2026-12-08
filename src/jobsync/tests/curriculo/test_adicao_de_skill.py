@@ -24,6 +24,34 @@ class TestReescritaSoAcrescentaASkill:
     def test_aceita_quando_preserva_o_original_e_acrescenta_a_skill(self, original, reescrita, skill):
         assert reescrita_so_acrescenta_a_skill(original, reescrita, skill) is True
 
+    @pytest.mark.parametrize(
+        "original, reescrita, skill",
+        [
+            ("Mantive APIs de pagamento.", "Mantive APIs de pagamento Redis.", "Redis"),
+            ("Mantive APIs.", "Mantive Redis APIs.", "Redis"),
+            ("Mantive APIs de pagamento.", "Mantive APIs de pagamento. Redis.", "Redis"),
+            ("Participei de reuniões.", "Participei de reuniões, Redis.", "Redis"),
+        ],
+    )
+    def test_recusa_a_skill_inserida_sem_um_conector_que_a_encaixe_na_frase(self, original, reescrita, skill):
+        assert reescrita_so_acrescenta_a_skill(original, reescrita, skill) is False
+
+    @pytest.mark.parametrize(
+        "original, reescrita, skill",
+        [
+            ("Mantive APIs.", "Mantive APIs com o Redis.", "Redis"),
+            ("Maintained APIs.", "Maintained APIs using Redis.", "Redis"),
+            ("Mantive APIs.", "Mantive APIs através de Redis.", "Redis"),
+        ],
+    )
+    def test_aceita_a_skill_introduzida_por_conector_ou_por_conector_e_artigo(self, original, reescrita, skill):
+        assert reescrita_so_acrescenta_a_skill(original, reescrita, skill) is True
+
+    def test_recusa_quando_o_original_ja_cita_a_skill(self):
+        original = "Mantive APIs com Redis."
+
+        assert reescrita_so_acrescenta_a_skill(original, "Mantive APIs com Redis em produção, com Redis.", "Redis") is False
+
     def test_recusa_quando_a_skill_nao_aparece(self):
         assert reescrita_so_acrescenta_a_skill("Mantive APIs.", "Mantive APIs de pagamento.", "Redis") is False
 
@@ -49,12 +77,12 @@ class TestReescritaSoAcrescentaASkill:
     def test_recusa_acima_do_limite_de_palavras_novas(self):
         novas = " ".join(f"palavra{letra}" for letra in "abcdefgh"[:LIMITE_DE_PALAVRAS_NOVAS])
 
-        assert reescrita_so_acrescenta_a_skill("Mantive APIs.", f"Mantive APIs {novas} Redis.", "Redis") is False
+        assert reescrita_so_acrescenta_a_skill("Mantive APIs.", f"Mantive APIs {novas} com Redis.", "Redis") is False
 
     def test_aceita_exatamente_no_limite_de_palavras_novas(self):
-        novas = " ".join(f"palavra{letra}" for letra in "abcdefgh"[: LIMITE_DE_PALAVRAS_NOVAS - 1])
+        novas = " ".join(f"palavra{letra}" for letra in "abcdefgh"[: LIMITE_DE_PALAVRAS_NOVAS - 2])
 
-        assert reescrita_so_acrescenta_a_skill("Mantive APIs.", f"Mantive APIs {novas} Redis.", "Redis") is True
+        assert reescrita_so_acrescenta_a_skill("Mantive APIs.", f"Mantive APIs {novas} com Redis.", "Redis") is True
 
     def test_ignora_caixa_acento_e_pontuacao(self):
         assert reescrita_so_acrescenta_a_skill("Mantive serviços!", "MANTIVE SERVICOS, com Redis", "redis") is True

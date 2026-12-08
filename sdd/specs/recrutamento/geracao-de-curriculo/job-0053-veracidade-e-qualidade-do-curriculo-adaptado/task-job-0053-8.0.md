@@ -16,10 +16,18 @@ Reduzir o risco de a adição rápida do ATS espalhar tecnologia sem uso real.
 
 ## Subtarefas
 
-- [ ] 8.1 Testes vermelhos de `reescrita_so_acrescenta_a_skill` (encaixe incoerente) e de `com_skill_na_experiencia` (origem).
-- [ ] 8.2 Implementar as regras de domínio.
-- [ ] 8.3 Vitest de `SelecaoDeExperiencias` e `aplicar-adicao-de-skill`; ajustar a UI.
-- [ ] 8.4 Refatorar e rodar a regressão.
+- [x] 8.1 Testes vermelhos de `reescrita_so_acrescenta_a_skill` (encaixe incoerente) e de `com_skill_na_experiencia` (origem).
+- [x] 8.2 Implementar as regras de domínio.
+- [x] 8.3 Vitest de `SelecaoDeExperiencias` e `aplicar-adicao-de-skill`; ajustar a UI.
+- [x] 8.4 Refatorar e rodar a regressão.
+
+## Registro da execução
+
+- RF18 (origem `ADICIONADA_ATS`) já estava gravada desde a 3.0; os testes existentes a cobrem.
+- RF15: cada experiência marcada, numa lacuna real, tem a própria confirmação ("Confirmo que usei X em Cargo - Empresa"). Sem experiência marcada, vale uma confirmação geral das tecnologias gerais. Desmarcar uma experiência desfaz a confirmação dela.
+- RF16: sem lacuna real, só a experiência indicada pelo achado do ATS vem marcada; numa lacuna real, nenhuma vem marcada. Não validei se o índice do achado é sempre a experiência mais recente compatível (a regra está no backend do ATS, fora desta task).
+- RF17: `reescrita_so_acrescenta_a_skill` agora também recusa a skill inserida sem um conector que a encaixe na frase (com, em, usando, via, e artigo ou "de" depois do conector) e o original que já cita a skill. A lista de conectores é uma estimativa a calibrar com casos reais.
+- Os e2e `adicao-rapida-de-skill.spec.ts` já falhavam antes desta task (skills viraram objeto na 3.0) e não foram ajustados aqui.
 
 ## Detalhes de Implementação
 
@@ -35,8 +43,8 @@ Complexidade: medium. Dependências: 3.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes de unidade dos componentes novos e alterados.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes de unidade dos componentes novos e alterados.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

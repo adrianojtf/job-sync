@@ -9,7 +9,7 @@
 - [x] 5.0 Auditoria do currículo, pendências e endpoint de auditoria
 - [x] 6.0 Checkpoint do PDF e interface de pendências
 - [x] 7.0 Prompts e redação: sem métrica inventada, voz e tempo, alocação de conquistas
-- [ ] 8.0 Adição rápida de skill mais segura
+- [x] 8.0 Adição rápida de skill mais segura
 - [ ] 9.0 Título, orçamento de tamanho e projeto pessoal
 - [ ] 10.0 Perguntas de elucidação para produtos, framework por cargo e versão
 

@@ -45,6 +45,29 @@ class PropostaDeEncaixe:
             raise ValueError("A reescrita da proposta não pode ser vazia.")
 
 
+CONECTORES = frozenset(
+    {"com", "em", "no", "na", "nos", "nas", "usando", "utilizando", "via", "atraves", "sobre", "with", "using", "in", "on"}
+)
+ARTIGOS = frozenset({"o", "a", "os", "as", "the", "de"})
+"""Palavras que introduzem a skill na frase (normalizadas): a regra de encaixe, a calibrar com casos reais."""
+
+
+def _posicoes_da_sequencia(palavras: list[str], sequencia: list[str]) -> list[int]:
+    tamanho = len(sequencia)
+    return [i for i in range(len(palavras) - tamanho + 1) if palavras[i : i + tamanho] == sequencia]
+
+
+def _skill_introduzida_por_conector(palavras: list[str], skill: list[str]) -> bool:
+    """A skill aparece logo depois de um conector (ou de conector e artigo): é onde ela cabe na frase."""
+    for posicao in _posicoes_da_sequencia(palavras, skill):
+        anteriores = palavras[max(0, posicao - 2) : posicao]
+        if anteriores and (
+            anteriores[-1] in CONECTORES or (anteriores[-1] in ARTIGOS and len(anteriores) == 2 and anteriores[0] in CONECTORES)
+        ):
+            return True
+    return False
+
+
 def _contem_na_ordem(palavras: list[str], dentro_de: list[str]) -> bool:
     restantes = iter(dentro_de)
     return all(palavra in restantes for palavra in palavras)
@@ -55,7 +78,8 @@ def reescrita_so_acrescenta_a_skill(original: str, reescrita: str, skill: str) -
 
     Vale sobre o texto normalizado (sem caixa, acento ou pontuação). Recusa a reescrita que remove
     ou reordena palavras, que não traz a skill como palavra inteira, que acrescenta mais de
-    `LIMITE_DE_PALAVRAS_NOVAS` palavras ou que traz um número que o original não tinha.
+    `LIMITE_DE_PALAVRAS_NOVAS` palavras, que traz um número que o original não tinha, que insere a
+    skill sem um conector que a encaixe na frase ou cujo original já cita a skill.
     """
     palavras_originais = normalizar_texto(original).split()
     palavras_novas = normalizar_texto(reescrita).split()
@@ -68,4 +92,6 @@ def reescrita_so_acrescenta_a_skill(original: str, reescrita: str, skill: str) -
         and _contem_na_ordem(palavras_originais, palavras_novas)
         and _contem_na_ordem(palavras_da_skill, palavras_novas)
         and numeros_do_texto(reescrita) <= numeros_do_texto(original) | numeros_do_texto(skill)
+        and not _posicoes_da_sequencia(palavras_originais, palavras_da_skill)
+        and _skill_introduzida_por_conector(palavras_novas, palavras_da_skill)
     )

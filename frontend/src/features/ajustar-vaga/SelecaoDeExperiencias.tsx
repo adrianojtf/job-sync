@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { Aviso } from "../../shared/ui/Aviso";
+import { CONFIRMACAO_GERAL } from "./confirmacoes-da-selecao";
 import estilos from "./SelecaoDeExperiencias.module.css";
 
 interface Props {
@@ -12,8 +13,9 @@ interface Props {
   aoAlternar: (indice: number) => void;
   /** Lacuna real: o ATS não achou evidência no currículo, então o candidato confirma antes de adicionar. */
   lacunaReal: boolean;
-  confirmou: boolean;
-  aoConfirmar: (confirmou: boolean) => void;
+  /** Índices das experiências cuja confirmação foi dada; `CONFIRMACAO_GERAL` vale quando nenhuma está marcada. */
+  confirmadas: number[];
+  aoConfirmar: (indice: number, confirmou: boolean) => void;
 }
 
 /** Escolha das experiências e a confirmação de veracidade das adições rápidas do ATS (JOB-0050). */
@@ -24,7 +26,7 @@ export function SelecaoDeExperiencias({
   marcadas,
   aoAlternar,
   lacunaReal,
-  confirmou,
+  confirmadas,
   aoConfirmar,
 }: Props) {
   const idLegenda = useId();
@@ -54,23 +56,46 @@ export function SelecaoDeExperiencias({
                   className={estilos.nome}
                 >{`${experiencia.cargo} - ${experiencia.empresa}`}</span>
               </label>
+              {lacunaReal && marcadas.includes(indice) && (
+                <Confirmacao
+                  texto={`Confirmo que ${verbo} ${assunto} em ${experiencia.cargo} - ${experiencia.empresa}`}
+                  confirmada={confirmadas.includes(indice)}
+                  aoAlterar={(confirmou) => aoConfirmar(indice, confirmou)}
+                />
+              )}
             </li>
           ))}
         </ul>
       </fieldset>
-      {lacunaReal && (
-        <label className={estilos.confirmacao}>
-          <input
-            type="checkbox"
-            className={estilos.caixa}
-            checked={confirmou}
-            onChange={(evento) => aoConfirmar(evento.target.checked)}
-          />
-          <span>
-            Confirmo que {verbo} {assunto} nas experiências selecionadas
-          </span>
-        </label>
+      {lacunaReal && marcadas.length === 0 && (
+        <Confirmacao
+          texto={`Confirmo que ${verbo} ${assunto}`}
+          confirmada={confirmadas.includes(CONFIRMACAO_GERAL)}
+          aoAlterar={(confirmou) => aoConfirmar(CONFIRMACAO_GERAL, confirmou)}
+        />
       )}
     </>
+  );
+}
+
+function Confirmacao({
+  texto,
+  confirmada,
+  aoAlterar,
+}: {
+  texto: string;
+  confirmada: boolean;
+  aoAlterar: (confirmou: boolean) => void;
+}) {
+  return (
+    <label className={estilos.confirmacao}>
+      <input
+        type="checkbox"
+        className={estilos.caixa}
+        checked={confirmada}
+        onChange={(evento) => aoAlterar(evento.target.checked)}
+      />
+      <span>{texto}</span>
+    </label>
   );
 }

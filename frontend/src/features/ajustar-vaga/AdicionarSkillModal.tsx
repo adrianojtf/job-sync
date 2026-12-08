@@ -11,6 +11,7 @@ import { aplicarAdicaoDeSkill } from "./aplicar-adicao-de-skill";
 import type { FormularioRevisao } from "./formulario-revisao";
 import type { GuiaAts } from "./guia-ats";
 import { indiceNoPerfil } from "./indice-no-perfil";
+import { confirmacoesCompletas } from "./confirmacoes-da-selecao";
 import { SelecaoDeExperiencias } from "./SelecaoDeExperiencias";
 
 interface Props {
@@ -45,7 +46,7 @@ export function AdicionarSkillModal({
   const [marcadas, setMarcadas] = useState<number[]>(
     !achado.lacuna_real && achado.indice_experiencia != null ? [achado.indice_experiencia] : [],
   );
-  const [confirmou, setConfirmou] = useState(false);
+  const [confirmadas, setConfirmadas] = useState<number[]>([]);
   const [aceitas, setAceitas] = useState<number[]>([]);
   const [avisosDoPerfil, setAvisosDoPerfil] = useState<string[]>([]);
   const [aplicando, setAplicando] = useState(false);
@@ -55,13 +56,18 @@ export function AdicionarSkillModal({
       api.proporEncaixesDeSkill(entrada),
   });
   const propostas: PropostaDeEncaixe[] = propor.data ?? [];
-  const liberado = !achado.lacuna_real || confirmou;
+  const liberado = !achado.lacuna_real || confirmacoesCompletas(marcadas, confirmadas);
   const ordenadas = [...marcadas].sort((a, b) => a - b);
 
-  const alternar = (indice: number) =>
-    setMarcadas((atuais) =>
-      atuais.includes(indice) ? atuais.filter((i) => i !== indice) : [...atuais, indice],
-    );
+  const alternar = (indice: number) => {
+    // Desmarcar uma experiência desfaz a confirmação dela: marcar de novo pede confirmar de novo.
+    if (marcadas.includes(indice)) {
+      setConfirmadas((atuais) => atuais.filter((confirmada) => confirmada !== indice));
+      setMarcadas(marcadas.filter((i) => i !== indice));
+    } else {
+      setMarcadas([...marcadas, indice]);
+    }
+  };
 
   const verPropostas = () => {
     const valores = form.getValues();
@@ -229,8 +235,14 @@ export function AdicionarSkillModal({
             marcadas={marcadas}
             aoAlternar={alternar}
             lacunaReal={achado.lacuna_real}
-            confirmou={confirmou}
-            aoConfirmar={setConfirmou}
+            confirmadas={confirmadas}
+            aoConfirmar={(indice, confirmou) =>
+              setConfirmadas((atuais) =>
+                confirmou
+                  ? [...new Set([...atuais, indice])]
+                  : atuais.filter((confirmada) => confirmada !== indice),
+              )
+            }
           />
           <p aria-live="polite">
             {ordenadas.length === 0

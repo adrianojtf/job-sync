@@ -17,6 +17,10 @@ interface Props<T extends FieldValues & DadosPessoaisFormulario> {
   sugerirResumo?: SugerirComRefino<string>;
   /** Conteúdo extra abaixo do resumo, como o "Elucidar e melhorar" da edição guiada por ATS (JOB-0049). */
   complementoResumo?: ReactNode;
+  /** Mostra título profissional, telefone, cidade e UF do cabeçalho do currículo (JOB-0053). */
+  comContato?: boolean;
+  /** Só o campo de título sob o nome, sem o contato: a revisão do currículo adaptado (JOB-0053). */
+  campoDoTitulo?: ReactNode;
   /**
    * Mostra os dados como um cartão recolhível, com nome e e-mail no resumo (JOB-0046). O estado
    * aberto é lembrado na chave informada; abre sozinho se o envio acusar erro nos campos.
@@ -31,7 +35,8 @@ interface Props<T extends FieldValues & DadosPessoaisFormulario> {
 
 const ID_DO_CARTAO = "dados";
 
-const campo = <T extends FieldValues>(nome: keyof DadosPessoaisFormulario) => nome as Path<T>;
+const campo = <T extends FieldValues>(nome: keyof DadosPessoaisFormulario | string) =>
+  nome as Path<T>;
 
 /** Bloco "Dados pessoais" (nome, e-mail, LinkedIn e resumo) do cadastro e da revisão. */
 export function PainelDadosPessoais<T extends FieldValues & DadosPessoaisFormulario>({
@@ -39,6 +44,8 @@ export function PainelDadosPessoais<T extends FieldValues & DadosPessoaisFormula
   emailObrigatorio = true,
   sugerirResumo,
   complementoResumo,
+  comContato = false,
+  campoDoTitulo,
   recolhivel,
 }: Props<T>) {
   const { errors } = form.formState;
@@ -131,9 +138,45 @@ export function PainelDadosPessoais<T extends FieldValues & DadosPessoaisFormula
             {...form.register(campo<T>("linkedin"))}
           />
         </div>
+        {campoDoTitulo && !resumoSeparado && (
+          <div className={estilos.larguraTotal}>{campoDoTitulo}</div>
+        )}
+        {comContato && (
+          <>
+            <div className={estilos.larguraTotal}>
+              <Field
+                rotulo="Título profissional"
+                ajuda="Sai abaixo do seu nome. Use o cargo que você exerce ou busca; você confirma antes de gerar o PDF."
+                {...form.register(campo<T>("titulo_profissional"))}
+              />
+            </div>
+            <Field
+              rotulo="Telefone"
+              type="tel"
+              autoComplete="tel"
+              {...form.register(campo<T>("telefone"))}
+            />
+            <Field
+              rotulo="Cidade"
+              autoComplete="address-level2"
+              {...form.register(campo<T>("cidade"))}
+            />
+            <Field
+              rotulo="UF"
+              maxLength={2}
+              autoComplete="address-level1"
+              {...form.register(campo<T>("uf"))}
+            />
+          </>
+        )}
         {!resumoSeparado && blocoResumo}
       </div>
-      {resumoSeparado && <div className={estilos.grade}>{blocoResumo}</div>}
+      {resumoSeparado && (
+        <div className={estilos.grade}>
+          {campoDoTitulo && <div className={estilos.larguraTotal}>{campoDoTitulo}</div>}
+          {blocoResumo}
+        </div>
+      )}
     </Panel>
   );
 }

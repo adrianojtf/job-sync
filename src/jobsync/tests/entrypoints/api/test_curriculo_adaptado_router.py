@@ -180,3 +180,58 @@ class TestAtualizar:
         resposta = client.put(f"/v1/curriculos-adaptados/{salvo['id']}", json=corpo)
 
         assert resposta.status_code == 422
+
+
+_PENDENCIA_CRITICA = {
+    "codigo": "OBRIGATORIO_SEM_EVIDENCIA",
+    "severidade": "CRITICA",
+    "secao": "Competências",
+    "mensagem": "Requisito obrigatório sem evidência.",
+    "acao": "Remova a menção ou confirme no perfil.",
+}
+
+
+def _com_critica(corpo: dict) -> dict:
+    corpo["rascunho"]["pendencias"] = [_PENDENCIA_CRITICA]
+    return corpo
+
+
+class TestCheckpointDasPendenciasCriticas:
+    def test_salvar_com_critica_sem_reconhecimento_devolve_409_e_nao_salva(self, client, repositorio):
+        resposta = client.post("/v1/curriculos-adaptados", json=_com_critica(_corpo_de_salvar()))
+
+        assert resposta.status_code == 409
+        assert resposta.json()["codigo"] == "PENDENCIAS_CRITICAS"
+        assert repositorio.listar_por_perfil("ana") == ()
+
+    def test_salvar_com_critica_reconhecida_devolve_201(self, client):
+        corpo = _com_critica(_corpo_de_salvar())
+        corpo["criticas_reconhecidas"] = True
+
+        resposta = client.post("/v1/curriculos-adaptados", json=corpo)
+
+        assert resposta.status_code == 201
+
+    def test_atualizar_com_critica_sem_reconhecimento_devolve_409(self, client):
+        salvo = _salvar(client)
+        corpo = {
+            "perfil_identificador": "ana",
+            "rascunho": _com_critica(_corpo_de_salvar())["rascunho"],
+        }
+
+        resposta = client.put(f"/v1/curriculos-adaptados/{salvo['id']}", json=corpo)
+
+        assert resposta.status_code == 409
+        assert resposta.json()["criticas"] == 1
+
+    def test_atualizar_com_critica_reconhecida_devolve_200(self, client):
+        salvo = _salvar(client)
+        corpo = {
+            "perfil_identificador": "ana",
+            "rascunho": _com_critica(_corpo_de_salvar())["rascunho"],
+            "criticas_reconhecidas": True,
+        }
+
+        resposta = client.put(f"/v1/curriculos-adaptados/{salvo['id']}", json=corpo)
+
+        assert resposta.status_code == 200

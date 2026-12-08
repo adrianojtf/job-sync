@@ -165,7 +165,7 @@ def test_o_rascunho_devolvido_e_aceito_como_veio_e_o_pdf_traz_o_padrao(client):
 
     texto, pagina = _confirmar(client, rascunho)
 
-    assert "TechCorp 2022 - Atual\nEngenheira de Software\n" in texto
+    assert "TechCorp 2022 - Present\nEngenheira de Software\n" in texto
     assert "Criei APIs em Python." in texto
     assert "Reduzi custos em 30%." in texto
     assert f"Context: {CONTEXTO_DA_IA}" in texto

@@ -1,7 +1,7 @@
 """Testes do caso de uso AplicarAdicaoDeSkillNoPerfil (JOB-0050)."""
 import pytest
 
-from jobsync.perfil_estruturado import ExperienciaProfissional, PerfilEstruturado
+from jobsync.perfil_estruturado import ExperienciaProfissional, OrigemSkill, PerfilEstruturado, Skill
 from jobsync.perfil_estruturado.adapters.perfil_estruturado_repository_fake import (
     PerfilEstruturadoRepositoryFake,
 )
@@ -21,7 +21,7 @@ def _perfil(**overrides) -> PerfilEstruturado:
         linkedin="",
         resumo_profissional="Backend.",
         experiencias=(
-            ExperienciaProfissional("Neoway", "Dev Java", "2020", "", responsabilidades=("Manter APIs.",), skills=("Java",)),
+            ExperienciaProfissional("Neoway", "Dev Java", "2020", "", responsabilidades=("Manter APIs.",), skills=(Skill("Java", OrigemSkill.INFORMADA),)),
             ExperienciaProfissional("TechCorp", "Engenheiro", "2022", "", responsabilidades=("Revisar código.",)),
         ),
         formacoes=(),
@@ -48,10 +48,15 @@ def _executar(repositorio, *substituicoes, skill="Redis", indice=0, perfil="adri
 
 
 class TestAplicarAdicaoDeSkillNoPerfil:
+    def test_a_skill_adicionada_pelo_ats_guarda_essa_origem(self, repositorio):
+        resultado = _executar(repositorio)
+
+        assert resultado.perfil.experiencias[0].skills[-1] == Skill("Redis", OrigemSkill.ADICIONADA_ATS)
+
     def test_adiciona_a_skill_na_experiencia_e_nas_tecnologias_gerais(self, repositorio):
         resultado = _executar(repositorio)
 
-        assert resultado.perfil.experiencias[0].skills == ("Java", "Redis")
+        assert resultado.perfil.experiencias[0].nomes_das_skills == ("Java", "Redis")
         assert resultado.perfil.tecnologias == ("Java", "Redis")
         assert repositorio.buscar_por_perfil("adriano").tecnologias == ("Java", "Redis")
 
@@ -66,14 +71,14 @@ class TestAplicarAdicaoDeSkillNoPerfil:
             repositorio, SubstituicaoDeResponsabilidade("Texto que mudou.", "Texto que mudou com Redis.")
         )
 
-        assert resultado.perfil.experiencias[0].skills == ("Java", "Redis")
+        assert resultado.perfil.experiencias[0].nomes_das_skills == ("Java", "Redis")
         assert resultado.perfil.experiencias[0].responsabilidades == ("Manter APIs.",)
         assert resultado.substituicoes_nao_encontradas == ("Texto que mudou.",)
 
     def test_skill_ja_presente_nao_se_repete(self, repositorio):
         resultado = _executar(repositorio, skill="java")
 
-        assert resultado.perfil.experiencias[0].skills == ("Java",)
+        assert resultado.perfil.experiencias[0].nomes_das_skills == ("Java",)
 
     def test_nao_mexe_nas_outras_experiencias(self, repositorio):
         resultado = _executar(repositorio)
@@ -85,7 +90,7 @@ class TestAplicarAdicaoDeSkillNoPerfil:
 
         resultado = _executar(repositorio, SubstituicaoDeResponsabilidade("Manter APIs.", "Manter APIs com Redis."))
 
-        assert resultado.perfil.experiencias[0].skills == ("Java",)
+        assert resultado.perfil.experiencias[0].nomes_das_skills == ("Java",)
         assert repositorio.buscar_por_perfil("adriano").experiencias[0].responsabilidades == ("Manter APIs.",)
 
     @pytest.mark.parametrize(
@@ -96,7 +101,7 @@ class TestAplicarAdicaoDeSkillNoPerfil:
         with pytest.raises(ValueError, match="acrescentar"):
             _executar(repositorio, SubstituicaoDeResponsabilidade("Manter APIs.", nova))
 
-        assert repositorio.buscar_por_perfil("adriano").experiencias[0].skills == ("Java",)
+        assert repositorio.buscar_por_perfil("adriano").experiencias[0].nomes_das_skills == ("Java",)
 
     @pytest.mark.parametrize("skill", ["", "  "])
     def test_skill_vazia_levanta_erro(self, repositorio, skill):

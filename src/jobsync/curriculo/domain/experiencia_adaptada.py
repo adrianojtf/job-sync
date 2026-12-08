@@ -10,6 +10,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from jobsync.curriculo.domain.avaliacao_experiencia import ExperienciaParaAvaliacao
+from jobsync.shared_kernel.domain.periodo import Periodo, PeriodoInvalido
 from jobsync.shared_kernel.domain.rotulos_blocos_experiencia import BlocoExperiencia, rotulo_do_bloco
 
 
@@ -92,13 +93,14 @@ class ExperienciaAdaptada:
         realizações e skills). Sem elas, mantém o formato anterior: conquistas e, no fim, o contexto.
         """
         rotulo_contexto = rotulo_do_bloco(BlocoExperiencia.CONTEXTO, idioma_alvo)
+        cabecalho = self._cabecalho(idioma_alvo)
         if not (self.responsabilidades or self.skills):
-            linhas = [self._cabecalho(), *(f"- {conquista}" for conquista in self.conquistas)]
+            linhas = [cabecalho, *(f"- {conquista}" for conquista in self.conquistas)]
             if _preenchido(self.contexto):
                 linhas.append(f"{rotulo_contexto}: {self.contexto.strip()}")
             return "\n".join(linhas)
 
-        linhas = [self._cabecalho()]
+        linhas = [cabecalho]
         if _preenchido(self.contexto):
             linhas.append(f"{rotulo_contexto}: {self.contexto.strip()}")
         for bloco, itens in (
@@ -130,8 +132,14 @@ class ExperienciaAdaptada:
             linhas.append(", ".join(self.skills))
         return linhas
 
-    def _cabecalho(self) -> str:
+    def _cabecalho(self, idioma_alvo: str) -> str:
         identificacao = f"{self.cargo.strip()} — {self.empresa.strip()}"
         if not _preenchido(self.periodo):
             return identificacao
-        return f"{identificacao} ({self.periodo.strip()})"
+        return f"{identificacao} ({self._periodo_no_idioma(idioma_alvo)})"
+
+    def _periodo_no_idioma(self, idioma_alvo: str) -> str:
+        try:
+            return Periodo.ler(self.periodo).formatar(idioma_alvo)
+        except PeriodoInvalido:
+            return self.periodo.strip()

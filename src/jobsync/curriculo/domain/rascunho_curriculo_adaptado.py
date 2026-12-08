@@ -18,7 +18,10 @@ from jobsync.curriculo.domain.competencias import CATEGORIA_PADRAO, CategoriaCom
 from jobsync.curriculo.domain.curriculo import Curriculo, SecaoCurriculo, TipoSecao
 from jobsync.curriculo.domain.equivalencia_tecnologia import AjusteTecnologia
 from jobsync.curriculo.domain.experiencia_adaptada import ExperienciaAdaptada
+from jobsync.curriculo.domain.normalizador_de_competencias import NormalizadorDeCompetencias
+from jobsync.curriculo.domain.pendencia_do_curriculo import PendenciaDoCurriculo
 from jobsync.curriculo.domain.rotulos_experiencia import rotulo_contexto
+from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
 
 TITULO_EXPERIENCIAS_PADRAO = "Experiências"
 TITULO_COMPETENCIAS_PADRAO = "Competências"
@@ -51,6 +54,12 @@ class RascunhoCurriculoAdaptado:
     """Tecnologias da vaga sem evidência no perfil, que não entraram em Competências (JOB-0044)."""
     ajustes_tecnologia: tuple[AjusteTecnologia, ...] = ()
     """Trocas de tecnologia que a IA fez nas experiências, para o usuário conferir na revisão."""
+    contato: ContatoDoCandidato = ContatoDoCandidato()
+    """Telefone e cidade/UF do cabeçalho; o e-mail e o LinkedIn seguem nos campos acima."""
+    titulo: str = ""
+    """Título sob o nome (JOB-0053): derivado do cargo-alvo, editável; vazio quando o perfil não o sustenta."""
+    pendencias: tuple[PendenciaDoCurriculo, ...] = ()
+    """O que a auditoria apontou (JOB-0053); informativo, nunca vira conteúdo do PDF."""
 
     def __post_init__(self) -> None:
         if not _preenchido(self.nome_completo):
@@ -87,6 +96,8 @@ class RascunhoCurriculoAdaptado:
         titulo_experiencias: str = TITULO_EXPERIENCIAS_PADRAO,
         competencias: Iterable[CategoriaEditada] | None = None,
         titulo_competencias: str = TITULO_COMPETENCIAS_PADRAO,
+        contato: ContatoDoCandidato = ContatoDoCandidato(),
+        titulo: str = "",
     ) -> RascunhoCurriculoAdaptado:
         """Monta o rascunho editado pelo usuário, descartando trechos deixados em branco."""
         return cls(
@@ -118,24 +129,46 @@ class RascunhoCurriculoAdaptado:
                 )
             ),
             titulo_competencias=titulo_competencias,
+            contato=contato,
+            titulo=(titulo or "").strip(),
         )
+
+    def com_titulo(self, titulo: str) -> RascunhoCurriculoAdaptado:
+        """Rascunho novo com o título sob o nome; o resto não muda."""
+        return replace(self, titulo=(titulo or "").strip())
+
+    def com_experiencias(self, experiencias: Iterable[ExperienciaAdaptada]) -> RascunhoCurriculoAdaptado:
+        """Rascunho novo com as experiências trocadas, como o orçamento de tamanho as deixou."""
+        return replace(self, experiencias=tuple(experiencias))
+
+    def com_pendencias(self, pendencias: Iterable[PendenciaDoCurriculo]) -> RascunhoCurriculoAdaptado:
+        """Rascunho novo com as pendências da auditoria; o conteúdo não muda."""
+        return replace(self, pendencias=tuple(pendencias))
 
     def com_skills_nas_competencias(self) -> RascunhoCurriculoAdaptado:
         """Rascunho novo com as skills das experiências que faltam nas competências, em "Tecnologias".
 
-        A comparação ignora a caixa e a categoria. Sem competências por categoria, nada muda.
+        A skill passa pelas mesmas regras dos demais itens: entra na forma canônica, sem repetir um
+        item que já está (sinônimo ou variação de grafia), e só se for técnica. Um termo da vaga sem
+        evidência no perfil (`lacunas_tecnologia`) nunca entra. Sem competências por categoria,
+        nada muda.
         """
         if self.competencias is None:
             return self
+        normalizador = NormalizadorDeCompetencias()
         conhecidas = {
-            tag.strip().casefold() for categoria in self.competencias for tag in categoria.tags
+            normalizador.forma_canonica(tag).casefold() for categoria in self.competencias for tag in categoria.tags
         }
         ausentes: list[str] = []
-        for experiencia in self.experiencias or ():
-            for skill in experiencia.skills:
-                if skill.strip().casefold() not in conhecidas:
-                    conhecidas.add(skill.strip().casefold())
-                    ausentes.append(skill)
+        for skill in normalizador.normalizar(
+            [skill for experiencia in self.experiencias or () for skill in experiencia.skills]
+        ):
+            if skill.casefold() in conhecidas or any(
+                normalizador.mesmo_item(skill, lacuna) for lacuna in self.lacunas_tecnologia
+            ):
+                continue
+            conhecidas.add(skill.casefold())
+            ausentes.append(skill)
         if not ausentes:
             return self
         padrao = next((c for c in self.competencias if c.nome == CATEGORIA_PADRAO), None)
@@ -181,4 +214,6 @@ class RascunhoCurriculoAdaptado:
             email=self.email,
             linkedin=self.linkedin,
             secoes=secoes,
+            contato=self.contato,
+            titulo_profissional=self.titulo,
         )

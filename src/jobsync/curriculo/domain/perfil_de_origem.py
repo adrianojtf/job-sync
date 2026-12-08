@@ -8,6 +8,25 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from jobsync.curriculo.domain.avaliacao_experiencia import ExperienciaParaAvaliacao
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
+
+
+@dataclass(frozen=True)
+class IdiomaDoPerfil:
+    idioma: str
+    nivel: str = ""
+    """Nível como o usuário o escreve (Básico a Nativo); nunca é convertido em CEFR."""
+    nivel_cefr: NivelCefr | None = None
+
+    @property
+    def como_texto(self) -> str:
+        """O idioma como aparece no currículo, por exemplo "Inglês — Avançado (C1)"."""
+        partes = [self.idioma.strip()]
+        if self.nivel.strip():
+            partes.append(f"— {self.nivel.strip()}")
+        if self.nivel_cefr is not None:
+            partes.append(f"({self.nivel_cefr.value})")
+        return " ".join(partes)
 
 
 @dataclass(frozen=True)
@@ -17,8 +36,12 @@ class PerfilDeOrigem:
     resumo_profissional: str
     experiencias: tuple[ExperienciaParaAvaliacao, ...]
     tecnologias: tuple[str, ...]
+    idiomas: tuple[IdiomaDoPerfil, ...] = ()
+    titulo_profissional: str = ""
+    """O título que o próprio candidato escolheu; é o recurso quando o cargo-alvo não foi exercido."""
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "idiomas", tuple(self.idiomas))
         object.__setattr__(self, "termos_pessoais", tuple(self.termos_pessoais))
         object.__setattr__(self, "experiencias", tuple(self.experiencias))
         object.__setattr__(self, "tecnologias", tuple(self.tecnologias))

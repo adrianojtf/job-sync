@@ -50,3 +50,35 @@ class TestValidarAno:
         else:
             with pytest.raises(PeriodoInvalido):
                 validar_ano(caso["texto"])
+
+
+class TestPeriodoFormatado:
+    @pytest.mark.parametrize(
+        ("texto", "idioma", "esperado"),
+        [
+            ("Mar 2024 - Present", "pt", "Mar 2024 - Atual"),
+            ("Mar 2024 - Atual", "en", "Mar 2024 - Present"),
+            ("Fev 2021 - Atual", "en", "Feb 2021 - Present"),
+            ("03/2020 - 12/2022", "pt", "Mar 2020 - Dez 2022"),
+            ("03/2020 - 12/2022", "en", "Mar 2020 - Dec 2022"),
+            ("Mai 2019 - Ago 2020", "en", "May 2019 - Aug 2020"),
+            ("2020 - 2022", "pt", "2020 - 2022"),
+            ("2020 - Presente", "en", "2020 - Present"),
+            ("2020", "en", "2020"),
+            ("Mar 2024", "pt", "Mar 2024"),
+            ("Mar 2024 - Atual", "pt-BR", "Mar 2024 - Atual"),
+            ("Mar 2024 - Atual", "fr", "Mar 2024 - Atual"),
+        ],
+    )
+    def test_formata_o_periodo_no_idioma_alvo(self, texto, idioma, esperado):
+        periodo = Periodo.ler(texto)
+
+        assert periodo.formatar(idioma) == esperado
+
+    def test_formatar_nao_altera_as_datas_do_periodo(self):
+        periodo = Periodo.ler("Fev 2021 - Atual")
+
+        periodo.formatar("en")
+
+        assert periodo.inicio == (2021, 2)
+        assert periodo.fim is None

@@ -21,6 +21,12 @@ from jobsync.curriculo import (
     TipoSecao,
 )
 from jobsync.curriculo.domain.avaliacao_coerencia import AvaliacaoCoerencia, AvaliacaoSecao
+from jobsync.curriculo.domain.pendencia_do_curriculo import (
+    CodigoDePendencia,
+    PendenciaDoCurriculo,
+    SeveridadeDaPendencia,
+)
+from jobsync.curriculo.domain.perfil_de_origem import PerfilDeOrigem
 from jobsync.curriculo.domain.refino import MAXIMO_SUGESTOES_ANTERIORES
 from jobsync.curriculo.domain.rascunho_curriculo_adaptado import (
     TITULO_COMPETENCIAS_PADRAO,
@@ -30,6 +36,7 @@ from jobsync.curriculo.domain.rascunho_curriculo_adaptado import (
 from jobsync.curriculo.service_layer.sugerir_ajuste_experiencia_adaptada.validator import (
     MENSAGEM_SEM_CONTEUDO,
 )
+from jobsync.curriculo.service_layer.auditar_curriculo_adaptado import AuditarCurriculoInputDto
 from jobsync.curriculo.service_layer.avaliar_coerencia_curriculo_adaptado import (
     AvaliarCoerenciaInputDto,
 )
@@ -57,6 +64,7 @@ from jobsync.curriculo_salvo.service_layer.salvar_curriculo.dtos import (
 from jobsync.entrypoints.api.schemas.avaliacao import (
     ResultadoDimensaoAvaliacaoResponse,
 )
+from jobsync.entrypoints.api.schemas.perfil_estruturado import ContatoSchema
 from jobsync.entrypoints.api.schemas.vaga import AnaliseVagaSchema, AvaliacaoDescricaoVagaResponse
 
 
@@ -179,6 +187,7 @@ class AdaptarCurriculoRequest(BaseModel):
         self,
         curriculo_pre_montado=None,
         experiencias_profissionais: tuple[ExperienciaParaAvaliacao, ...] | None = None,
+        perfil_de_origem: PerfilDeOrigem | None = None,
     ) -> AdaptarCurriculoParaVagaInputDto:
         if curriculo_pre_montado is not None:
             pdf_curriculo = None
@@ -195,6 +204,7 @@ class AdaptarCurriculoRequest(BaseModel):
             curriculo_pre_montado=curriculo_pre_montado,
             data_referencia=self.data_referencia,
             experiencias_profissionais=experiencias_profissionais,
+            perfil_de_origem=perfil_de_origem,
         )
 
 
@@ -443,6 +453,49 @@ class CategoriaCompetenciaSchema(BaseModel):
         return cls(nome=categoria.nome, tags=list(categoria.tags))
 
 
+class PendenciaDoCurriculoSchema(BaseModel):
+    """Uma pendência da auditoria: o que o usuário precisa conferir antes do PDF."""
+
+    codigo: Literal[
+        "OBRIGATORIO_SEM_EVIDENCIA",
+        "IDIOMA_ABAIXO_DO_NIVEL",
+        "IDIOMA_SEM_NIVEL_CEFR",
+        "VERSAO_NAO_CONFIRMADA",
+        "METRICA_REPETIDA",
+        "RESPONSABILIDADES_CLONADAS",
+        "SKILL_SEM_EVIDENCIA",
+        "VOZ_OU_TEMPO_MISTURADOS",
+        "METRICA_FRACA",
+        "PROJETO_PESSOAL_EM_DESTAQUE",
+        "PERIODOS_SOBREPOSTOS",
+    ] = Field(description="Código estável da regra de auditoria.")
+    severidade: Literal["CRITICA", "ATENCAO"] = Field(
+        description="Crítica exige o reconhecimento antes do PDF; atenção nunca bloqueia."
+    )
+    secao: str = Field(description="Parte do currículo a que a pendência se refere.")
+    mensagem: str = Field(description="O que foi encontrado.")
+    acao: str = Field(description="O que o usuário pode fazer.")
+
+    def to_domain(self) -> PendenciaDoCurriculo:
+        return PendenciaDoCurriculo(
+            codigo=CodigoDePendencia(self.codigo),
+            severidade=SeveridadeDaPendencia(self.severidade),
+            secao=self.secao,
+            mensagem=self.mensagem,
+            acao=self.acao,
+        )
+
+    @classmethod
+    def from_domain(cls, pendencia: PendenciaDoCurriculo) -> PendenciaDoCurriculoSchema:
+        return cls(
+            codigo=pendencia.codigo.value,
+            severidade=pendencia.severidade.value,
+            secao=pendencia.secao,
+            mensagem=pendencia.mensagem,
+            acao=pendencia.acao,
+        )
+
+
 class AjusteTecnologiaSchema(BaseModel):
     """Troca de tecnologia feita pela IA em uma experiência, para o usuário conferir."""
 
@@ -526,6 +579,24 @@ class RascunhoCurriculoAdaptadoSchema(BaseModel):
             "Ignorado na geração do PDF revisado."
         ),
     )
+    pendencias: list[PendenciaDoCurriculoSchema] = Field(
+        default_factory=list,
+        description=(
+            "Pendências da auditoria (JOB-0053), como a tela as recebeu. Na geração do PDF, as "
+            "críticas exigem `criticas_reconhecidas`; nas demais rotas são só informativas."
+        ),
+    )
+    contato: ContatoSchema = Field(
+        default_factory=ContatoSchema,
+        description="Telefone e cidade/UF do cabeçalho do currículo.",
+    )
+    titulo: str = Field(
+        default="",
+        description=(
+            "Título sob o nome, derivado do cargo-alvo e editável. O usuário o confirma na revisão; "
+            "vazio quando o perfil não sustenta nenhum cargo."
+        ),
+    )
 
     @classmethod
     def from_domain(cls, rascunho: RascunhoCurriculoAdaptado) -> RascunhoCurriculoAdaptadoSchema:
@@ -559,6 +630,9 @@ class RascunhoCurriculoAdaptadoSchema(BaseModel):
             ),
             titulo_competencias=rascunho.titulo_competencias,
             lacunas_tecnologia=list(rascunho.lacunas_tecnologia),
+            pendencias=[PendenciaDoCurriculoSchema.from_domain(p) for p in rascunho.pendencias],
+            contato=ContatoSchema.de_dominio(rascunho.contato),
+            titulo=rascunho.titulo,
             ajustes_tecnologia=[
                 AjusteTecnologiaSchema(
                     indice_experiencia=ajuste.indice_experiencia,
@@ -573,6 +647,13 @@ class RascunhoCurriculoAdaptadoSchema(BaseModel):
 
     def to_domain(self) -> RascunhoCurriculoAdaptado:
         """Converte para o domínio; levanta ValueError se o rascunho for inválido."""
+        return self._revisado().com_pendencias(())
+
+    def to_domain_com_pendencias(self) -> RascunhoCurriculoAdaptado:
+        """Como `to_domain`, mas leva as pendências que o cliente recebeu da auditoria."""
+        return self._revisado().com_pendencias(p.to_domain() for p in self.pendencias)
+
+    def _revisado(self) -> RascunhoCurriculoAdaptado:
         return RascunhoCurriculoAdaptado.revisado(
             nome_completo=self.nome_completo,
             email=self.email,
@@ -593,6 +674,8 @@ class RascunhoCurriculoAdaptadoSchema(BaseModel):
                 else [(categoria.nome, categoria.tags) for categoria in self.competencias]
             ),
             titulo_competencias=self.titulo_competencias,
+            contato=self.contato.para_dominio(),
+            titulo=self.titulo,
         )
 
 
@@ -632,10 +715,16 @@ class GerarPdfCurriculoRevisadoRequest(BaseModel):
         description="Data de referência para composição do nome do arquivo.",
     )
 
+    criticas_reconhecidas: bool = Field(
+        default=False,
+        description="O usuário escolheu gerar o PDF mesmo com pendências críticas.",
+    )
+
     def to_dto(self) -> GerarPdfCurriculoRevisadoInputDto:
         """Converte para o DTO; levanta ValueError se o rascunho for inválido."""
         return GerarPdfCurriculoRevisadoInputDto(
-            rascunho=self.rascunho.to_domain(),
+            rascunho=self.rascunho.to_domain_com_pendencias(),
+            criticas_reconhecidas=self.criticas_reconhecidas,
             idioma_alvo=self.idioma_alvo,
             cargo_alvo=self.cargo_alvo,
             empresa_alvo=self.empresa_alvo,
@@ -958,6 +1047,52 @@ class AvaliarExperienciaRequest(BaseModel):
         return AvaliarExperienciaInputDto(
             experiencia=self.experiencia.to_domain(),
             descricao_vaga=self.descricao_vaga,
+        )
+
+
+class AuditarCurriculoRequest(BaseModel):
+    """Payload para auditar o rascunho em edição: local, síncrono e sem IA."""
+
+    perfil_identificador: str = Field(
+        min_length=1,
+        description="Perfil estruturado de origem do rascunho, lido no servidor como base de evidência.",
+        examples=["perfil-1"],
+    )
+    idioma_alvo: str = Field(default="pt", description="Idioma do rascunho.")
+    curriculo_em_edicao: RascunhoCurriculoAdaptadoSchema = Field(
+        description="Rascunho como está na tela de revisão. Precisa ter experiências estruturadas."
+    )
+    analise_vaga: AnaliseVagaSchema = Field(
+        description="Análise da vaga devolvida na adaptação; o cliente a reenvia para evitar nova análise por IA."
+    )
+    data_referencia: date | None = Field(
+        default=None, description="Data usada como 'hoje' nos períodos em andamento; padrão: a data do servidor."
+    )
+
+    def to_dto(self) -> AuditarCurriculoInputDto:
+        """Converte para o DTO; levanta ValueError se o rascunho ou a análise forem inválidos."""
+        return AuditarCurriculoInputDto(
+            perfil_identificador=self.perfil_identificador,
+            rascunho=self.curriculo_em_edicao.to_domain(),
+            analise_vaga=self.analise_vaga.to_domain(),
+            data_referencia=self.data_referencia,
+        )
+
+
+class AuditoriaDoCurriculoResponse(BaseModel):
+    """Pendências do rascunho, para a tela atualizar a cada edição."""
+
+    pendencias: list[PendenciaDoCurriculoSchema] = Field(description="Pendências, as críticas primeiro.")
+    criticas: int = Field(description="Quantas pendências exigem o reconhecimento antes do PDF.")
+    atencao: int = Field(description="Quantas pendências são só avisos.")
+
+    @classmethod
+    def from_domain(cls, pendencias: tuple[PendenciaDoCurriculo, ...]) -> AuditoriaDoCurriculoResponse:
+        criticas = sum(1 for p in pendencias if p.severidade == SeveridadeDaPendencia.CRITICA)
+        return cls(
+            pendencias=[PendenciaDoCurriculoSchema.from_domain(p) for p in pendencias],
+            criticas=criticas,
+            atencao=len(pendencias) - criticas,
         )
 
 

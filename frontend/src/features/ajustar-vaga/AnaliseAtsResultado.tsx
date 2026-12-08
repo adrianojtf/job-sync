@@ -11,6 +11,12 @@ const CATEGORIAS: Record<string, string> = {
 
 const AVISOS: Record<string, (requisito: string) => string> = {
   IDIOMA_NAO_COMPROVADO: (requisito) => `Idioma não comprovado no currículo: ${requisito}.`,
+  IDIOMA_ABAIXO_DO_NIVEL: (requisito) =>
+    `${requisito}: o nível informado está abaixo do exigido pela vaga.`,
+  IDIOMA_SEM_NIVEL_CEFR: (requisito) =>
+    `${requisito}: a vaga exige nível CEFR e o perfil não informa um. Informe o nível no perfil, se souber.`,
+  VERSAO_NAO_CITADA: (requisito) =>
+    `${requisito}: a vaga pede esta versão e o currículo não a cita. Cite só se você a usou.`,
   SOFT_SKILL_SEM_EVIDENCIA: (requisito) => `Sem evidência no currículo: ${requisito}.`,
   ANOS_NAO_CALCULAVEIS: () =>
     "Não foi possível calcular os anos de experiência: o currículo não traz períodos com datas.",

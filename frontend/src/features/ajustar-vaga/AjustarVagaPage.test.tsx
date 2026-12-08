@@ -274,6 +274,7 @@ describe("AjustarVagaPage", () => {
       perfil_identificador: "adriano",
       rascunho: {
         ...RASCUNHO,
+        titulo: "",
         secoes: [{ tipo: "PERFIL", titulo: "Perfil", conteudo: "Resumo revisado." }],
         competencias: [{ nome: "Linguagens", tags: ["Java"] }],
         titulo_competencias: "Tecnologias",
@@ -493,6 +494,39 @@ describe("AjustarVagaPage", () => {
       refino: { tentativa: 1, sugestoes_anteriores: [] },
     });
     expect(screen.getByLabelText("Resumo profissional")).toHaveValue("Resumo sugerido.");
+  });
+
+  it("com pendência crítica, gerar mesmo assim envia o reconhecimento junto das pendências", async () => {
+    servirDadosBase();
+    const chamadas = servirIa();
+    const critica = {
+      codigo: "OBRIGATORIO_SEM_EVIDENCIA",
+      severidade: "CRITICA",
+      secao: "Vaga",
+      mensagem: "A vaga exige Kafka e o seu perfil não traz evidência.",
+      acao: "Se você tem essa experiência, inclua-a no perfil.",
+    };
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/curriculos/:id/rascunhos-adaptados`, () =>
+        HttpResponse.json({
+          ...ADAPTADO,
+          rascunho: { ...ADAPTADO.rascunho, pendencias: [critica] },
+        }),
+      ),
+    );
+    renderizarApp({ caminho: "/ajustar-vaga", perfil: "adriano" });
+    await preencherVaga();
+    await userEvent.click(screen.getByRole("button", { name: "Gerar currículo adaptado" }));
+    await screen.findByRole("heading", { name: "Revise o currículo adaptado" });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Gerar mesmo assim (1 crítica pendente)" }),
+    );
+
+    await screen.findByText(PDF_REVISADO.nome_arquivo);
+    const salvar = chamadas.find((chamada) => chamada.rota === "salvar");
+    expect(salvar?.corpo.criticas_reconhecidas).toBe(true);
+    expect((salvar?.corpo.rascunho as { pendencias: unknown[] }).pendencias).toEqual([critica]);
   });
 
   it("falha ao gerar o PDF mantém a revisão com as edições", async () => {

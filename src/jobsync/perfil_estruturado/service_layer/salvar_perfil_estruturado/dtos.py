@@ -10,6 +10,7 @@ from jobsync.perfil_estruturado.domain.perfil_estruturado import (
     Idioma,
     PerfilEstruturado,
 )
+from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,8 @@ class SalvarPerfilEstruturadoInputDto:
     tecnologias: tuple[str, ...]
     gravar_elucidacoes_no_perfil: bool | None = None
     """Nulo mantém o valor do perfil salvo (ou ligado, num perfil novo)."""
+    titulo_profissional: str = ""
+    contato: ContatoDoCandidato = ContatoDoCandidato()
 
 
 @dataclass(frozen=True)

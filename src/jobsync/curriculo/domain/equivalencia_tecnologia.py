@@ -60,3 +60,5 @@ class DiretrizesExperiencia:
 
     trocar: tuple[EquivalenciaTecnologia, ...] = ()
     manter: tuple[str, ...] = ()
+    outros_cargos_da_empresa: tuple[str, ...] = ()
+    """Resumo dos outros cargos na mesma empresa, para a IA diferenciar o escopo (JOB-0053)."""

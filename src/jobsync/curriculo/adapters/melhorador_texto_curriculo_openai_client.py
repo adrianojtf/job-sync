@@ -29,8 +29,8 @@ Responda somente em JSON no formato:
 Regras:
 - Mantenha o idioma e os fatos do texto; não invente empresas, datas nem tecnologias que não estejam nele.
 - Contexto: de 1 a 3 frases. Responsabilidades e conquistas: de 3 a 5 frases curtas, cada uma com verbo de ação;
-  nas conquistas, cite o resultado medido quando houver dado. Quando não houver número, você pode propor
-  métricas plausíveis e conservadoras.
+  nas conquistas, cite o resultado medido quando houver dado. Nunca invente nem estime métrica, volume ou
+  número que o texto não traga.
 - Skills: as tecnologias e competências do texto, sem repetição.
 - Não repita cargo, empresa nem período.
 """

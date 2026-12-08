@@ -16,10 +16,10 @@ Entregar o que não depende de IA nem de mudança de perfil: `ContatoDoCandidato
 
 ## Subtarefas
 
-- [ ] 1.1 Testes vermelhos de `ContatoDoCandidato` e de `Periodo` (formatação por idioma).
-- [ ] 1.2 Testes vermelhos do PDF: metadados lidos com `pypdf`, cabeçalho com contato, ordem do texto no `pdftotext`.
-- [ ] 1.3 Implementar VO, formatação e metadados; adaptar `Curriculo` e `RascunhoCurriculoAdaptado` para carregar o contato.
-- [ ] 1.4 Refatorar e rodar a regressão de `test_gerador_pdf_client.py`.
+- [x] 1.1 Testes vermelhos de `ContatoDoCandidato` e de `Periodo` (formatação por idioma).
+- [x] 1.2 Testes vermelhos do PDF: metadados lidos com `pypdf`, cabeçalho com contato, ordem do texto no `pdftotext`.
+- [x] 1.3 Implementar VO, formatação e metadados; adaptar `Curriculo` e `RascunhoCurriculoAdaptado` para carregar o contato.
+- [x] 1.4 Refatorar e rodar a regressão de `test_gerador_pdf_client.py`.
 
 ## Detalhes de Implementação
 
@@ -35,8 +35,8 @@ Complexidade: low. Dependências: nenhuma.
 
 ## Testes da Tarefa
 
-- [ ] Testes de unidade dos componentes novos e alterados.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes de unidade dos componentes novos e alterados.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

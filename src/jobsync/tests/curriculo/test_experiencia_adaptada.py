@@ -40,7 +40,7 @@ class TestExperienciaAdaptada:
         texto = _experiencia().para_texto("en")
 
         assert texto == (
-            "Software Engineer — SIPPulse (2022 - Atual)\n"
+            "Software Engineer — SIPPulse (2022 - Present)\n"
             "- Developed a VoIP billing system.\n"
             "- Accelerated processing by 95%.\n"
             "Context: Worked on the communications platform."
@@ -50,7 +50,7 @@ class TestExperienciaAdaptada:
         texto = _experiencia(contexto="  ").para_texto("en")
 
         assert texto == (
-            "Software Engineer — SIPPulse (2022 - Atual)\n"
+            "Software Engineer — SIPPulse (2022 - Present)\n"
             "- Developed a VoIP billing system.\n"
             "- Accelerated processing by 95%."
         )
@@ -190,7 +190,7 @@ class TestExperienciaAdaptadaComQuatroBlocos:
         texto = _estruturada().para_texto("en")
 
         assert texto == (
-            "Software Engineer — SIPPulse (2022 - Atual)\n"
+            "Software Engineer — SIPPulse (2022 - Present)\n"
             "Context: Worked on the communications platform.\n"
             "Key Responsibilities:\n"
             "- Design and deliver features.\n"
@@ -212,7 +212,7 @@ class TestExperienciaAdaptadaComQuatroBlocos:
     def test_para_texto_omite_o_bloco_vazio_sem_rotulo_solto(self):
         texto = _estruturada(responsabilidades=(), conquistas=(), contexto="").para_texto("en")
 
-        assert texto == "Software Engineer — SIPPulse (2022 - Atual)\nTechnologies: Java | PostgreSQL"
+        assert texto == "Software Engineer — SIPPulse (2022 - Present)\nTechnologies: Java | PostgreSQL"
 
     def test_para_texto_com_so_skills_e_conquistas_ainda_usa_os_cabecalhos(self):
         texto = _estruturada(responsabilidades=()).para_texto("en")
@@ -280,3 +280,23 @@ class TestExperienciaParaAvaliacaoComBlocos:
     def test_qualquer_bloco_conta_como_bloco(self):
         assert ExperienciaParaAvaliacao(descricao="", skills=("Java",)).tem_blocos is True
         assert ExperienciaParaAvaliacao(descricao="", contexto=" ERP ").tem_blocos is True
+
+
+class TestExperienciaAdaptadaPeriodoLocalizado:
+    def test_para_texto_escreve_o_periodo_no_idioma_alvo(self):
+        experiencia = _experiencia(periodo="Mar 2024 - Present", conquistas=(), contexto="")
+
+        assert experiencia.para_texto("pt") == "Software Engineer — SIPPulse (Mar 2024 - Atual)"
+        assert experiencia.para_texto("en") == "Software Engineer — SIPPulse (Mar 2024 - Present)"
+
+    def test_para_texto_mantem_o_periodo_que_nao_segue_o_formato(self):
+        experiencia = _experiencia(periodo="desde sempre", conquistas=(), contexto="")
+
+        assert experiencia.para_texto("en") == "Software Engineer — SIPPulse (desde sempre)"
+
+    def test_o_periodo_guardado_na_experiencia_nao_muda(self):
+        experiencia = _experiencia(periodo="Mar 2024 - Present")
+
+        experiencia.para_texto("pt")
+
+        assert experiencia.periodo == "Mar 2024 - Present"

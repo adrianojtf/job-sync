@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 
 from jobsync.perfil_estruturado.domain.exceptions import PerfilEstruturadoNaoEncontrado
+from jobsync.perfil_estruturado.domain.perfil_estruturado import OrigemSkill
 from jobsync.perfil_estruturado.domain.perfil_estruturado_repository import PerfilEstruturadoRepository
 from jobsync.perfil_estruturado.service_layer.aplicar_adicao_de_skill_no_perfil.dtos import (
     AplicarAdicaoDeSkillNoPerfilInputDto,
@@ -33,7 +34,7 @@ class AplicarAdicaoDeSkillNoPerfil:
             return AplicarAdicaoDeSkillNoPerfilOutputDto(perfil)
 
         indice = input_dto.experiencia_indice
-        atualizado = perfil.com_skill_na_experiencia(indice, input_dto.skill.strip())
+        atualizado = perfil.com_skill_na_experiencia(indice, input_dto.skill.strip(), OrigemSkill.ADICIONADA_ATS)
         nao_encontradas: list[str] = []
         for substituicao in input_dto.substituicoes:
             if atualizado.experiencias[indice].tem_responsabilidade(substituicao.original):

@@ -11,7 +11,9 @@ from collections.abc import Sequence
 
 from jobsync.curriculo.adapters.prompt_contexto_vaga import (
     REGRA_RESPONSABILIDADES_IMPLICITAS,
+    REGRA_DE_VOZ_E_TEMPO,
     REGRA_RESUMO_ADERENTE_A_VAGA,
+    REGRA_SEM_METRICA_INVENTADA,
     bloco_conquistas_do_historico,
     bloco_curriculo_atual,
     linha_cargo_alvo,
@@ -79,8 +81,8 @@ def _instrucao_experiencias(idioma_alvo: str) -> str:
         "medido quando houver dado, sem repetir as responsabilidades; "
         f'(5) termine com uma única linha "{skills}: a | b | c" com as tecnologias e competências usadas. '
         "Preserve empresas, cargos e datas exatamente como no original. "
-        "Prefira sempre os números do original; quando ele não trouxer número, você pode propor "
-        "métricas e volumes plausíveis e conservadores. "
+        f"Prefira sempre os números do original. {REGRA_SEM_METRICA_INVENTADA} "
+        f"{REGRA_DE_VOZ_E_TEMPO} "
         f"{REGRA_RESPONSABILIDADES_IMPLICITAS}"
     )
 

@@ -12,6 +12,8 @@ from dataclasses import replace
 
 from jobsync.ats_score.domain.avaliacao_requisito import AvaliacaoRequisito, SituacaoRequisito
 from jobsync.shared_kernel.domain.catalogo_equivalencias import CatalogoDeEquivalencias, TipoDeCobertura
+from jobsync.shared_kernel.domain.idiomas import IDIOMAS as _IDIOMAS
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 from jobsync.shared_kernel.domain.menciona_termo import contem_palavra, normalizar_para_comparacao
 from jobsync.vaga.domain.analise_vaga import CategoriaRequisitoTecnico, RequisitoTecnico, VersaoExigida
 
@@ -27,14 +29,6 @@ _ORDEM = (
 _FORTES = (TipoDeCobertura.EXATA, TipoDeCobertura.SINONIMO)
 _NAO_COMPARAVEIS_LEXICALMENTE = (CategoriaRequisitoTecnico.IDIOMA, CategoriaRequisitoTecnico.SOFT_SKILL)
 
-_IDIOMAS = {
-    "ingles": ("ingles", "english"),
-    "espanhol": ("espanhol", "spanish", "castellano"),
-    "portugues": ("portugues", "portuguese"),
-    "frances": ("frances", "french"),
-    "alemao": ("alemao", "german"),
-}
-
 _TECNICO, _TECNOLOGO, _BACHAREL, _POS, _MESTRE, _DOUTOR = 1, 2, 3, 4, 5, 6
 _NIVEIS_DE_ENSINO = (
     (_DOUTOR, ("phd", "doutorado", "doctorate")),
@@ -48,6 +42,11 @@ _NIVEIS_DE_ENSINO = (
     (_TECNICO, ("technical degree", "curso tecnico", "ensino tecnico", "technician")),
 )
 _NIVEL_SUPERIOR_GENERICO = _TECNOLOGO
+
+
+_NIVEL_CEFR = re.compile(r"(?<![A-Za-z0-9])([ABC][12])(?![A-Za-z0-9])", re.IGNORECASE)
+_SEPARADORES_DE_IDIOMA = re.compile(r"[;|•\n]")
+_TODAS_AS_VARIANTES = tuple(variante for nomes in _IDIOMAS.values() for variante in nomes)
 
 
 def _rank(situacao: SituacaoRequisito) -> int:
@@ -86,7 +85,9 @@ class CasadorLexico:
         if tipo == TipoDeCobertura.ADJACENTE:
             return AvaliacaoRequisito(requisito, SituacaoRequisito.ADJACENTE, trecho)
         if requisito.versao is not None:
-            return AvaliacaoRequisito(requisito, self._situacao_da_versao(requisito.versao, termo, tipo, normalizadas), trecho)
+            situacao = self._situacao_da_versao(requisito.versao, termo, tipo, normalizadas)
+            motivo = "VERSAO_NAO_CITADA" if situacao == SituacaoRequisito.PARCIAL and tipo in _FORTES else None
+            return AvaliacaoRequisito(requisito, situacao, trecho, motivo=motivo)
         return AvaliacaoRequisito(requisito, SituacaoRequisito.APENAS_CITADO, trecho)
 
     @staticmethod
@@ -135,8 +136,42 @@ class CasadorLexico:
             if any(contem_palavra(nome, variante) for variante in nomes):
                 achado = self._melhor_achado([(v, TipoDeCobertura.EXATA) for v in nomes], linhas, normalizadas)
                 if achado:
+                    if requisito.nivel_minimo is not None:
+                        return self._avaliar_nivel_do_idioma(requisito, nomes, linhas, achado[2])
                     return AvaliacaoRequisito(requisito, SituacaoRequisito.APENAS_CITADO, achado[2])
         return AvaliacaoRequisito(requisito, SituacaoRequisito.INCERTO)
+
+    @staticmethod
+    def _avaliar_nivel_do_idioma(
+        requisito: RequisitoTecnico, variantes: tuple[str, ...], linhas: list[str], trecho: str
+    ) -> AvaliacaoRequisito:
+        """O nível vem do texto do currículo, ao lado do idioma; o sistema não converte "Avançado" em CEFR."""
+        niveis = CasadorLexico._niveis_do_idioma(variantes, linhas)
+        minimo = requisito.nivel_minimo
+        if any(nivel >= minimo for nivel in niveis):
+            return AvaliacaoRequisito(requisito, SituacaoRequisito.APENAS_CITADO, trecho)
+        motivo = "IDIOMA_ABAIXO_DO_NIVEL" if niveis else "IDIOMA_SEM_NIVEL_CEFR"
+        return AvaliacaoRequisito(requisito, SituacaoRequisito.INCERTO, trecho, motivo=motivo)
+
+    @staticmethod
+    def _niveis_do_idioma(variantes: tuple[str, ...], linhas: list[str]) -> list[NivelCefr]:
+        outras = [v for v in _TODAS_AS_VARIANTES if v not in variantes]
+        niveis: list[NivelCefr] = []
+        for linha in linhas:
+            for trecho in _SEPARADORES_DE_IDIOMA.split(normalizar_para_comparacao(linha)):
+                inicio = min(
+                    (m.start() for v in variantes if (m := re.search(rf"(?<!\w){re.escape(v)}(?!\w)", trecho))),
+                    default=None,
+                )
+                if inicio is None:
+                    continue
+                recorte = trecho[inicio:]
+                fim = min(
+                    (m.start() for v in outras if (m := re.search(rf"(?<!\w){re.escape(v)}(?!\w)", recorte))),
+                    default=len(recorte),
+                )
+                niveis.extend(NivelCefr.ler(achado) for achado in _NIVEL_CEFR.findall(recorte[:fim]))
+        return niveis
 
     def _avaliar_formacao(
         self, requisito: RequisitoTecnico, linhas: list[str], normalizadas: list[str]

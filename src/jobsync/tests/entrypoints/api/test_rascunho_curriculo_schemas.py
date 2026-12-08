@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -12,6 +13,11 @@ from jobsync.curriculo import (
     RascunhoCurriculoAdaptado,
     SecaoCurriculo,
     TipoSecao,
+)
+from jobsync.curriculo.domain.pendencia_do_curriculo import (
+    CodigoDePendencia,
+    PendenciaDoCurriculo,
+    SeveridadeDaPendencia,
 )
 from jobsync.entrypoints.api.schemas.curriculo import (
     ExperienciaAdaptadaSchema,
@@ -37,6 +43,15 @@ def _rascunho_dominio() -> RascunhoCurriculoAdaptado:
 
 
 class TestRascunhoCurriculoAdaptadoSchema:
+    def test_o_titulo_vai_e_volta_pelo_schema_e_chega_ao_curriculo(self):
+        rascunho = replace(_rascunho_dominio(), titulo="Engenheira de Software")
+
+        schema = RascunhoCurriculoAdaptadoSchema.from_domain(rascunho)
+
+        assert schema.titulo == "Engenheira de Software"
+        assert schema.to_domain().titulo == "Engenheira de Software"
+        assert schema.to_domain().para_curriculo("pt").titulo_profissional == "Engenheira de Software"
+
     def test_ida_e_volta_preserva_o_rascunho(self):
         rascunho = _rascunho_dominio()
 
@@ -221,3 +236,32 @@ class TestExperienciaAdaptadaSchema:
             ExperienciaAdaptadaSchema.model_validate(
                 {"cargo": "Dev", "empresa": "TechCorp", "descricao": "texto antigo"}
             )
+
+
+class TestPendenciasNoSchema:
+    def _pendencia(self):
+        return PendenciaDoCurriculo(
+            CodigoDePendencia.OBRIGATORIO_SEM_EVIDENCIA,
+            SeveridadeDaPendencia.CRITICA,
+            "Vaga",
+            "A vaga exige Kafka e o seu perfil não traz evidência.",
+            "Inclua a experiência no perfil.",
+        )
+
+    def test_from_domain_devolve_as_pendencias_com_codigo_e_severidade(self):
+        rascunho = _rascunho_dominio().com_pendencias([self._pendencia()])
+
+        schema = RascunhoCurriculoAdaptadoSchema.from_domain(rascunho)
+
+        assert schema.pendencias[0].model_dump() == {
+            "codigo": "OBRIGATORIO_SEM_EVIDENCIA",
+            "severidade": "CRITICA",
+            "secao": "Vaga",
+            "mensagem": "A vaga exige Kafka e o seu perfil não traz evidência.",
+            "acao": "Inclua a experiência no perfil.",
+        }
+
+    def test_pendencias_enviadas_pelo_cliente_sao_ignoradas_no_dominio(self):
+        schema = RascunhoCurriculoAdaptadoSchema.from_domain(_rascunho_dominio().com_pendencias([self._pendencia()]))
+
+        assert schema.to_domain().pendencias == ()

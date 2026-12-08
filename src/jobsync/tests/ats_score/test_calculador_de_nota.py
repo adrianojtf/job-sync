@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from jobsync.ats_score.domain.avaliacao_requisito import AvaliacaoRequisito, SituacaoRequisito as S
@@ -195,3 +197,24 @@ class TestCalculadorDeNota:
 
                 assert anterior is None or nota >= anterior
                 anterior = nota
+
+
+class TestAlertasDeIdiomaEVersao:
+    def _alertas(self, situacao, motivo, categoria=Categoria.IDIOMA, nome="ingles"):
+        avaliacao = _av(nome, situacao, categoria=categoria)
+        return _calcular(replace(avaliacao, motivo=motivo)).alertas
+
+    def test_idioma_abaixo_do_nivel_vira_alerta_proprio(self):
+        alertas = self._alertas(S.INCERTO, "IDIOMA_ABAIXO_DO_NIVEL")
+
+        assert [(a.tipo, a.requisito) for a in alertas] == [("IDIOMA_ABAIXO_DO_NIVEL", "ingles")]
+
+    def test_idioma_sem_nivel_cefr_vira_alerta_proprio(self):
+        alertas = self._alertas(S.INCERTO, "IDIOMA_SEM_NIVEL_CEFR")
+
+        assert [(a.tipo, a.requisito) for a in alertas] == [("IDIOMA_SEM_NIVEL_CEFR", "ingles")]
+
+    def test_versao_nao_citada_vira_alerta(self):
+        alertas = self._alertas(S.PARCIAL, "VERSAO_NAO_CITADA", Categoria.TECNOLOGIA, "java 17")
+
+        assert [(a.tipo, a.requisito) for a in alertas] == [("VERSAO_NAO_CITADA", "java 17")]

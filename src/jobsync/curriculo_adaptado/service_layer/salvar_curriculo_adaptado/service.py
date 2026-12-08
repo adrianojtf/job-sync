@@ -9,6 +9,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from jobsync.curriculo import GeradorPdfPort
+from jobsync.curriculo.domain.pendencia_do_curriculo import exigir_reconhecimento_das_criticas
 from jobsync.curriculo_adaptado.domain.curriculo_adaptado import CurriculoAdaptado
 from jobsync.curriculo_adaptado.domain.curriculo_adaptado_repository import (
     CurriculoAdaptadoRepository,
@@ -40,6 +41,7 @@ class SalvarCurriculoAdaptado:
     def executar(self, input_dto: SalvarCurriculoAdaptadoInputDto) -> CurriculoAdaptadoComPdf:
         SalvarCurriculoAdaptadoInputValidator.validar(input_dto)
         rascunho = input_dto.rascunho
+        exigir_reconhecimento_das_criticas(rascunho.pendencias, input_dto.criticas_reconhecidas)
         nome_arquivo = NomeArquivo.criar(
             nome_completo=rascunho.nome_completo,
             cargo=input_dto.cargo_alvo,

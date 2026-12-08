@@ -8,7 +8,7 @@ from fastapi import HTTPException, status
 
 from jobsync.curriculo import Curriculo, ExperienciaParaAvaliacao
 from jobsync.curriculo.domain.lacuna_da_vaga import HistoricoDoCandidato
-from jobsync.curriculo.domain.perfil_de_origem import PerfilDeOrigem
+from jobsync.curriculo.domain.perfil_de_origem import IdiomaDoPerfil, PerfilDeOrigem
 from jobsync.curriculo.domain.perfil_de_origem_port import PerfilDeOrigemPort
 from jobsync.entrypoints.api.schemas.curriculo import RascunhoCurriculoAdaptadoSchema
 from jobsync.curriculo_adaptado.domain.exceptions import CurriculoAdaptadoNaoEncontrado
@@ -16,9 +16,10 @@ from jobsync.curriculo_adaptado.service_layer.buscar_curriculo_adaptado import (
     BuscarCurriculoAdaptado,
 )
 from jobsync.perfil_estruturado.domain.montar_curriculo_do_perfil_estruturado_service import (
+    NIVEL_LABEL,
     MontarCurriculoDoPerfilEstruturado,
 )
-from jobsync.perfil_estruturado.domain.perfil_estruturado import PerfilEstruturado
+from jobsync.perfil_estruturado.domain.perfil_estruturado import OrigemSkill, PerfilEstruturado, TipoExperiencia
 from jobsync.perfil_estruturado.domain.perfil_estruturado_repository import PerfilEstruturadoRepository
 from jobsync.perfil_estruturado.service_layer.buscar_perfil_estruturado.service import (
     BuscarPerfilEstruturado,
@@ -68,7 +69,12 @@ def experiencias_do_perfil(
             conquistas=tuple(conquista.texto for conquista in experiencia.conquistas),
             contexto=experiencia.contexto,
             responsabilidades=experiencia.responsabilidades,
-            skills=experiencia.skills,
+            skills=experiencia.nomes_das_skills,
+            projeto_pessoal=experiencia.tipo == TipoExperiencia.PROJETO_PESSOAL,
+            produtos=experiencia.produtos,
+            skills_informadas=tuple(
+                skill.nome for skill in experiencia.skills if skill.origem == OrigemSkill.INFORMADA
+            ),
         )
         for experiencia in perfil.experiencias
     )
@@ -83,6 +89,23 @@ def historico_do_candidato(perfil: PerfilEstruturado) -> HistoricoDoCandidato:
     )
 
 
+def perfil_de_origem_do_perfil(perfil: PerfilEstruturado) -> PerfilDeOrigem:
+    """O perfil estruturado na linguagem do domínio de currículo: o que a avaliação e a auditoria leem."""
+    return PerfilDeOrigem(
+        termos_pessoais=tuple(
+            termo for termo in (perfil.nome_completo, perfil.email, perfil.linkedin) if termo and termo.strip()
+        ),
+        resumo_profissional=perfil.resumo_profissional,
+        experiencias=experiencias_do_perfil(perfil) or (),
+        tecnologias=tuple(perfil.tecnologias),
+        idiomas=tuple(
+            IdiomaDoPerfil(idioma.idioma, NIVEL_LABEL[idioma.nivel.name], idioma.nivel_cefr)
+            for idioma in perfil.idiomas
+        ),
+        titulo_profissional=perfil.titulo_profissional,
+    )
+
+
 class PerfilDeOrigemDoPerfilEstruturado(PerfilDeOrigemPort):
     """Entrega ao domínio de currículo o perfil estruturado do candidato, sem expor o modelo do perfil."""
 
@@ -93,14 +116,7 @@ class PerfilDeOrigemDoPerfilEstruturado(PerfilDeOrigemPort):
         perfil = self._repositorio.buscar_por_perfil(perfil_identificador)
         if perfil is None:
             return None
-        return PerfilDeOrigem(
-            termos_pessoais=tuple(
-                termo for termo in (perfil.nome_completo, perfil.email, perfil.linkedin) if termo and termo.strip()
-            ),
-            resumo_profissional=perfil.resumo_profissional,
-            experiencias=experiencias_do_perfil(perfil) or (),
-            tecnologias=tuple(perfil.tecnologias),
-        )
+        return perfil_de_origem_do_perfil(perfil)
 
 
 @dataclass(frozen=True)
@@ -109,6 +125,8 @@ class FonteDoCurriculo:
 
     curriculo: Curriculo | None
     experiencias: tuple[ExperienciaParaAvaliacao, ...] | None
+    perfil_de_origem: PerfilDeOrigem | None = None
+    """O perfil estruturado de partida, quando há um; a auditoria o usa como base de evidência."""
 
 
 def curriculo_do_rascunho_em_edicao(
@@ -132,7 +150,11 @@ def resolver_fonte_do_curriculo(
     """Escolhe a fonte do pedido: um currículo adaptado salvo ou o perfil estruturado (ou o PDF)."""
     if not curriculo_adaptado_id:
         perfil = buscar_perfil_estruturado(perfil_identificador, buscar_perfil)
-        return FonteDoCurriculo(montar_curriculo_pre_montado(perfil), experiencias_do_perfil(perfil))
+        return FonteDoCurriculo(
+            montar_curriculo_pre_montado(perfil),
+            experiencias_do_perfil(perfil),
+            None if perfil is None else perfil_de_origem_do_perfil(perfil),
+        )
     if pdf_base64:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

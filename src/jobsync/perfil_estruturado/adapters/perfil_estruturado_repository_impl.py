@@ -18,9 +18,14 @@ from jobsync.perfil_estruturado.domain.perfil_estruturado import (
     Idioma,
     NivelIdioma,
     OrigemConquista,
+    OrigemSkill,
     PerfilEstruturado,
+    Skill,
+    TipoExperiencia,
 )
 from jobsync.perfil_estruturado.domain.perfil_estruturado_repository import PerfilEstruturadoRepository
+from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 
 
 class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
@@ -36,9 +41,9 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
                 INSERT INTO perfil_estruturado (
                     perfil_identificador, nome_completo, email, linkedin, resumo_profissional,
                     experiencias_json, formacoes_json, certificacoes_json, idiomas_json, tecnologias_json,
-                    gravar_elucidacoes_no_perfil
+                    gravar_elucidacoes_no_perfil, titulo_profissional, telefone, cidade, uf
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT(perfil_identificador) DO UPDATE SET
                     nome_completo = excluded.nome_completo,
                     email = excluded.email,
@@ -49,7 +54,11 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
                     certificacoes_json = excluded.certificacoes_json,
                     idiomas_json = excluded.idiomas_json,
                     tecnologias_json = excluded.tecnologias_json,
-                    gravar_elucidacoes_no_perfil = excluded.gravar_elucidacoes_no_perfil
+                    gravar_elucidacoes_no_perfil = excluded.gravar_elucidacoes_no_perfil,
+                    titulo_profissional = excluded.titulo_profissional,
+                    telefone = excluded.telefone,
+                    cidade = excluded.cidade,
+                    uf = excluded.uf
                 """,
                 (
                     perfil.perfil_identificador,
@@ -60,9 +69,13 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
                     Jsonb([self._experiencia_para_json(e) for e in perfil.experiencias]),
                     Jsonb([f.__dict__ for f in perfil.formacoes]),
                     Jsonb([c.__dict__ for c in perfil.certificacoes]),
-                    Jsonb([{"idioma": i.idioma, "nivel": i.nivel.name} for i in perfil.idiomas]),
+                    Jsonb([self._idioma_para_json(i) for i in perfil.idiomas]),
                     Jsonb(list(perfil.tecnologias)),
                     perfil.gravar_elucidacoes_no_perfil,
+                    perfil.titulo_profissional,
+                    perfil.contato.telefone,
+                    perfil.contato.cidade,
+                    perfil.contato.uf,
                 ),
             )
         return perfil
@@ -76,7 +89,9 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
             "descricao": experiencia.descricao,
             "contexto": experiencia.contexto,
             "responsabilidades": list(experiencia.responsabilidades),
-            "skills": list(experiencia.skills),
+            "skills": [{"nome": skill.nome, "origem": skill.origem.name} for skill in experiencia.skills],
+            "tipo": experiencia.tipo.name,
+            "produtos": list(experiencia.produtos),
             "conquistas": [
                 {"texto": conquista.texto, "origem": conquista.origem.name}
                 for conquista in experiencia.conquistas
@@ -84,8 +99,32 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
         }
 
     @staticmethod
+    def _idioma_para_json(idioma: Idioma) -> dict:
+        return {
+            "idioma": idioma.idioma,
+            "nivel": idioma.nivel.name,
+            "nivel_cefr": idioma.nivel_cefr.value if idioma.nivel_cefr else None,
+        }
+
+    @staticmethod
+    def _json_para_skill(dados: str | dict) -> Skill:
+        """Skill salva antes da origem é só o texto e vira extraída."""
+        if isinstance(dados, str):
+            return Skill(dados, OrigemSkill.EXTRAIDA)
+        return Skill(dados["nome"], OrigemSkill[dados["origem"]])
+
+    @staticmethod
+    def _json_para_idioma(dados: dict) -> Idioma:
+        cefr = dados.get("nivel_cefr")
+        return Idioma(
+            idioma=dados["idioma"],
+            nivel=NivelIdioma[dados["nivel"]],
+            nivel_cefr=NivelCefr(cefr) if cefr else None,
+        )
+
+    @staticmethod
     def _json_para_experiencia(dados: dict) -> ExperienciaProfissional:
-        """Perfis salvos antes do banco de conquistas e dos quatro blocos não têm essas chaves."""
+        """Perfis salvos antes do banco de conquistas, dos quatro blocos e do tipo não têm essas chaves."""
         return ExperienciaProfissional(
             empresa=dados["empresa"],
             cargo=dados["cargo"],
@@ -97,7 +136,11 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
             ),
             contexto=dados.get("contexto", ""),
             responsabilidades=tuple(dados.get("responsabilidades", [])),
-            skills=tuple(dados.get("skills", [])),
+            skills=tuple(
+                PerfilEstruturadoRepositoryImpl._json_para_skill(skill) for skill in dados.get("skills", [])
+            ),
+            tipo=TipoExperiencia[dados.get("tipo", TipoExperiencia.EMPREGO.name)],
+            produtos=tuple(dados.get("produtos", [])),
         )
 
     def buscar_por_perfil(self, perfil_identificador: str) -> PerfilEstruturado | None:
@@ -106,7 +149,7 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
                 """
                 SELECT nome_completo, email, linkedin, resumo_profissional,
                        experiencias_json, formacoes_json, certificacoes_json, idiomas_json, tecnologias_json,
-                       gravar_elucidacoes_no_perfil
+                       gravar_elucidacoes_no_perfil, titulo_profissional, telefone, cidade, uf
                 FROM perfil_estruturado
                 WHERE perfil_identificador = %s
                 """,
@@ -129,6 +172,10 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
             idiomas,
             tecnologias,
             gravar_elucidacoes_no_perfil,
+            titulo_profissional,
+            telefone,
+            cidade,
+            uf,
         ) = linha
 
         return PerfilEstruturado(
@@ -140,7 +187,9 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
             experiencias=tuple(PerfilEstruturadoRepositoryImpl._json_para_experiencia(e) for e in experiencias),
             formacoes=tuple(FormacaoAcademica(**f) for f in formacoes),
             certificacoes=tuple(Certificacao(**c) for c in certificacoes),
-            idiomas=tuple(Idioma(idioma=i["idioma"], nivel=NivelIdioma[i["nivel"]]) for i in idiomas),
+            idiomas=tuple(PerfilEstruturadoRepositoryImpl._json_para_idioma(i) for i in idiomas),
             tecnologias=tuple(tecnologias),
             gravar_elucidacoes_no_perfil=gravar_elucidacoes_no_perfil,
+            titulo_profissional=titulo_profissional,
+            contato=ContatoDoCandidato(telefone=telefone, cidade=cidade, uf=uf),
         )

@@ -94,6 +94,161 @@ function renderizar(props: Partial<Parameters<typeof RevisaoCurriculoAdaptado>[0
   return { aoConfirmar, aoVoltar, ...resultado };
 }
 
+const criticaDaAuditoria = {
+  codigo: "OBRIGATORIO_SEM_EVIDENCIA" as const,
+  severidade: "CRITICA" as const,
+  secao: "Vaga",
+  mensagem: "A vaga exige Kafka e o seu perfil não traz evidência.",
+  acao: "Se você tem essa experiência, inclua-a no perfil.",
+};
+
+const atencaoDaAuditoria = {
+  ...criticaDaAuditoria,
+  codigo: "METRICA_FRACA" as const,
+  severidade: "ATENCAO" as const,
+};
+
+describe("RevisaoCurriculoAdaptado - título sob o nome", () => {
+  it("mostra o título derivado, deixa editar e confirma o que está no campo", async () => {
+    const usuario = userEvent.setup();
+    const { aoConfirmar } = renderizar({
+      rascunho: { ...rascunhoDoPerfil, titulo: "Engenheira de Software" },
+    });
+
+    const campo = screen.getByLabelText("Título sob o nome");
+    expect(campo).toHaveValue("Engenheira de Software");
+    await usuario.clear(campo);
+    await usuario.type(campo, "Engenheira de Dados");
+    await usuario.click(screen.getByRole("button", { name: "Confirmar e gerar PDF" }));
+
+    expect(aoConfirmar.mock.calls[0]?.[0].titulo).toBe("Engenheira de Dados");
+  });
+
+  it("sem título derivado o campo vem vazio e o PDF sai sem título", async () => {
+    const usuario = userEvent.setup();
+    const { aoConfirmar } = renderizar();
+
+    expect(screen.getByLabelText("Título sob o nome")).toHaveValue("");
+    await usuario.click(screen.getByRole("button", { name: "Confirmar e gerar PDF" }));
+
+    expect(aoConfirmar.mock.calls[0]?.[0].titulo).toBe("");
+  });
+});
+
+describe("RevisaoCurriculoAdaptado - completar o perfil", () => {
+  const guiaAts = { perfilIdentificador: "ana", gravarNoPerfil: true, experienciasDoPerfil: [] };
+  const pergunta = {
+    tipo: "PRODUTOS",
+    texto: "Quais produtos ou sistemas você atendeu como Dev na TechCorp?",
+    experiencia_indice: 0,
+    tecnologia: null,
+  };
+
+  it("pergunta o que falta e só grava no perfil depois do clique", async () => {
+    const usuario = userEvent.setup();
+    let corpo: unknown;
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/curriculos/perguntas-de-completude`, () =>
+        HttpResponse.json({ perguntas: [pergunta] }),
+      ),
+      http.post(`${API_TESTE}/v1/perfil-estruturado/ana/completudes`, async ({ request }) => {
+        corpo = await request.json();
+        return HttpResponse.json({
+          perfil_identificador: "ana",
+          gravar_elucidacoes_no_perfil: true,
+        });
+      }),
+    );
+    renderizar({ guiaAts });
+
+    await usuario.click(await screen.findByText(/pontos? para conferir/i));
+    await usuario.type(screen.getByRole("textbox", { name: pergunta.texto }), "Portal, App Beta");
+    expect(corpo).toBeUndefined();
+    await usuario.click(screen.getByRole("button", { name: "Gravar no perfil" }));
+
+    expect(await screen.findByText(/Gravado no perfil/)).toBeInTheDocument();
+    expect(corpo).toEqual({
+      confirmado: true,
+      respostas: [
+        { tipo: "PRODUTOS", experiencia_indice: 0, resposta: "Portal, App Beta", tecnologia: null },
+      ],
+    });
+    expect(screen.queryByRole("textbox", { name: pergunta.texto })).not.toBeInTheDocument();
+  });
+
+  it("avisa que nada foi gravado quando o perfil tem a gravação desligada", async () => {
+    const usuario = userEvent.setup();
+    servidorApi.use(
+      http.post(`${API_TESTE}/v1/curriculos/perguntas-de-completude`, () =>
+        HttpResponse.json({ perguntas: [pergunta] }),
+      ),
+      http.post(`${API_TESTE}/v1/perfil-estruturado/ana/completudes`, () =>
+        HttpResponse.json({ perfil_identificador: "ana", gravar_elucidacoes_no_perfil: false }),
+      ),
+    );
+    renderizar({ guiaAts });
+
+    await usuario.click(await screen.findByText(/pontos? para conferir/i));
+    await usuario.type(screen.getByRole("textbox", { name: pergunta.texto }), "Portal");
+    await usuario.click(screen.getByRole("button", { name: "Gravar no perfil" }));
+
+    expect(await screen.findByText(/Nada foi gravado/)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: pergunta.texto })).toHaveValue("Portal");
+  });
+
+  it("sem perfil de origem não pergunta nada", () => {
+    renderizar();
+
+    expect(screen.queryByText("Complete o seu perfil")).not.toBeInTheDocument();
+  });
+});
+
+describe("RevisaoCurriculoAdaptado - pendências antes do PDF", () => {
+  it("com crítica, o botão mostra quantas restam e confirma como gerar mesmo assim", async () => {
+    const usuario = userEvent.setup();
+    const { aoConfirmar } = renderizar({
+      rascunho: { ...rascunhoDoPerfil, pendencias: [criticaDaAuditoria] },
+    });
+
+    expect(screen.queryByRole("button", { name: "Confirmar e gerar PDF" })).not.toBeInTheDocument();
+    await usuario.click(
+      screen.getByRole("button", { name: "Gerar mesmo assim (1 crítica pendente)" }),
+    );
+
+    expect(aoConfirmar).toHaveBeenCalledTimes(1);
+    expect(aoConfirmar.mock.calls[0]?.[1]).toEqual({ criticasReconhecidas: true });
+  });
+
+  it("lista a pendência crítica no bloco de pontos para conferir", () => {
+    renderizar({ rascunho: { ...rascunhoDoPerfil, pendencias: [criticaDaAuditoria] } });
+
+    expect(screen.getByText(criticaDaAuditoria.mensagem)).toBeInTheDocument();
+  });
+
+  it("pendência de atenção nunca muda o botão nem exige reconhecimento", async () => {
+    const usuario = userEvent.setup();
+    const { aoConfirmar } = renderizar({
+      rascunho: { ...rascunhoDoPerfil, pendencias: [atencaoDaAuditoria] },
+    });
+
+    await usuario.click(screen.getByRole("button", { name: "Confirmar e gerar PDF" }));
+
+    expect(aoConfirmar).toHaveBeenCalledTimes(1);
+    expect(aoConfirmar.mock.calls[0]).toHaveLength(1);
+  });
+
+  it("no modo de edição o botão diz salvar mesmo assim", () => {
+    renderizar({
+      modo: "edicao",
+      rascunho: { ...rascunhoDoPerfil, pendencias: [criticaDaAuditoria, criticaDaAuditoria] },
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Salvar mesmo assim (2 críticas pendentes)" }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("RevisaoCurriculoAdaptado", () => {
   it("mostra todas as seções do rascunho, editáveis ao mesmo tempo", () => {
     renderizar();
@@ -130,6 +285,7 @@ describe("RevisaoCurriculoAdaptado", () => {
     expect(aoConfirmar).toHaveBeenCalledTimes(1);
     expect(aoConfirmar).toHaveBeenCalledWith({
       ...rascunhoDoPerfil,
+      titulo: "",
       secoes: [
         { tipo: "PERFIL", titulo: "Perfil", conteudo: "Resumo revisado." },
         { tipo: "FORMACAO", titulo: "Formação acadêmica", conteudo: "" },

@@ -278,6 +278,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/curriculos/auditar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Auditar o currículo adaptado em edição
+         * @description Aponta as pendências do rascunho (requisito obrigatório sem evidência, nível de idioma, versão não citada, métrica repetida, voz e tempo misturados e outras). Roda no servidor, sem IA, para a tela atualizar as pendências a cada edição. Pendência crítica exige o reconhecimento antes do PDF; pendência de atenção nunca bloqueia. O texto e o resultado não são persistidos nem vão para log.
+         */
+        post: operations["auditar_curriculo_adaptado_v1_curriculos_auditar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/curriculos/perguntas-de-completude": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Perguntar o que falta no perfil: produtos, framework do cargo atual e versão
+         * @description Devolve as perguntas que completam o perfil: produtos e sistemas nomeados de cada experiência sem eles, o framework principal do cargo atual e a versão das tecnologias que a vaga pede com versão e o perfil não cita. Roda no servidor, sem IA. O sistema só pergunta: nada é inferido nem gravado. A resposta entra no perfil só depois da confirmação do usuário.
+         */
+        post: operations["gerar_perguntas_de_completude_v1_curriculos_perguntas_de_completude_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/curriculos/avaliacoes-coerencia": {
         parameters: {
             query?: never;
@@ -1110,6 +1150,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/perfil-estruturado/{perfil_identificador}/completudes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gravar no perfil as respostas de produtos, framework do cargo e versão
+         * @description Grava nas experiências do perfil o que o candidato respondeu e confirmou: produtos, framework do cargo atual (skill com origem INFORMADA) e versão da tecnologia. Sem `confirmado: true` nada é gravado. Só grava se o perfil tiver `gravar_elucidacoes_no_perfil` ligado; desligado, devolve o perfil sem mudança.
+         */
+        post: operations["aplicar_completude_no_perfil_v1_perfil_estruturado__perfil_identificador__completudes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/perfil-estruturado/{perfil_identificador}/experiencias/{experiencia_indice}/adicoes-de-skill": {
         parameters: {
             query?: never;
@@ -1550,6 +1610,22 @@ export interface components {
             senioridade?: ("JUNIOR" | "PLENO" | "SENIOR") | null;
         };
         /**
+         * AplicarCompletudeRequest
+         * @description Respostas que o candidato revisou e mandou gravar no perfil.
+         */
+        AplicarCompletudeRequest: {
+            /**
+             * Confirmado
+             * @description O candidato revisou as respostas. Sem `true`, nada é gravado.
+             */
+            confirmado: boolean;
+            /**
+             * Respostas
+             * @description Respostas a gravar.
+             */
+            respostas: components["schemas"]["RespostaDeCompletudeRequest"][];
+        };
+        /**
          * AplicarElucidacaoRequest
          * @description Itens aprovados a gravar em uma experiência do perfil.
          */
@@ -1559,6 +1635,53 @@ export interface components {
              * @description Itens aprovados.
              */
             itens: components["schemas"]["ItemElucidadoAprovadoRequest"][];
+        };
+        /**
+         * AuditarCurriculoRequest
+         * @description Payload para auditar o rascunho em edição: local, síncrono e sem IA.
+         */
+        AuditarCurriculoRequest: {
+            /**
+             * Perfil Identificador
+             * @description Perfil estruturado de origem do rascunho, lido no servidor como base de evidência.
+             */
+            perfil_identificador: string;
+            /**
+             * Idioma Alvo
+             * @description Idioma do rascunho.
+             * @default pt
+             */
+            idioma_alvo?: string;
+            /** @description Rascunho como está na tela de revisão. Precisa ter experiências estruturadas. */
+            curriculo_em_edicao: components["schemas"]["RascunhoCurriculoAdaptadoSchema"];
+            /** @description Análise da vaga devolvida na adaptação; o cliente a reenvia para evitar nova análise por IA. */
+            analise_vaga: components["schemas"]["AnaliseVagaSchema"];
+            /**
+             * Data Referencia
+             * @description Data usada como 'hoje' nos períodos em andamento; padrão: a data do servidor.
+             */
+            data_referencia?: string | null;
+        };
+        /**
+         * AuditoriaDoCurriculoResponse
+         * @description Pendências do rascunho, para a tela atualizar a cada edição.
+         */
+        AuditoriaDoCurriculoResponse: {
+            /**
+             * Pendencias
+             * @description Pendências, as críticas primeiro.
+             */
+            pendencias: components["schemas"]["PendenciaDoCurriculoSchema"][];
+            /**
+             * Criticas
+             * @description Quantas pendências exigem o reconhecimento antes do PDF.
+             */
+            criticas: number;
+            /**
+             * Atencao
+             * @description Quantas pendências são só avisos.
+             */
+            atencao: number;
         };
         /**
          * AvaliacaoCoerenciaResponse
@@ -2355,6 +2478,30 @@ export interface components {
             parecidas: string[];
         };
         /**
+         * ContatoSchema
+         * @description Telefone e cidade/UF do cabeçalho do currículo.
+         */
+        ContatoSchema: {
+            /**
+             * Telefone
+             * @description Telefone com DDD, no formato que aparecerá no currículo.
+             * @default
+             */
+            telefone?: string;
+            /**
+             * Cidade
+             * @description Cidade de residência.
+             * @default
+             */
+            cidade?: string;
+            /**
+             * Uf
+             * @description Sigla da unidade federativa.
+             * @default
+             */
+            uf?: string;
+        };
+        /**
          * ContextoVagaSchema
          * @description Contexto da vaga-alvo; presente na revisão do currículo adaptado, ausente em Meu perfil.
          */
@@ -2395,6 +2542,12 @@ export interface components {
              * @description Data de referência para o nome do arquivo.
              */
             data_referencia?: string | null;
+            /**
+             * Criticas Reconhecidas
+             * @description O usuário escolheu gerar o PDF mesmo com pendências críticas.
+             * @default false
+             */
+            criticas_reconhecidas?: boolean;
         };
         /**
          * CurriculoAdaptadoPdfResponse
@@ -2567,6 +2720,12 @@ export interface components {
              * @description Data de referência para o nome do arquivo.
              */
             data_referencia?: string | null;
+            /**
+             * Criticas Reconhecidas
+             * @description O usuário escolheu gerar o PDF mesmo com pendências críticas.
+             * @default false
+             */
+            criticas_reconhecidas?: boolean;
         };
         /**
          * CurriculoAtualSchema
@@ -3135,9 +3294,21 @@ export interface components {
             conquistas?: components["schemas"]["ConquistaRequest"][];
             /**
              * Skills
-             * @description Skills e tecnologias usadas na experiência (opcional).
+             * @description Skills e tecnologias usadas na experiência, cada uma com a origem (opcional).
              */
-            skills?: string[];
+            skills?: components["schemas"]["SkillRequest"][];
+            /**
+             * Tipo
+             * @description Emprego ou projeto pessoal; o projeto pessoal é sinalizado e comprimido no currículo.
+             * @default EMPREGO
+             * @enum {string}
+             */
+            tipo?: "EMPREGO" | "PROJETO_PESSOAL";
+            /**
+             * Produtos
+             * @description Produtos e sistemas nomeados da experiência, informados pelo usuário (opcional).
+             */
+            produtos?: string[];
         };
         /**
          * ExperienciaProfissionalResponse
@@ -3182,9 +3353,21 @@ export interface components {
             conquistas?: components["schemas"]["ConquistaResponse"][];
             /**
              * Skills
-             * @description Skills e tecnologias da experiência.
+             * @description Skills e tecnologias da experiência, com a origem de cada uma.
              */
-            skills?: string[];
+            skills?: components["schemas"]["SkillResponse"][];
+            /**
+             * Tipo
+             * @description Emprego ou projeto pessoal.
+             * @default EMPREGO
+             * @enum {string}
+             */
+            tipo?: "EMPREGO" | "PROJETO_PESSOAL";
+            /**
+             * Produtos
+             * @description Produtos e sistemas nomeados da experiência.
+             */
+            produtos?: string[];
         };
         /**
          * ExtracaoVagaRequest
@@ -3332,6 +3515,25 @@ export interface components {
              * @description Data de referência para composição do nome do arquivo.
              */
             data_referencia?: string | null;
+            /**
+             * Criticas Reconhecidas
+             * @description O usuário escolheu gerar o PDF mesmo com pendências críticas.
+             * @default false
+             */
+            criticas_reconhecidas?: boolean;
+        };
+        /**
+         * GerarPerguntasDeCompletudeRequest
+         * @description Payload para pedir as perguntas: sem IA, só o perfil e a análise da vaga.
+         */
+        GerarPerguntasDeCompletudeRequest: {
+            /**
+             * Perfil Identificador
+             * @description Perfil estruturado lido no servidor.
+             */
+            perfil_identificador: string;
+            /** @description Análise da vaga devolvida na adaptação; o cliente a reenvia para evitar nova análise por IA. */
+            analise_vaga: components["schemas"]["AnaliseVagaSchema"];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -3380,6 +3582,11 @@ export interface components {
              * @description Nível de proficiência: BASICO, INTERMEDIARIO, AVANCADO, FLUENTE ou NATIVO.
              */
             nivel: string;
+            /**
+             * Nivel Cefr
+             * @description Nível no quadro CEFR (A1 a C2), informado pelo usuário; o sistema não o deduz do nível acima.
+             */
+            nivel_cefr?: ("A1" | "A2" | "B1" | "B2" | "C1" | "C2") | null;
         };
         /**
          * IdiomaResponse
@@ -3396,6 +3603,11 @@ export interface components {
              * @description Nível de proficiência (BASICO, INTERMEDIARIO, AVANCADO, FLUENTE, NATIVO).
              */
             nivel: string;
+            /**
+             * Nivel Cefr
+             * @description Nível CEFR informado pelo usuário, se houver.
+             */
+            nivel_cefr?: ("A1" | "A2" | "B1" | "B2" | "C1" | "C2") | null;
         };
         /**
          * InformacaoDoAnuncioResponse
@@ -3438,6 +3650,11 @@ export interface components {
              * @description Texto do item, já revisado pelo candidato.
              */
             texto: string;
+            /**
+             * Substitui
+             * @description Texto da responsabilidade ou conquista que o item edita; nulo para adicionar um item novo.
+             */
+            substitui?: string | null;
         };
         /** ItemElucidadoResponse */
         ItemElucidadoResponse: {
@@ -3452,6 +3669,11 @@ export interface components {
              * @description Texto redigido a partir das respostas; nada foi salvo.
              */
             texto: string;
+            /**
+             * Substitui
+             * @description Texto da responsabilidade ou conquista existente que este item edita; nulo para um item novo.
+             */
+            substitui?: string | null;
         };
         /** ItensElucidadosResponse */
         ItensElucidadosResponse: {
@@ -3582,6 +3804,39 @@ export interface components {
             sugestoes_anteriores?: string[];
         };
         /**
+         * PendenciaDoCurriculoSchema
+         * @description Uma pendência da auditoria: o que o usuário precisa conferir antes do PDF.
+         */
+        PendenciaDoCurriculoSchema: {
+            /**
+             * Codigo
+             * @description Código estável da regra de auditoria.
+             * @enum {string}
+             */
+            codigo: "OBRIGATORIO_SEM_EVIDENCIA" | "IDIOMA_ABAIXO_DO_NIVEL" | "IDIOMA_SEM_NIVEL_CEFR" | "VERSAO_NAO_CONFIRMADA" | "METRICA_REPETIDA" | "RESPONSABILIDADES_CLONADAS" | "SKILL_SEM_EVIDENCIA" | "VOZ_OU_TEMPO_MISTURADOS" | "METRICA_FRACA" | "PROJETO_PESSOAL_EM_DESTAQUE" | "PERIODOS_SOBREPOSTOS";
+            /**
+             * Severidade
+             * @description Crítica exige o reconhecimento antes do PDF; atenção nunca bloqueia.
+             * @enum {string}
+             */
+            severidade: "CRITICA" | "ATENCAO";
+            /**
+             * Secao
+             * @description Parte do currículo a que a pendência se refere.
+             */
+            secao: string;
+            /**
+             * Mensagem
+             * @description O que foi encontrado.
+             */
+            mensagem: string;
+            /**
+             * Acao
+             * @description O que o usuário pode fazer.
+             */
+            acao: string;
+        };
+        /**
          * PerfilEstruturadoRequest
          * @description Payload para salvar ou atualizar o perfil estruturado de um usuário.
          * @example {
@@ -3686,6 +3941,13 @@ export interface components {
              * @description Se o conteúdo novo aprovado na edição guiada por ATS também é gravado no perfil (JOB-0049). Omitido, mantém o valor salvo (ligado num perfil novo).
              */
             gravar_elucidacoes_no_perfil?: boolean | null;
+            /**
+             * Titulo Profissional
+             * @description Título sob o nome no currículo, escrito pelo usuário; vazio quando não há.
+             * @default
+             */
+            titulo_profissional?: string;
+            contato?: components["schemas"]["ContatoSchema"];
         };
         /**
          * PerfilEstruturadoResponse
@@ -3753,6 +4015,13 @@ export interface components {
              * @default true
              */
             gravar_elucidacoes_no_perfil?: boolean;
+            /**
+             * Titulo Profissional
+             * @description Título sob o nome no currículo; vazio quando não há.
+             * @default
+             */
+            titulo_profissional?: string;
+            contato?: components["schemas"]["ContatoSchema"];
         };
         /**
          * PerfilImportarPdfRequest
@@ -3795,6 +4064,30 @@ export interface components {
              */
             total: number;
         };
+        /** PerguntaDeCompletudeSchema */
+        PerguntaDeCompletudeSchema: {
+            /**
+             * Tipo
+             * @description O que a pergunta completa no perfil.
+             * @enum {string}
+             */
+            tipo: "PRODUTOS" | "FRAMEWORK_DO_CARGO" | "VERSAO_DA_TECNOLOGIA";
+            /**
+             * Texto
+             * @description A pergunta, em português do Brasil.
+             */
+            texto: string;
+            /**
+             * Experiencia Indice
+             * @description Posição da experiência do perfil a que a pergunta se refere.
+             */
+            experiencia_indice: number;
+            /**
+             * Tecnologia
+             * @description A tecnologia da versão; nulo nos outros tipos.
+             */
+            tecnologia?: string | null;
+        };
         /** PerguntaDeElucidacaoResponse */
         PerguntaDeElucidacaoResponse: {
             /**
@@ -3807,6 +4100,14 @@ export interface components {
              * @description Falso para a pergunta que pode ficar sem resposta.
              */
             obrigatoria: boolean;
+        };
+        /** PerguntasDeCompletudeResponse */
+        PerguntasDeCompletudeResponse: {
+            /**
+             * Perguntas
+             * @description Perguntas ainda sem resposta no perfil.
+             */
+            perguntas: components["schemas"]["PerguntaDeCompletudeSchema"][];
         };
         /** PerguntasDeElucidacaoResponse */
         PerguntasDeElucidacaoResponse: {
@@ -4030,6 +4331,18 @@ export interface components {
              * @description Trocas de tecnologia feitas pela IA nas experiências (informativo). Ignorado na geração do PDF revisado.
              */
             ajustes_tecnologia?: components["schemas"]["AjusteTecnologiaSchema"][];
+            /**
+             * Pendencias
+             * @description Pendências da auditoria (JOB-0053), como a tela as recebeu. Na geração do PDF, as críticas exigem `criticas_reconhecidas`; nas demais rotas são só informativas.
+             */
+            pendencias?: components["schemas"]["PendenciaDoCurriculoSchema"][];
+            contato?: components["schemas"]["ContatoSchema"];
+            /**
+             * Titulo
+             * @description Título sob o nome, derivado do cargo-alvo e editável. O usuário o confirma na revisão; vazio quando o perfil não sustenta nenhum cargo.
+             * @default
+             */
+            titulo?: string;
         };
         /**
          * RedigirElucidacaoRequest
@@ -4217,6 +4530,38 @@ export interface components {
              * @default false
              */
             descritivo?: boolean;
+            /**
+             * Nivel Minimo
+             * @description Nível CEFR mínimo de um idioma, só quando o anúncio o declara (por exemplo, Inglês B2).
+             */
+            nivel_minimo?: ("A1" | "A2" | "B1" | "B2" | "C1" | "C2") | null;
+        };
+        /**
+         * RespostaDeCompletudeRequest
+         * @description O que o candidato respondeu a uma pergunta de completude (JOB-0053).
+         */
+        RespostaDeCompletudeRequest: {
+            /**
+             * Tipo
+             * @description A pergunta respondida.
+             * @enum {string}
+             */
+            tipo: "PRODUTOS" | "FRAMEWORK_DO_CARGO" | "VERSAO_DA_TECNOLOGIA";
+            /**
+             * Experiencia Indice
+             * @description Posição da experiência no perfil.
+             */
+            experiencia_indice: number;
+            /**
+             * Resposta
+             * @description O que o candidato escreveu; produtos vão separados por vírgula.
+             */
+            resposta: string;
+            /**
+             * Tecnologia
+             * @description A tecnologia da versão; obrigatória nesse tipo.
+             */
+            tecnologia?: string | null;
         };
         /** RespostaDoCandidatoRequest */
         RespostaDoCandidatoRequest: {
@@ -4273,6 +4618,41 @@ export interface components {
              * @description Conteúdo da seção, editável na revisão.
              */
             conteudo: string;
+        };
+        /**
+         * SkillRequest
+         * @description Uma skill da experiência e a origem dela.
+         */
+        SkillRequest: {
+            /**
+             * Nome
+             * @description Nome da skill ou tecnologia.
+             */
+            nome: string;
+            /**
+             * Origem
+             * @description Origem da skill: informada pelo usuário, extraída de um texto ou adicionada na edição guiada por ATS. Um texto simples no lugar do objeto vale como informada.
+             * @default INFORMADA
+             * @enum {string}
+             */
+            origem?: "INFORMADA" | "EXTRAIDA" | "ADICIONADA_ATS";
+        };
+        /**
+         * SkillResponse
+         * @description Uma skill da experiência na resposta da API.
+         */
+        SkillResponse: {
+            /**
+             * Nome
+             * @description Nome da skill ou tecnologia.
+             */
+            nome: string;
+            /**
+             * Origem
+             * @description Origem da skill.
+             * @enum {string}
+             */
+            origem: "INFORMADA" | "EXTRAIDA" | "ADICIONADA_ATS";
         };
         /** SolicitacaoRedefinicaoRequest */
         SolicitacaoRedefinicaoRequest: {
@@ -4747,6 +5127,10 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /**
          * VersaoExigidaSchema
@@ -4951,7 +5335,7 @@ export interface operations {
                     "application/json": components["schemas"]["MensagemResponse"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5111,7 +5495,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemaResponse"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5261,6 +5645,99 @@ export interface operations {
             };
             /** @description O provedor de avaliação está indisponível. */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
+    auditar_curriculo_adaptado_v1_curriculos_auditar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditarCurriculoRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditoriaDoCurriculoResponse"];
+                };
+            };
+            /** @description O perfil informado não pertence ao usuário autenticado. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description O perfil de origem do rascunho não foi encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description Perfil, rascunho ou análise da vaga ausente ou inválido, ou rascunho sem experiências estruturadas (origem em PDF). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+        };
+    };
+    gerar_perguntas_de_completude_v1_curriculos_perguntas_de_completude_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GerarPerguntasDeCompletudeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerguntasDeCompletudeResponse"];
+                };
+            };
+            /** @description O perfil não foi encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description Perfil ou análise da vaga ausente ou inválido. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5872,6 +6349,15 @@ export interface operations {
                     "application/json": components["schemas"]["CurriculoRevisadoResponse"];
                 };
             };
+            /** @description Há pendências críticas e `criticas_reconhecidas` não foi enviado (código `PENDENCIAS_CRITICAS`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
             /** @description Rascunho ou dados da vaga inválidos. */
             422: {
                 headers: {
@@ -6097,6 +6583,15 @@ export interface operations {
                     "application/json": components["schemas"]["CurriculoAdaptadoPdfResponse"];
                 };
             };
+            /** @description Há pendências críticas e `criticas_reconhecidas` não foi enviado (código `PENDENCIAS_CRITICAS`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
             /** @description Rascunho ou dados da vaga inválidos. */
             422: {
                 headers: {
@@ -6176,6 +6671,15 @@ export interface operations {
             };
             /** @description Currículo adaptado inexistente ou de outro perfil. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemaResponse"];
+                };
+            };
+            /** @description Há pendências críticas e `criticas_reconhecidas` não foi enviado (código `PENDENCIAS_CRITICAS`). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6720,7 +7224,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemaResponse"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7056,6 +7560,41 @@ export interface operations {
             };
         };
     };
+    aplicar_completude_no_perfil_v1_perfil_estruturado__perfil_identificador__completudes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                perfil_identificador: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AplicarCompletudeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerfilEstruturadoResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     aplicar_adicao_de_skill_no_perfil_v1_perfil_estruturado__perfil_identificador__experiencias__experiencia_indice__adicoes_de_skill_post: {
         parameters: {
             query?: never;
@@ -7146,7 +7685,7 @@ export interface operations {
                     "application/json": components["schemas"]["TokenCapturaResponse"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;

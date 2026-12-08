@@ -5,6 +5,12 @@ qualquer infraestrutura real (PDF, LLM, etc.), conforme Hexagonal Architecture.
 """
 import pytest
 from dataclasses import replace
+from unittest.mock import Mock
+
+from jobsync.curriculo.adapters.ajustador_experiencia_openai_client import (
+    AjustadorExperienciaOpenAIClient,
+)
+from jobsync.shared_kernel.adapters.cliente_openai_client import ClienteOpenAI
 
 from jobsync.curriculo.service_layer.adaptar_curriculo_para_vaga import (
     AdaptarCurriculoParaVaga,
@@ -28,6 +34,15 @@ from jobsync.curriculo import (
     TipoSecao,
 )
 from jobsync.curriculo.domain.ajustador_experiencia_port import AjustadorExperienciaPort
+from jobsync.curriculo.domain.orcamento_de_curriculo import (
+    LIMITE_COMPRIMIDA,
+    LIMITE_DAS_RECENTES,
+    LIMITE_DO_MAIS_RECENTE,
+)
+from jobsync.curriculo.domain.pendencia_do_curriculo import CodigoDePendencia, SeveridadeDaPendencia
+from jobsync.curriculo.domain.perfil_de_origem import IdiomaDoPerfil, PerfilDeOrigem
+from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 from jobsync.curriculo.domain.ajustador_texto_port import AjustadorTextoPort
 from jobsync.curriculo.domain.avaliador_experiencia_port import AvaliadorExperienciaPort
 from jobsync.curriculo.domain.extrator_curriculo_port import ExtratorCurriculoPort
@@ -36,6 +51,7 @@ from jobsync.vaga import (
     AnaliseVaga,
     AvaliacaoDescricaoVaga,
     CategoriaRequisitoTecnico,
+    ImportanciaRequisito,
     OrigemRequisitoTecnico,
     RequisitoTecnico,
     TipoRequisitoTecnico,
@@ -572,8 +588,8 @@ class TestAdaptarCurriculoParaVagaComAvaliacoes:
         ]
         secao = resultado.rascunho.para_curriculo("pt").obter_secao(TipoSecao.EXPERIENCIAS)
         assert secao.titulo == "Experiências"
-        assert "Engenheira de Software — Starian (2021-2024)" in secao.conteudo
-        assert "Desenvolvedora Backend — TechCorp (2019-2021)" in secao.conteudo
+        assert "Engenheira de Software — Starian (2021 - 2024)" in secao.conteudo
+        assert "Desenvolvedora Backend — TechCorp (2019 - 2021)" in secao.conteudo
         assert "[AJUSTADA] Desenvolvi APIs em Python." in secao.conteudo
         assert "[AJUSTADA] Mantive serviços em Go." in secao.conteudo
         assert "\nContexto: Contexto de Starian." in secao.conteudo
@@ -750,6 +766,165 @@ class TestAdaptarCurriculoParaVagaComBancoDeConquistas:
             caso_de_uso.executar(_input_estruturado())
 
         assert "experiencias_com_banco" not in " ".join(r.getMessage() for r in caplog.records)
+
+
+class TestAdaptarCurriculoParaVagaAlocaConquistasEDiferenciaCargos:
+    REPETIDA = "Reduzi o tempo de resposta das APIs em 40%."
+
+    def _experiencias(self, empresa_b: str = "TechCorp") -> tuple[ExperienciaParaAvaliacao, ...]:
+        return (
+            ExperienciaParaAvaliacao(
+                cargo="Tech Lead", empresa="Starian", periodo="2022-2024",
+                descricao="Liderei o time de pagamentos.", conquistas=(self.REPETIDA,),
+            ),
+            ExperienciaParaAvaliacao(
+                cargo="Desenvolvedora", empresa=empresa_b, periodo="2019-2022",
+                descricao="Mantive serviços em Go.", conquistas=(self.REPETIDA, "Liderei 5 pessoas."),
+            ),
+        )
+
+    def test_a_conquista_repetida_vai_so_a_um_cargo_pela_posicao_de_origem(self):
+        caso_de_uso, _, ajustador_experiencia = _caso_com_identificador(None)
+        entrada = replace(_input_estruturado(), experiencias_profissionais=self._experiencias())
+
+        caso_de_uso.executar(entrada)
+
+        assert [e.conquistas for e in ajustador_experiencia.recebidas] == [
+            (self.REPETIDA,),
+            ("Liderei 5 pessoas.",),
+        ]
+
+    def test_cargos_da_mesma_empresa_recebem_o_resumo_do_outro(self):
+        caso_de_uso, _, ajustador_experiencia = _caso_com_identificador(None)
+        entrada = replace(
+            _input_estruturado(), experiencias_profissionais=self._experiencias(empresa_b="Starian")
+        )
+
+        caso_de_uso.executar(entrada)
+
+        primeiro, segundo = ajustador_experiencia.diretrizes
+        assert primeiro.outros_cargos_da_empresa == ("Desenvolvedora: Mantive serviços em Go.",)
+        assert segundo.outros_cargos_da_empresa == ("Tech Lead: Liderei o time de pagamentos.",)
+
+    def test_cargos_de_empresas_diferentes_nao_trocam_resumo(self):
+        caso_de_uso, _, ajustador_experiencia = _caso_com_identificador(None)
+        entrada = replace(_input_estruturado(), experiencias_profissionais=self._experiencias())
+
+        caso_de_uso.executar(entrada)
+
+        assert all(d.outros_cargos_da_empresa == () for d in ajustador_experiencia.diretrizes)
+
+
+class TestCasoDeOuroDoPerfilComDoisCargosNaMesmaEmpresa:
+    """Perfil parecido com o que motivou o JOB-0053: dois cargos na mesma empresa e a mesma métrica."""
+
+    METRICA = "Reduzi o tempo de processamento dos lotes em 35%."
+
+    def test_prompts_sem_metrica_repetida_com_escopo_diferenciado_e_sem_skill_inventada(self):
+        openai = Mock(spec=ClienteOpenAI)
+        openai.solicitar_json.return_value = {
+            "conquistas": ["Entreguei a integração."],
+            "skills": ["Java", "Kafka"],
+        }
+        experiencias = (
+            ExperienciaParaAvaliacao(
+                cargo="Tech Lead", empresa="Kron", periodo="2023-2025",
+                descricao="Liderei o time de integrações em Java.", conquistas=(self.METRICA,),
+            ),
+            ExperienciaParaAvaliacao(
+                cargo="Desenvolvedor Sênior", empresa="Kron", periodo="2020-2023",
+                descricao="Desenvolvi serviços de lotes em Java.", conquistas=(self.METRICA,),
+            ),
+        )
+        caso_de_uso = AdaptarCurriculoParaVaga(
+            ExtratorFake(_curriculo_exemplo()),
+            JobDescriptionAnalyzerFake(AnaliseVaga(requisitos=(), ambiguidade=(), texto_original="vaga")),
+            AjustadorTextoFake(),
+            ajustador_experiencia=AjustadorExperienciaOpenAIClient(openai),
+        )
+
+        resultado = caso_de_uso.executar(replace(_input_estruturado(), experiencias_profissionais=experiencias))
+
+        prompts = [c.kwargs["prompt_usuario"] for c in openai.solicitar_json.call_args_list]
+        assert sum(self.METRICA in prompt for prompt in prompts) == 1
+        assert all("Outros cargos na mesma empresa" in prompt for prompt in prompts)
+        assert all(experiencia.skills == ("Java",) for experiencia in resultado.rascunho.experiencias)
+        assert all("plausíveis" not in c.kwargs["prompt_sistema"] for c in openai.solicitar_json.call_args_list)
+
+
+class TestTituloEOrcamentoNaAdaptacao:
+    def _caso(self, ajustador: AjustadorExperienciaPort):
+        return AdaptarCurriculoParaVaga(
+            ExtratorFake(_curriculo_exemplo()),
+            JobDescriptionAnalyzerFake(AnaliseVaga(requisitos=(), ambiguidade=(), texto_original="vaga")),
+            AjustadorTextoFake(),
+            ajustador_experiencia=ajustador,
+        )
+
+    def test_o_titulo_vem_do_cargo_alvo_quando_o_candidato_exerceu_o_cargo(self):
+        experiencias = (
+            ExperienciaParaAvaliacao(
+                cargo="Engenheiro de Software", empresa="Starian", periodo="2021-2024", descricao="APIs."
+            ),
+        )
+        entrada = replace(
+            _input_estruturado(), experiencias_profissionais=experiencias, cargo_alvo="Engenheiro de Software Sênior"
+        )
+
+        resultado = self._caso(AjustadorExperienciaFake()).executar(entrada)
+
+        assert resultado.rascunho.titulo == "Engenheiro de Software"
+
+    def test_cargo_alvo_nao_exercido_nao_vira_titulo(self):
+        entrada = replace(_input_estruturado(), cargo_alvo="Gerente de Produto")
+
+        resultado = self._caso(AjustadorExperienciaFake()).executar(entrada)
+
+        assert resultado.rascunho.titulo == "Engenheira de Software"
+        assert "Gerente" not in resultado.rascunho.titulo
+
+    def test_o_titulo_do_perfil_vale_quando_o_cargo_alvo_nao_foi_exercido(self):
+        perfil = PerfilDeOrigem(
+            termos_pessoais=(), resumo_profissional="Resumo.", experiencias=_experiencias_exemplo(),
+            tecnologias=(), titulo_profissional="Engenheira de Dados",
+        )
+        entrada = replace(_input_estruturado(), cargo_alvo="Gerente de Produto", perfil_de_origem=perfil)
+
+        resultado = self._caso(AjustadorExperienciaFake()).executar(entrada)
+
+        assert resultado.rascunho.titulo == "Engenheira de Dados"
+
+    def test_o_orcamento_corta_os_itens_pela_antiguidade_sem_mudar_a_ordem(self):
+        class AjustadorGrande(AjustadorExperienciaFake):
+            def ajustar(self, experiencia, contexto, diretrizes):
+                return ExperienciaAdaptada(
+                    cargo=experiencia.cargo, empresa=experiencia.empresa, periodo=experiencia.periodo,
+                    conquistas=tuple(f"Conquista {n}." for n in range(8)),
+                    responsabilidades=tuple(f"Responsabilidade {n}." for n in range(8)),
+                )
+
+        resultado = self._caso(AjustadorGrande()).executar(_input_estruturado())
+
+        itens = [len(e.conquistas) + len(e.responsabilidades) for e in resultado.rascunho.experiencias]
+        assert itens == [LIMITE_DO_MAIS_RECENTE, LIMITE_DAS_RECENTES]
+        assert [e.cargo for e in resultado.rascunho.experiencias] == [e.cargo for e in _experiencias_exemplo()]
+
+    def test_projeto_pessoal_sem_relacao_com_a_vaga_e_comprimido(self):
+        class AjustadorGrande(AjustadorExperienciaFake):
+            def ajustar(self, experiencia, contexto, diretrizes):
+                return ExperienciaAdaptada(
+                    cargo=experiencia.cargo, empresa=experiencia.empresa, periodo=experiencia.periodo,
+                    conquistas=tuple(f"Conquista {n}." for n in range(6)),
+                )
+
+        experiencias = (
+            replace(_experiencias_exemplo()[0], projeto_pessoal=True, descricao="Joguinho de xadrez."),
+        )
+        entrada = replace(_input_estruturado(), experiencias_profissionais=experiencias)
+
+        resultado = self._caso(AjustadorGrande()).executar(entrada)
+
+        assert len(resultado.rascunho.experiencias[0].conquistas) == LIMITE_COMPRIMIDA
 
 
 class AjustadorTextoDeTecnologiasFake(AjustadorTextoFake):
@@ -1101,6 +1276,133 @@ class TestAdaptarCurriculoComSkillsDasExperiencias:
             CategoriaCompetencia("Tecnologias", ("Flyway",)),
         )
         assert rascunho.experiencias[0].responsabilidades == ("Projetar telas.",)
+
+
+class AjustadorExperienciaComSkillsSujasFake(AjustadorExperienciaFake):
+    def ajustar(self, experiencia, contexto, diretrizes):
+        base = super().ajustar(experiencia, contexto, diretrizes)
+        return ExperienciaAdaptada(
+            cargo=base.cargo,
+            empresa=base.empresa,
+            periodo=base.periodo,
+            conquistas=base.conquistas,
+            contexto=base.contexto,
+            skills=("Postgres", "Contas a Receber", "Kubernetes", "Flyway"),
+        )
+
+
+class TestCompetenciasLimpasNaAdaptacao:
+    def test_sinonimos_devolvidos_pela_ia_aparecem_uma_vez_na_forma_canonica(self):
+        ajustador = AjustadorTextoDeTecnologiasFake("Bancos: Postgres, PostgreSQL\nBackend: Java, java")
+
+        rascunho = _adaptar_vaga(_curriculo_com_tecnologias("PostgreSQL, Java"), ajustador).rascunho
+
+        assert rascunho.competencias == (
+            CategoriaCompetencia("Bancos", ("PostgreSQL",)),
+            CategoriaCompetencia("Backend", ("Java",)),
+        )
+
+    def test_skill_nao_tecnica_e_termo_da_vaga_sem_evidencia_nao_entram_pelas_experiencias(self):
+        ajustador = AjustadorTextoDeTecnologiasFake("Bancos: PostgreSQL")
+
+        rascunho = _adaptar_vaga(
+            _curriculo_com_tecnologias("PostgreSQL"),
+            ajustador,
+            requisitos=(_requisito("Kubernetes"),),
+            experiencias=_experiencias_exemplo(),
+            ajustador_experiencia=AjustadorExperienciaComSkillsSujasFake(),
+        ).rascunho
+
+        assert _tags(rascunho) == ["PostgreSQL", "Flyway"]
+        assert rascunho.lacunas_tecnologia == ("Kubernetes",)
+
+
+def _requisito_obrigatorio(nome, **campos):
+    return RequisitoTecnico(
+        nome=nome,
+        categoria=campos.pop("categoria", CategoriaRequisitoTecnico.TECNOLOGIA),
+        tipo=TipoRequisitoTecnico.EXPLICITO,
+        origem=OrigemRequisitoTecnico.DESCRICAO_VAGA,
+        importancia=ImportanciaRequisito.OBRIGATORIO,
+        importancia_incerta=False,
+        **campos,
+    )
+
+
+class TestAuditoriaNaAdaptacao:
+    def test_o_rascunho_sai_com_as_pendencias_da_auditoria(self):
+        rascunho = _adaptar_vaga(
+            _curriculo_com_tecnologias("Java"),
+            AjustadorTextoFake(),
+            requisitos=(_requisito_obrigatorio("Kafka"),),
+        ).rascunho
+
+        assert [p.codigo for p in rascunho.pendencias] == [CodigoDePendencia.OBRIGATORIO_SEM_EVIDENCIA]
+        assert rascunho.pendencias[0].severidade == SeveridadeDaPendencia.CRITICA
+
+    def test_requisito_presente_no_curriculo_de_origem_nao_gera_pendencia(self):
+        rascunho = _adaptar_vaga(
+            _curriculo_com_tecnologias("Java, Kafka"),
+            AjustadorTextoFake(),
+            requisitos=(_requisito_obrigatorio("Kafka"),),
+        ).rascunho
+
+        assert rascunho.pendencias == ()
+
+    def test_usa_o_perfil_de_origem_informado_para_o_nivel_de_idioma(self):
+        perfil = PerfilDeOrigem(
+            termos_pessoais=(),
+            resumo_profissional="Engenheira.",
+            experiencias=(),
+            tecnologias=("Java",),
+            idiomas=(IdiomaDoPerfil("Inglês", "Intermediário", NivelCefr.B1),),
+        )
+        analise = AnaliseVaga(
+            requisitos=(_requisito_obrigatorio("Inglês", categoria=CategoriaRequisitoTecnico.IDIOMA, nivel_minimo=NivelCefr.B2),),
+            ambiguidade=(),
+            texto_original="Vaga",
+        )
+        caso_de_uso = AdaptarCurriculoParaVaga(
+            ExtratorFake(_curriculo_com_tecnologias("Java")), JobDescriptionAnalyzerFake(analise), AjustadorTextoFake()
+        )
+
+        resultado = caso_de_uso.executar(
+            AdaptarCurriculoParaVagaInputDto(
+                pdf_curriculo=b"pdf",
+                descricao_vaga="Vaga",
+                idioma_alvo="pt",
+                cargo_alvo="Engenheiro",
+                empresa_alvo="TechCorp",
+                perfil_de_origem=perfil,
+            )
+        )
+
+        assert [p.codigo for p in resultado.rascunho.pendencias] == [CodigoDePendencia.IDIOMA_ABAIXO_DO_NIVEL]
+
+    def test_o_log_traz_so_contagens_por_codigo_e_severidade(self, caplog):
+        import logging
+
+        with caplog.at_level(logging.INFO):
+            _adaptar_vaga(
+                _curriculo_com_tecnologias("Java"),
+                AjustadorTextoFake(),
+                requisitos=(_requisito_obrigatorio("Kafka"),),
+            )
+
+        mensagens = " ".join(r.getMessage() for r in caplog.records)
+        assert "OBRIGATORIO_SEM_EVIDENCIA=1" in mensagens
+        assert "criticas=1" in mensagens
+        assert "Kafka" not in mensagens and "Engenheira" not in mensagens
+
+
+class TestContatoNoRascunhoAdaptado:
+    def test_o_contato_do_curriculo_de_origem_chega_ao_rascunho(self):
+        contato = ContatoDoCandidato(telefone="+55 11 99999-0000", cidade="São Paulo", uf="SP")
+        curriculo = replace(_curriculo_com_tecnologias("Java"), contato=contato)
+
+        rascunho = _adaptar_vaga(curriculo, AjustadorTextoFake()).rascunho
+
+        assert rascunho.contato == contato
 
 
 class TestAdaptarCurriculoParaVagaMedicao:

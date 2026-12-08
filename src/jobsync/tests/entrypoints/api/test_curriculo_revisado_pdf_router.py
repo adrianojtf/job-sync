@@ -65,3 +65,36 @@ def test_descricao_legada_e_rejeitada_com_422_em_vez_de_perder_o_conteudo(client
 
     assert response.status_code == 422
     assert "descricao" in response.json()["detail"]
+
+
+def _pendencia_critica() -> dict:
+    return {
+        "codigo": "OBRIGATORIO_SEM_EVIDENCIA",
+        "severidade": "CRITICA",
+        "secao": "Competências",
+        "mensagem": "Requisito obrigatório sem evidência.",
+        "acao": "Remova a menção ou confirme no perfil.",
+    }
+
+
+def test_critica_sem_reconhecimento_responde_409_com_o_codigo(client):
+    corpo = _corpo("pt", conquistas=["Criei APIs."])
+    corpo["rascunho"]["pendencias"] = [_pendencia_critica()]
+
+    response = client.post("/v1/curriculos-revisados", json=corpo)
+
+    assert response.status_code == 409
+    assert response.json()["type"].endswith("/pendencias-criticas")
+    assert response.json()["codigo"] == "PENDENCIAS_CRITICAS"
+    assert response.json()["criticas"] == 1
+
+
+def test_critica_reconhecida_gera_o_pdf(client):
+    corpo = _corpo("pt", conquistas=["Criei APIs."])
+    corpo["rascunho"]["pendencias"] = [_pendencia_critica()]
+    corpo["criticas_reconhecidas"] = True
+
+    response = client.post("/v1/curriculos-revisados", json=corpo)
+
+    assert response.status_code == 200
+    assert response.json()["pdf_base64"]

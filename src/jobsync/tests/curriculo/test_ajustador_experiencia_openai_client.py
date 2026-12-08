@@ -160,9 +160,61 @@ class TestAjustadorExperienciaOpenAIClientAjustar:
         assert "verbo de ação" in sistema
         assert "contexto" in sistema
         assert "de 1 a 3 frases" in sistema
-        assert "plausíveis" in sistema
+        assert "plausíveis" not in sistema
         assert "não altere cargo, empresa nem período" in sistema
         assert '"conquistas"' in sistema
+
+    def test_prompt_de_sistema_proibe_metrica_voz_e_tempo_fora_do_padrao(self):
+        cliente = _cliente(RESPOSTA)
+
+        _ajustar(cliente)
+
+        sistema = cliente.solicitar_json.call_args.kwargs["prompt_sistema"].lower()
+        assert "nunca invente nem estime métrica, volume ou número" in sistema
+        assert "sem sujeito" in sistema
+        assert "presente" in sistema and "passado" in sistema
+        assert "somente as skills" in sistema
+
+    def test_skill_fora_da_experiencia_de_origem_e_descartada(self):
+        resposta = {**RESPOSTA, "skills": ["Java", "Kafka"]}
+
+        experiencia = _ajustar(_cliente(resposta), descricao="Fiz APIs em Java.")
+
+        assert experiencia.skills == ("Java",)
+
+    def test_skill_cadastrada_na_experiencia_e_mantida(self):
+        resposta = {**RESPOSTA, "skills": ["Kafka", "Go"]}
+        original = ExperienciaParaAvaliacao(
+            cargo="Dev", empresa="TechCorp", periodo="2022", descricao="Fiz APIs.", skills=("Kafka",)
+        )
+
+        experiencia = AjustadorExperienciaOpenAIClient(_cliente(resposta)).ajustar(
+            experiencia=original, contexto=_contexto(), diretrizes=DiretrizesExperiencia()
+        )
+
+        assert experiencia.skills == ("Kafka",)
+
+    def test_cargos_da_mesma_empresa_levam_o_resumo_do_outro_para_diferenciar_o_escopo(self):
+        cliente = _cliente(RESPOSTA)
+
+        _ajustar(
+            cliente,
+            diretrizes=DiretrizesExperiencia(
+                outros_cargos_da_empresa=("Tech Lead: liderou o time de pagamentos.",)
+            ),
+        )
+
+        usuario = cliente.solicitar_json.call_args.kwargs["prompt_usuario"]
+        assert "Outros cargos na mesma empresa" in usuario
+        assert "Tech Lead: liderou o time de pagamentos." in usuario
+        assert "diferencie o escopo" in usuario.lower()
+
+    def test_sem_outro_cargo_na_empresa_o_prompt_nao_traz_o_bloco(self):
+        cliente = _cliente(RESPOSTA)
+
+        _ajustar(cliente)
+
+        assert "Outros cargos na mesma empresa" not in cliente.solicitar_json.call_args.kwargs["prompt_usuario"]
 
     def test_prompt_do_usuario_traz_a_experiencia_a_vaga_os_requisitos_e_o_idioma(self):
         cliente = _cliente(RESPOSTA)
@@ -364,14 +416,14 @@ class TestAjustadorExperienciaOpenAIClientConquistasDoBanco:
         assert "as mais aderentes à vaga e ao cargo-alvo" in usuario
         assert "com a mais relevante primeiro" in usuario
 
-    def test_prompt_do_usuario_proibe_acrescentar_fato_e_prevalece_sobre_metricas_estimadas(self):
+    def test_prompt_do_usuario_proibe_acrescentar_fato_e_numero_novo(self):
         cliente = _cliente(RESPOSTA)
 
         _ajustar(cliente, conquistas=CONQUISTAS_DO_BANCO)
 
         usuario = cliente.solicitar_json.call_args.kwargs["prompt_usuario"]
         assert "sem acrescentar fato, número, resultado, tecnologia ou prática que a conquista não tenha" in usuario
-        assert "prevalece sobre a permissão de propor métricas" in usuario
+        assert "nunca proponha número novo" in usuario
 
     def test_prompt_do_usuario_trata_menos_de_3_conquistas_e_conquistas_sem_relacao_com_a_vaga(self):
         cliente = _cliente(RESPOSTA)
@@ -421,7 +473,7 @@ class TestAjustadorExperienciaOpenAIClientQuatroBlocos:
     def test_devolve_os_quatro_blocos_em_uma_unica_chamada(self):
         cliente = _cliente(RESPOSTA_COMPLETA)
 
-        resultado = _ajustar(cliente)
+        resultado = _ajustar(cliente, descricao="Fiz APIs em Java com PostgreSQL.")
 
         assert resultado.responsabilidades == ("Projetar APIs.", "Testar entregas.", "Revisar código.")
         assert resultado.skills == ("Java", "PostgreSQL")

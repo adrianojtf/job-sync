@@ -61,3 +61,31 @@ class TestCatalogoDeEquivalencias:
 
         assert "spring boot" in categoria
         assert "fastapi" not in categoria
+
+
+class TestEntradaDoTermo:
+    def test_acha_a_entrada_pelo_nome_canonico_ou_por_um_alias_sem_diferenciar_caixa(self):
+        catalogo = CatalogoDeEquivalencias()
+
+        assert catalogo.entrada_do_termo("Postgres").canonico == "postgresql"
+        assert catalogo.entrada_do_termo("POSTGRESQL").canonico == "postgresql"
+
+    def test_termo_fora_do_catalogo_nao_tem_entrada(self):
+        assert CatalogoDeEquivalencias().entrada_do_termo("Flyway") is None
+
+    def test_a_entrada_traz_a_grafia_de_exibicao(self):
+        catalogo = CatalogoDeEquivalencias()
+
+        assert catalogo.entrada_do_termo("postgres").exibicao == "PostgreSQL"
+        assert catalogo.entrada_do_termo("golang").exibicao == "Go"
+        assert catalogo.entrada_do_termo("ci cd").exibicao == "CI/CD"
+
+    def test_apache_kafka_e_sinonimo_de_kafka(self):
+        assert _termos("apache kafka")["kafka"] == TipoDeCobertura.SINONIMO
+
+    def test_variacoes_de_react_sao_sinonimos(self):
+        termos = _termos("react")
+
+        assert termos["react.js"] == TipoDeCobertura.SINONIMO
+        assert termos["reactjs"] == TipoDeCobertura.SINONIMO
+        assert termos["react js"] == TipoDeCobertura.SINONIMO

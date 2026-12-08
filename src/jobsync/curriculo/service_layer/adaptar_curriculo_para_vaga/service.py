@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from dataclasses import replace
+from datetime import date
 
 from jobsync.curriculo import (
     ContextoVaga,
@@ -23,6 +25,14 @@ from jobsync.curriculo import (
     TipoSecao,
 )
 from jobsync.curriculo.domain.ajustador_experiencia_port import AjustadorExperienciaPort
+from jobsync.curriculo.domain.alocador_de_conquistas import AlocadorDeConquistas, afinidade_com_a_vaga
+from jobsync.curriculo.domain.auditoria_do_curriculo import AuditoriaDoCurriculo
+from jobsync.curriculo.domain.equivalencia_tecnologia import DiretrizesExperiencia
+from jobsync.shared_kernel.domain.texto_normalizado import normalizar_texto
+from jobsync.curriculo.domain.pendencia_do_curriculo import resumo_para_log
+from jobsync.curriculo.domain.orcamento_de_curriculo import OrcamentoDeCurriculo
+from jobsync.curriculo.domain.perfil_de_origem import PerfilDeOrigem
+from jobsync.curriculo.domain.titulo_do_curriculo import TituloDoCurriculo
 from jobsync.curriculo.domain.ajustador_texto_port import AjustadorTextoPort
 from jobsync.curriculo.domain.avaliacao_experiencia import ExperienciaParaAvaliacao
 from jobsync.curriculo.domain.avaliador_experiencia_port import AvaliadorExperienciaPort
@@ -72,6 +82,7 @@ class AdaptarCurriculoParaVaga:
         avaliador_experiencia: AvaliadorExperienciaPort | None = None,
         identificador_equivalencias: IdentificadorEquivalenciasPort | None = None,
         executor: ExecutorDeTarefas | None = None,
+        auditoria: AuditoriaDoCurriculo | None = None,
     ) -> None:
         self._extrator = extrator
         self._analisador_vaga = analisador_vaga
@@ -81,6 +92,7 @@ class AdaptarCurriculoParaVaga:
         self._avaliador_experiencia = avaliador_experiencia
         self._identificador_equivalencias = identificador_equivalencias
         self._executor = executor or ExecutorSequencial()
+        self._auditoria = auditoria or AuditoriaDoCurriculo()
 
     def executar(self, input_dto: AdaptarCurriculoParaVagaInputDto) -> AdaptarCurriculoParaVagaOutputDto:
         AdaptarCurriculoParaVagaInputValidator.validar(input_dto)
@@ -112,6 +124,9 @@ class AdaptarCurriculoParaVaga:
             ),
         )
         rascunho = self._montar_rascunho(curriculo_original, input_dto, contexto).com_skills_nas_competencias()
+        perfil = input_dto.perfil_de_origem or self._perfil_do_curriculo(curriculo_original, input_dto)
+        rascunho = self._enquadrar(rascunho, perfil, analise_vaga, input_dto)
+        rascunho = self._auditar(rascunho, perfil, input_dto, analise_vaga)
         avaliacoes_experiencias = self._avaliar_experiencias(
             tuple(experiencia.para_avaliacao() for experiencia in rascunho.experiencias or ()),
             input_dto.descricao_vaga,
@@ -130,6 +145,55 @@ class AdaptarCurriculoParaVaga:
             avaliacao_vaga=avaliacao_vaga,
             status_avaliacao_vaga=status_avaliacao_vaga,
             avaliacoes_experiencias=avaliacoes_experiencias,
+        )
+
+    def _enquadrar(
+        self,
+        rascunho: RascunhoCurriculoAdaptado,
+        perfil: PerfilDeOrigem,
+        analise_vaga: AnaliseVaga,
+        input_dto: AdaptarCurriculoParaVagaInputDto,
+    ) -> RascunhoCurriculoAdaptado:
+        """Título sob o nome e orçamento de tamanho (JOB-0053): regras de domínio, sem IA."""
+        titulo = TituloDoCurriculo.derivar(
+            input_dto.cargo_alvo,
+            [experiencia.cargo for experiencia in perfil.experiencias],
+            perfil.titulo_profissional,
+        )
+        rascunho = rascunho.com_titulo(titulo)
+        experiencias = rascunho.experiencias
+        if not experiencias:
+            return rascunho
+        comprimir = [
+            self._auditoria.projeto_pessoal_sem_relacao(experiencia, perfil, analise_vaga)
+            for experiencia in experiencias
+        ]
+        return rascunho.com_experiencias(OrcamentoDeCurriculo().aplicar(experiencias, comprimir))
+
+    def _auditar(
+        self,
+        rascunho: RascunhoCurriculoAdaptado,
+        perfil: PerfilDeOrigem,
+        input_dto: AdaptarCurriculoParaVagaInputDto,
+        analise_vaga: AnaliseVaga,
+    ) -> RascunhoCurriculoAdaptado:
+        """Anexa as pendências da auditoria local, sem IA; o conteúdo do rascunho não muda."""
+        hoje = input_dto.data_referencia or date.today()
+        with medir_etapa("auditar_curriculo"):
+            pendencias = self._auditoria.auditar(rascunho, perfil, analise_vaga, hoje)
+        logger.info("Auditoria do rascunho: %s.", resumo_para_log(pendencias))
+        return rascunho.com_pendencias(pendencias)
+
+    @staticmethod
+    def _perfil_do_curriculo(
+        curriculo: Curriculo, input_dto: AdaptarCurriculoParaVagaInputDto
+    ) -> PerfilDeOrigem:
+        """Sem perfil estruturado (fonte em PDF), o texto inteiro do currículo de partida é a base."""
+        return PerfilDeOrigem(
+            termos_pessoais=(),
+            resumo_profissional="\n".join(secao.conteudo for secao in curriculo.secoes),
+            experiencias=input_dto.experiencias_profissionais or (),
+            tecnologias=(),
         )
 
     def _analisar_vaga(self, input_dto: AdaptarCurriculoParaVagaInputDto) -> AnaliseVaga:
@@ -213,6 +277,7 @@ class AdaptarCurriculoParaVaga:
                 else TITULO_EXPERIENCIAS_PADRAO
             ),
             ajustes_tecnologia=plano.ajustes,
+            contato=curriculo.contato,
         )
 
     def _ajustar_secao(
@@ -260,10 +325,11 @@ class AdaptarCurriculoParaVaga:
             itens, textos, contexto.analise_vaga.requisitos, plano.equivalencias_aplicadas
         )
         logger.info(
-            "Competências selecionadas (itens=%d, permitidos=%d, lacunas=%d).",
+            "Competências selecionadas (itens=%d, permitidos=%d, lacunas=%d, nao_tecnicos=%d).",
             len(itens),
             len(selecao.permitidos),
             len(selecao.lacunas),
+            len(selecao.descartados),
         )
         return selecao
 
@@ -314,13 +380,47 @@ class AdaptarCurriculoParaVaga:
         plano: PlanoAdaptacao,
     ) -> list[Callable[[], ExperienciaAdaptada]]:
         ajustador = self._ajustador_experiencia
+        experiencias = self._alocar_conquistas(experiencias, contexto)
         self._registrar_banco_de_conquistas(experiencias)
         return [
             lambda indice=indice, original=original: self._ajustar_experiencia(
-                ajustador, indice, original, contexto, plano, len(experiencias)
+                ajustador,
+                indice,
+                original,
+                contexto,
+                replace(
+                    plano.diretrizes(indice),
+                    outros_cargos_da_empresa=self._outros_cargos_da_empresa(experiencias, indice),
+                ),
+                len(experiencias),
             )
             for indice, original in enumerate(experiencias)
         ]
+
+    @staticmethod
+    def _alocar_conquistas(
+        experiencias: tuple[ExperienciaParaAvaliacao, ...], contexto: ContextoVaga
+    ) -> tuple[ExperienciaParaAvaliacao, ...]:
+        """Cada conquista do banco fica em um único cargo (RF7); o texto de origem não muda."""
+        alocacao = AlocadorDeConquistas().alocar(experiencias, afinidade_com_a_vaga(contexto.analise_vaga))
+        return tuple(
+            replace(experiencia, conquistas=alocacao[indice])
+            for indice, experiencia in enumerate(experiencias)
+        )
+
+    @staticmethod
+    def _outros_cargos_da_empresa(
+        experiencias: tuple[ExperienciaParaAvaliacao, ...], indice: int
+    ) -> tuple[str, ...]:
+        """Resumo dos demais cargos na mesma empresa, para a IA diferenciar o escopo (RF8)."""
+        empresa = normalizar_texto(experiencias[indice].empresa)
+        if not empresa:
+            return ()
+        return tuple(
+            f"{outra.cargo}: {outra.descricao.strip()}"
+            for posicao, outra in enumerate(experiencias)
+            if posicao != indice and normalizar_texto(outra.empresa) == empresa
+        )
 
     @staticmethod
     def _ajustar_experiencia(
@@ -328,13 +428,11 @@ class AdaptarCurriculoParaVaga:
         indice: int,
         original: ExperienciaParaAvaliacao,
         contexto: ContextoVaga,
-        plano: PlanoAdaptacao,
+        diretrizes: DiretrizesExperiencia,
         total: int,
     ) -> ExperienciaAdaptada:
         with medir_etapa("ajustar_experiencia", indice=indice, total=total):
-            return ajustador.ajustar(
-                experiencia=original, contexto=contexto, diretrizes=plano.diretrizes(indice)
-            )
+            return ajustador.ajustar(experiencia=original, contexto=contexto, diretrizes=diretrizes)
 
     @staticmethod
     def _registrar_banco_de_conquistas(experiencias: tuple[ExperienciaParaAvaliacao, ...]) -> None:

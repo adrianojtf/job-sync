@@ -34,6 +34,7 @@ _TETO_BARREIRA_INCERTA = 69
 _TETO_OBRIGATORIO_AUSENTE = 69
 _TETO_OBRIGATORIO_PARCIAL = 84
 _FORA_DA_NOTA = (CategoriaRequisitoTecnico.IDIOMA, CategoriaRequisitoTecnico.SOFT_SKILL)
+_MOTIVOS_COM_ALERTA_PROPRIO = ("IDIOMA_ABAIXO_DO_NIVEL", "IDIOMA_SEM_NIVEL_CEFR", "VERSAO_NAO_CITADA")
 _NAO_COMPROVADAS = (SituacaoRequisito.INCERTO, SituacaoRequisito.AUSENTE)
 _IMPORTANCIA_ORDEM = (
     ImportanciaRequisito.OBRIGATORIO,
@@ -61,7 +62,7 @@ class FaixaDaNota(Enum):
 
 @dataclass(frozen=True)
 class AlertaAts:
-    """Aviso fora da nota: idioma não comprovado, soft skill sem evidência, anos não calculáveis."""
+    """Aviso fora da nota: idioma não comprovado ou abaixo do nível, versão não citada, soft skill sem evidência, anos não calculáveis."""
 
     tipo: str
     requisito: str = ""
@@ -95,6 +96,9 @@ class CalculadorDeNota:
     def _alertas(avaliacoes: Sequence[AvaliacaoRequisito]) -> tuple[AlertaAts, ...]:
         alertas: list[AlertaAts] = []
         for avaliacao in avaliacoes:
+            if avaliacao.motivo in _MOTIVOS_COM_ALERTA_PROPRIO:
+                alertas.append(AlertaAts(avaliacao.motivo, avaliacao.requisito.nome))
+                continue
             if avaliacao.situacao not in _NAO_COMPROVADAS:
                 continue
             categoria = avaliacao.requisito.categoria

@@ -15,10 +15,20 @@ Enquadrar o currículo: título sob o nome, tamanho controlado e projeto pessoal
 
 ## Subtarefas
 
-- [ ] 9.1 Testes vermelhos de título, orçamento e projeto pessoal.
-- [ ] 9.2 Implementar os domínios e integrar no serviço de adaptação.
-- [ ] 9.3 Campo de título na revisão e no cabeçalho do PDF; Vitest.
-- [ ] 9.4 Refatorar e rodar a regressão.
+- [x] 9.1 Testes vermelhos de título, orçamento e projeto pessoal.
+- [x] 9.2 Implementar os domínios e integrar no serviço de adaptação.
+- [x] 9.3 Campo de título na revisão e no cabeçalho do PDF; Vitest.
+- [x] 9.4 Refatorar e rodar a regressão.
+
+## Registro da execução
+
+- `TituloDoCurriculo`: usa o cargo-alvo só quando um cargo exercido o contém (comparação por palavras, sem caixa nem acento). Remove do alvo a senioridade que nenhum cargo exercido equivalente traz. Sem respaldo, usa o título do perfil e depois o cargo mais recente; sem dado nenhum, fica vazio. A senioridade não é derivada de anos de experiência (decisão: o sistema não infere dado do usuário).
+- Limitação: a comparação é por palavras do mesmo idioma. "Backend Developer" não equivale a "Desenvolvedor Backend"; nesse caso o título cai no do perfil.
+- `OrcamentoDeCurriculo`: limites de itens (conquistas e depois responsabilidades) por posição: 8 no cargo mais recente, 6 no segundo e no terceiro, 4 nos demais e 2 no projeto pessoal sem relação com a vaga. São estimativas a calibrar; não medi o tamanho real do PDF em páginas.
+- Projeto pessoal: a pendência de atenção (task 5.0) o sinaliza e o orçamento o comprime. A ordem cronológica não muda.
+- O título aparece na revisão num campo editável sempre visível ("Título sob o nome"), fora do cartão recolhido. A confirmação é o envio do formulário com o campo à vista; não há um passo separado.
+- PDF: o título sai logo abaixo do nome, antes da linha de contato. Os metadados do PDF, o idioma dos períodos e o contato (RF21, RF25 a RF27) são da task 1.0, já concluída; a 10.0 não os toca.
+- Fonte em PDF (sem perfil estruturado): não há cargos exercidos conhecidos, então o título fica vazio em vez de ser inventado.
 
 ## Detalhes de Implementação
 
@@ -34,8 +44,8 @@ Complexidade: medium. Dependências: 5.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes de unidade dos componentes novos e alterados.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes de unidade dos componentes novos e alterados.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

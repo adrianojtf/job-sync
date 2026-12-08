@@ -12,8 +12,13 @@ from jobsync.perfil_estruturado import (
     Idioma,
     NivelIdioma,
     OrigemConquista,
+    OrigemSkill,
     PerfilEstruturado,
+    Skill,
+    TipoExperiencia,
 )
+from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 from jobsync.perfil_estruturado.adapters import PerfilEstruturadoRepositoryImpl
 
 
@@ -119,7 +124,7 @@ class TestPerfilEstruturadoRepositoryImpl:
                     conquistas=(Conquista("Atendi 1.000 usuários."),),
                     contexto="ERP para construção civil.",
                     responsabilidades=("Projetar telas", "Testar entregas"),
-                    skills=("Java", "PostgreSQL"),
+                    skills=(Skill("Java", OrigemSkill.INFORMADA), Skill("PostgreSQL", OrigemSkill.EXTRAIDA)),
                 ),
             )
         )
@@ -184,3 +189,71 @@ class TestGravarElucidacoesNoPerfil:
             )
 
         assert repositorio.buscar_por_perfil("matheus").gravar_elucidacoes_no_perfil is True
+
+
+class TestQualidadeDoCurriculoNoPerfil:
+    def test_salva_e_busca_a_origem_das_skills_o_tipo_e_os_produtos(self, repositorio):
+        perfil = _perfil_completo(
+            experiencias=(
+                ExperienciaProfissional(
+                    "Starian", "Dev", "2024 - Atual", "",
+                    skills=(
+                        Skill("Java", OrigemSkill.INFORMADA),
+                        Skill("Kafka", OrigemSkill.ADICIONADA_ATS),
+                        Skill("Flyway", OrigemSkill.EXTRAIDA),
+                    ),
+                    tipo=TipoExperiencia.PROJETO_PESSOAL,
+                    produtos=("Portal do Cliente",),
+                ),
+            )
+        )
+
+        repositorio.salvar(perfil)
+
+        assert repositorio.buscar_por_perfil("matheus") == perfil
+
+    def test_salva_e_busca_titulo_contato_e_nivel_cefr(self, repositorio):
+        perfil = _perfil_completo(
+            titulo_profissional="Engenheiro de Software Backend",
+            contato=ContatoDoCandidato(telefone="+55 11 99999-0000", cidade="São Paulo", uf="SP"),
+            idiomas=(
+                Idioma("Inglês", NivelIdioma.INTERMEDIARIO, NivelCefr.B2),
+                Idioma("Espanhol", NivelIdioma.BASICO),
+            ),
+        )
+
+        repositorio.salvar(perfil)
+
+        assert repositorio.buscar_por_perfil("matheus") == perfil
+
+    def test_perfil_salvo_com_skills_em_lista_de_textos_vira_skills_extraidas(self, repositorio, pool_postgres):
+        with pool_postgres.connection() as conexao:
+            conexao.execute(
+                """
+                INSERT INTO perfil_estruturado (perfil_identificador, nome_completo, email, experiencias_json)
+                VALUES ('matheus', 'Matheus', 'm@example.com',
+                        '[{"empresa": "TechCorp", "cargo": "Eng.", "periodo": "2020", "descricao": "",
+                          "skills": ["Java", "Kafka"]}]')
+                """
+            )
+
+        experiencia = repositorio.buscar_por_perfil("matheus").experiencias[0]
+
+        assert experiencia.skills == (Skill("Java", OrigemSkill.EXTRAIDA), Skill("Kafka", OrigemSkill.EXTRAIDA))
+        assert experiencia.tipo is TipoExperiencia.EMPREGO
+        assert experiencia.produtos == ()
+
+    def test_perfil_salvo_antes_dos_campos_novos_vem_sem_titulo_contato_nem_cefr(self, repositorio, pool_postgres):
+        with pool_postgres.connection() as conexao:
+            conexao.execute(
+                """
+                INSERT INTO perfil_estruturado (perfil_identificador, nome_completo, email, idiomas_json)
+                VALUES ('matheus', 'Matheus', 'm@example.com', '[{"idioma": "Inglês", "nivel": "FLUENTE"}]')
+                """
+            )
+
+        perfil = repositorio.buscar_por_perfil("matheus")
+
+        assert perfil.titulo_profissional == ""
+        assert perfil.contato == ContatoDoCandidato()
+        assert perfil.idiomas == (Idioma("Inglês", NivelIdioma.FLUENTE),)

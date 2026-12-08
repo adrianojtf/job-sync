@@ -8,6 +8,10 @@ from __future__ import annotations
 import logging
 
 from jobsync.curriculo.domain.gerador_pdf_port import GeradorPdfPort
+from jobsync.curriculo.domain.pendencia_do_curriculo import (
+    exigir_reconhecimento_das_criticas,
+    resumo_para_log,
+)
 from jobsync.curriculo.service_layer.gerar_pdf_curriculo_revisado.dtos import (
     GerarPdfCurriculoRevisadoInputDto,
     GerarPdfCurriculoRevisadoOutputDto,
@@ -31,14 +35,18 @@ class GerarPdfCurriculoRevisado:
     ) -> GerarPdfCurriculoRevisadoOutputDto:
         GerarPdfCurriculoRevisadoInputValidator.validar(input_dto)
         rascunho = input_dto.rascunho
+        exigir_reconhecimento_das_criticas(rascunho.pendencias, input_dto.criticas_reconhecidas)
         curriculo = rascunho.para_curriculo(input_dto.idioma_alvo)
 
         pdf_bytes = self._gerador_pdf.gerar(curriculo, input_dto.idioma_alvo)
         logger.info(
-            "PDF gerado a partir de rascunho revisado (secoes=%d, experiencias=%d, idioma=%s).",
+            "PDF gerado a partir de rascunho revisado (secoes=%d, experiencias=%d, idioma=%s, "
+            "criticas_reconhecidas=%s, pendencias: %s).",
             len(curriculo.secoes),
             len(rascunho.experiencias or ()),
             input_dto.idioma_alvo,
+            input_dto.criticas_reconhecidas,
+            resumo_para_log(rascunho.pendencias),
         )
 
         return GerarPdfCurriculoRevisadoOutputDto(

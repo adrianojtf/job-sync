@@ -51,12 +51,14 @@ from jobsync.curriculo.service_layer.adaptar_curriculo_para_vaga import (
     AdaptarCurriculoParaVaga,
 )
 from jobsync.curriculo.service_layer.analisar_ats_vaga import AnalisarAtsVaga
+from jobsync.curriculo.service_layer.auditar_curriculo_adaptado import AuditarCurriculoAdaptado
 from jobsync.curriculo.service_layer.avaliar_coerencia_curriculo_adaptado import (
     AvaliacaoCoerenciaIndisponivel,
     AvaliarCoerenciaCurriculoAdaptado,
 )
 from jobsync.curriculo.service_layer.avaliar_experiencia import AvaliarExperiencia
 from jobsync.curriculo.service_layer.identificar_lacunas_da_vaga import IdentificarLacunasDaVaga
+from jobsync.curriculo.service_layer.gerar_perguntas_de_completude import GerarPerguntasDeCompletude
 from jobsync.curriculo.service_layer.gerar_perguntas_de_elucidacao import GerarPerguntasDeElucidacao
 from jobsync.curriculo.service_layer.propor_encaixe_de_skill import ProporEncaixeDeSkill
 from jobsync.curriculo.service_layer.redigir_conquista_de_lacuna import RedigirConquistaDeLacuna
@@ -113,6 +115,7 @@ from jobsync.perfil.domain.perfil_repository import PerfilRepository
 from jobsync.perfil.service_layer.entrar_ou_criar_perfil import EntrarOuCriarPerfil
 from jobsync.perfil_estruturado.domain.perfil_estruturado_repository import PerfilEstruturadoRepository
 from jobsync.perfil_estruturado.service_layer.aplicar_adicao_de_skill_no_perfil import AplicarAdicaoDeSkillNoPerfil
+from jobsync.perfil_estruturado.service_layer.aplicar_completude_no_perfil import AplicarCompletudeNoPerfil
 from jobsync.perfil_estruturado.service_layer.aplicar_elucidacao_no_perfil import AplicarElucidacaoNoPerfil
 from jobsync.perfil_estruturado.service_layer.adicionar_conquista_a_experiencia import (
     AdicionarConquistaAExperiencia,
@@ -532,6 +535,28 @@ ServiceAvaliarCoerenciaDep = Annotated[
 ]
 
 
+def obter_service_auditar_curriculo(
+    repositorio: Annotated[PerfilEstruturadoRepository, Depends(obter_repositorio_perfil_estruturado)],
+) -> AuditarCurriculoAdaptado:
+    """Monta a auditoria do rascunho em edição: local, sem IA e sem chave de provedor."""
+    return AuditarCurriculoAdaptado(perfis=PerfilDeOrigemDoPerfilEstruturado(repositorio))
+
+
+ServiceAuditarCurriculoDep = Annotated[AuditarCurriculoAdaptado, Depends(obter_service_auditar_curriculo)]
+
+
+def obter_service_gerar_perguntas_de_completude(
+    repositorio: Annotated[PerfilEstruturadoRepository, Depends(obter_repositorio_perfil_estruturado)],
+) -> GerarPerguntasDeCompletude:
+    """Monta as perguntas de completude: locais, sem IA e sem chave de provedor."""
+    return GerarPerguntasDeCompletude(perfis=PerfilDeOrigemDoPerfilEstruturado(repositorio))
+
+
+ServiceGerarPerguntasDeCompletudeDep = Annotated[
+    GerarPerguntasDeCompletude, Depends(obter_service_gerar_perguntas_de_completude)
+]
+
+
 def obter_service_capturar_vaga(
     repositorio: Annotated[VagaRepository, Depends(obter_repositorio_vaga)],
 ) -> CapturarVaga:
@@ -819,6 +844,19 @@ def obter_service_aplicar_elucidacao_no_perfil(
     ],
 ) -> AplicarElucidacaoNoPerfil:
     return AplicarElucidacaoNoPerfil(repositorio=repositorio)
+
+
+def obter_service_aplicar_completude_no_perfil(
+    repositorio: Annotated[
+        PerfilEstruturadoRepository, Depends(obter_repositorio_perfil_estruturado)
+    ],
+) -> AplicarCompletudeNoPerfil:
+    return AplicarCompletudeNoPerfil(repositorio=repositorio)
+
+
+ServiceAplicarCompletudeNoPerfilDep = Annotated[
+    AplicarCompletudeNoPerfil, Depends(obter_service_aplicar_completude_no_perfil)
+]
 
 
 ServiceAplicarElucidacaoNoPerfilDep = Annotated[

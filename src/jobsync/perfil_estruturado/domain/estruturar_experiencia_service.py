@@ -14,13 +14,19 @@ from jobsync.perfil_estruturado.domain.blocos_experiencia import (
     BlocosExperiencia,
     ExperienciaParaCompletar,
     ReconhecedorBlocosExperiencia,
+    chave_de_tecnologia,
     sem_repeticao,
 )
 from jobsync.perfil_estruturado.domain.completador_blocos_experiencia_port import (
     CompletadorBlocosExperienciaPort,
 )
 from jobsync.perfil_estruturado.domain.exceptions import CompletarBlocosIndisponivel
-from jobsync.perfil_estruturado.domain.perfil_estruturado import Conquista, ExperienciaProfissional
+from jobsync.perfil_estruturado.domain.perfil_estruturado import (
+    Conquista,
+    ExperienciaProfissional,
+    OrigemSkill,
+    Skill,
+)
 from jobsync.shared_kernel.domain.texto_normalizado import normalizar_texto
 
 logger = logging.getLogger(__name__)
@@ -45,7 +51,7 @@ class EstruturarExperienciaService:
             contexto=experiencia.contexto,
             responsabilidades=experiencia.responsabilidades,
             realizacoes=tuple(conquista.texto for conquista in experiencia.conquistas),
-            skills=experiencia.skills,
+            skills=experiencia.nomes_das_skills,
         )
         reconhecidos = atuais.completado_com(reconhecimento.blocos)
         gerados = self._gerar_ausentes(experiencia, reconhecidos, reconhecimento.resto, idioma)
@@ -62,7 +68,7 @@ class EstruturarExperienciaService:
             contexto=blocos.contexto,
             responsabilidades=blocos.responsabilidades,
             conquistas=experiencia.conquistas or self._conquistas(blocos.realizacoes),
-            skills=blocos.skills,
+            skills=self._skills(experiencia.skills, blocos.skills),
         )
 
     def executar_varias(
@@ -95,6 +101,14 @@ class EstruturarExperienciaService:
         except CompletarBlocosIndisponivel:
             logger.warning("A IA não completou os blocos da experiência; ficam só os reconhecidos.")
             return None
+
+    @staticmethod
+    def _skills(atuais: tuple[Skill, ...], nomes: tuple[str, ...]) -> tuple[Skill, ...]:
+        """A skill que já estava na experiência mantém a origem; a reconhecida ou gerada é extraída."""
+        por_chave = {chave_de_tecnologia(skill.nome): skill for skill in atuais}
+        return tuple(
+            por_chave.get(chave_de_tecnologia(nome)) or Skill(nome, OrigemSkill.EXTRAIDA) for nome in nomes
+        )
 
     @staticmethod
     def _conquistas(realizacoes: tuple[str, ...]) -> tuple[Conquista, ...]:

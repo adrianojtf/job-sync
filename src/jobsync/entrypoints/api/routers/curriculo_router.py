@@ -44,6 +44,8 @@ from jobsync.entrypoints.api.dependencies import (
     ServiceBuscarCurriculoAdaptadoDep,
     ServiceAdaptarCurriculoDep,
     ServiceAnalisarAtsVagaDep,
+    ServiceAuditarCurriculoDep,
+    ServiceGerarPerguntasDeCompletudeDep,
     ServiceAvaliarCoerenciaDep,
     ServiceAvaliarExperienciaDep,
     ServiceBuscarPerfilEstruturadoDep,
@@ -62,11 +64,17 @@ from jobsync.entrypoints.api.dependencies import (
     ServiceSugerirAjusteSecaoCurriculoDep,
     ServiceSugerirTextoDeItemDep,
 )
+from jobsync.entrypoints.api.schemas.completude import (
+    GerarPerguntasDeCompletudeRequest,
+    PerguntasDeCompletudeResponse,
+)
 from jobsync.entrypoints.api.schemas.curriculo import (
     AdaptarCurriculoRequest,
     AdaptarCurriculoResponse,
     AvaliacaoCoerenciaResponse,
     AvaliacaoExperienciaResponse,
+    AuditarCurriculoRequest,
+    AuditoriaDoCurriculoResponse,
     AvaliarCoerenciaRequest,
     AvaliarExperienciaRequest,
     AnalisarAtsRequest,
@@ -135,6 +143,82 @@ def avaliar_experiencia(
     """Retorna score e categorias estruturadas para uma experiência profissional."""
     avaliacao = service.executar(body.to_dto())
     return AvaliacaoExperienciaResponse.from_domain(avaliacao)
+
+
+@router.post(
+    "/curriculos/auditar",
+    response_model=AuditoriaDoCurriculoResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Auditar o currículo adaptado em edição",
+    description=(
+        "Aponta as pendências do rascunho (requisito obrigatório sem evidência, nível de idioma, "
+        "versão não citada, métrica repetida, voz e tempo misturados e outras). Roda no servidor, "
+        "sem IA, para a tela atualizar as pendências a cada edição. Pendência crítica exige o "
+        "reconhecimento antes do PDF; pendência de atenção nunca bloqueia. O texto e o resultado "
+        "não são persistidos nem vão para log."
+    ),
+    responses={
+        status.HTTP_403_FORBIDDEN: {
+            "model": ProblemaResponse,
+            "description": "O perfil informado não pertence ao usuário autenticado.",
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "model": ProblemaResponse,
+            "description": "O perfil de origem do rascunho não foi encontrado.",
+        },
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "model": ProblemaResponse,
+            "description": (
+                "Perfil, rascunho ou análise da vaga ausente ou inválido, ou rascunho sem "
+                "experiências estruturadas (origem em PDF)."
+            ),
+        },
+    },
+)
+def auditar_curriculo_adaptado(
+    body: AuditarCurriculoRequest,
+    service: ServiceAuditarCurriculoDep,
+) -> AuditoriaDoCurriculoResponse:
+    """Devolve as pendências do rascunho em revisão."""
+    try:
+        pendencias = service.executar(body.to_dto())
+    except ValueError as erro:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(erro),
+        )
+    return AuditoriaDoCurriculoResponse.from_domain(pendencias)
+
+
+@router.post(
+    "/curriculos/perguntas-de-completude",
+    response_model=PerguntasDeCompletudeResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Perguntar o que falta no perfil: produtos, framework do cargo atual e versão",
+    description=(
+        "Devolve as perguntas que completam o perfil: produtos e sistemas nomeados de cada experiência sem "
+        "eles, o framework principal do cargo atual e a versão das tecnologias que a vaga pede com versão "
+        "e o perfil não cita. Roda no servidor, sem IA. O sistema só pergunta: nada é inferido nem gravado. "
+        "A resposta entra no perfil só depois da confirmação do usuário."
+    ),
+    responses={
+        status.HTTP_404_NOT_FOUND: {"model": ProblemaResponse, "description": "O perfil não foi encontrado."},
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "model": ProblemaResponse,
+            "description": "Perfil ou análise da vaga ausente ou inválido.",
+        },
+    },
+)
+def gerar_perguntas_de_completude(
+    body: GerarPerguntasDeCompletudeRequest,
+    service: ServiceGerarPerguntasDeCompletudeDep,
+) -> PerguntasDeCompletudeResponse:
+    """Devolve as perguntas de completude do perfil para a vaga."""
+    try:
+        perguntas = service.executar(body.to_dto())
+    except ValueError as erro:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro))
+    return PerguntasDeCompletudeResponse.from_domain(perguntas)
 
 
 @router.post(
@@ -359,6 +443,7 @@ def adaptar_curriculo(
         input_dto = body.to_dto(
             curriculo_pre_montado=fonte.curriculo,
             experiencias_profissionais=fonte.experiencias,
+            perfil_de_origem=fonte.perfil_de_origem,
         )
         output = service.executar(input_dto)
         pdf = _gerar_pdf_sem_revisao(gerar_pdf, input_dto, output.rascunho)
@@ -384,6 +469,7 @@ def _gerar_pdf_sem_revisao(
             cargo_alvo=input_dto.cargo_alvo,
             empresa_alvo=input_dto.empresa_alvo,
             data_referencia=input_dto.data_referencia,
+            criticas_reconhecidas=True,
         )
     )
 
@@ -638,6 +724,7 @@ def gerar_rascunho_adaptado(
             body.to_dto(
                 curriculo_pre_montado=fonte.curriculo,
                 experiencias_profissionais=fonte.experiencias,
+                perfil_de_origem=fonte.perfil_de_origem,
             )
         )
     except ValueError as erro:
@@ -661,6 +748,13 @@ def gerar_rascunho_adaptado(
         status.HTTP_422_UNPROCESSABLE_ENTITY: {
             "model": ProblemaResponse,
             "description": "Rascunho ou dados da vaga inválidos.",
+        },
+        status.HTTP_409_CONFLICT: {
+            "model": ProblemaResponse,
+            "description": (
+                "Há pendências críticas e `criticas_reconhecidas` não foi enviado "
+                "(código `PENDENCIAS_CRITICAS`)."
+            ),
         },
     },
 )

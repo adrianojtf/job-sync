@@ -17,11 +17,11 @@ Criar a `AuditoriaDoCurriculo`, serviço de domínio puro que devolve `Pendencia
 
 ## Subtarefas
 
-- [ ] 5.1 Testes vermelhos por código (caso positivo e negativo), incluindo "Desenvolvi", "Desenvolveu" e "Desenvolve" em cargo encerrado.
-- [ ] 5.2 Implementar VO, regras e `voz_verbal`.
-- [ ] 5.3 Integrar no `AdaptarCurriculoParaVaga` e no rascunho.
-- [ ] 5.4 Endpoint, schema e testes do router.
-- [ ] 5.5 Refatorar e rodar a regressão do contexto `curriculo`.
+- [x] 5.1 Testes vermelhos por código (caso positivo e negativo), incluindo "Desenvolvi", "Desenvolveu" e "Desenvolve" em cargo encerrado.
+- [x] 5.2 Implementar VO, regras e `voz_verbal`.
+- [x] 5.3 Integrar no `AdaptarCurriculoParaVaga` e no rascunho.
+- [x] 5.4 Endpoint, schema e testes do router.
+- [x] 5.5 Refatorar e rodar a regressão do contexto `curriculo`.
 
 ## Detalhes de Implementação
 
@@ -37,8 +37,8 @@ Complexidade: high. Dependências: 3.0, 4.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes de unidade dos componentes novos e alterados.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes de unidade dos componentes novos e alterados.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 
@@ -47,7 +47,7 @@ Complexidade: high. Dependências: 3.0, 4.0.
 - `curriculo/domain/auditoria_do_curriculo.py (novo)`
 - `curriculo/domain/pendencia_do_curriculo.py (novo)`
 - `curriculo/domain/voz_verbal.py (novo)`
-- `perfil_estruturado/domain/conquistas_parecidas.py`
+- `shared_kernel/domain/conquistas_parecidas.py` (movido de `perfil_estruturado/domain`, para evitar ciclo entre domínios)
 - `curriculo/domain/rascunho_curriculo_adaptado.py`
 - `curriculo/service_layer/adaptar_curriculo_para_vaga/service.py`
-- `entrypoints/api/routers/curriculo_router.py`
+- `entrypoints/api/routers/curriculo_router.py` (rota `POST /v1/curriculos/auditar`)

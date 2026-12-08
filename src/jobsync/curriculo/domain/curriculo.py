@@ -12,6 +12,8 @@ from dataclasses import dataclass, replace
 from enum import Enum, auto
 from typing import Optional
 
+from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
+
 
 class TipoSecao(Enum):
     """Tipos de seção reconhecidos no modelo de currículo.
@@ -57,6 +59,10 @@ class Curriculo:
     email: str
     linkedin: str
     secoes: tuple[SecaoCurriculo, ...]
+    contato: ContatoDoCandidato = ContatoDoCandidato()
+    """Telefone e cidade/UF do cabeçalho; o e-mail e o LinkedIn seguem nos campos acima."""
+    titulo_profissional: str = ""
+    """Título sob o nome no cabeçalho; vazio quando não há."""
 
     def __post_init__(self) -> None:
         if not self.nome_completo or not self.nome_completo.strip():

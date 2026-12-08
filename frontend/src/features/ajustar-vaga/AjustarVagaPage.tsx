@@ -196,10 +196,12 @@ function FluxoAjustarVaga({ estado }: { estado: EstadoAjustarVaga }) {
     vaga: AdaptarCurriculoEntrada,
     rascunho: RascunhoCurriculoAdaptado,
     analise: RascunhoAdaptado["analise_vaga"],
+    opcoes?: OpcoesDeConfirmacao,
   ) =>
     salvarAdaptado.mutate(
       {
         rascunho,
+        ...reconhecimentoDasCriticas(opcoes),
         idioma_alvo: vaga.idioma_alvo,
         cargo_alvo: vaga.cargo_alvo,
         empresa_alvo: vaga.empresa_alvo,
@@ -217,9 +219,13 @@ function FluxoAjustarVaga({ estado }: { estado: EstadoAjustarVaga }) {
       },
     );
 
-  const salvarEdicao = (id: string, rascunho: RascunhoCurriculoAdaptado) =>
+  const salvarEdicao = (
+    id: string,
+    rascunho: RascunhoCurriculoAdaptado,
+    opcoes?: OpcoesDeConfirmacao,
+  ) =>
     atualizarAdaptado.mutate(
-      { id, rascunho },
+      { id, rascunho, ...reconhecimentoDasCriticas(opcoes) },
       {
         onSuccess: (pdf) => {
           setPdfAtual(pdf);
@@ -304,8 +310,8 @@ function FluxoAjustarVaga({ estado }: { estado: EstadoAjustarVaga }) {
           guiaAts={guiaAts}
           gerando={salvarAdaptado.isPending}
           erro={salvarAdaptado.error?.message}
-          aoConfirmar={(rascunho) =>
-            confirmarRevisao(vagaEmRevisao, rascunho, adaptado.analise_vaga)
+          aoConfirmar={(rascunho, opcoes) =>
+            confirmarRevisao(vagaEmRevisao, rascunho, adaptado.analise_vaga, opcoes)
           }
           aoVoltar={descartarRevisao}
         />
@@ -329,7 +335,7 @@ function FluxoAjustarVaga({ estado }: { estado: EstadoAjustarVaga }) {
           guiaAts={guiaAts}
           gerando={atualizarAdaptado.isPending}
           erro={atualizarAdaptado.error?.message}
-          aoConfirmar={(rascunho) => salvarEdicao(pdfAtual.id, rascunho)}
+          aoConfirmar={(rascunho, opcoes) => salvarEdicao(pdfAtual.id, rascunho, opcoes)}
           aoVoltar={() => {
             atualizarAdaptado.reset();
             setEditando(false);
@@ -613,4 +619,11 @@ function CurriculoGerado({
       )}
     </div>
   );
+}
+
+type OpcoesDeConfirmacao = { criticasReconhecidas: true };
+
+/** O campo só viaja quando o usuário escolheu gerar mesmo com pendências críticas. */
+function reconhecimentoDasCriticas(opcoes?: OpcoesDeConfirmacao) {
+  return opcoes ? { criticas_reconhecidas: true } : {};
 }

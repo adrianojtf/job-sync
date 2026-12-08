@@ -101,6 +101,25 @@ describe("rascunhoParaFormulario", () => {
   });
 });
 
+describe("título sob o nome", () => {
+  it("leva o título do rascunho ao formulário e de volta, sem espaços nas pontas", () => {
+    const rascunho = { ...rascunhoDoPerfil, titulo: "Engenheira de Software" };
+
+    const formulario = rascunhoParaFormulario(rascunho);
+    const editado = formularioParaRascunho(
+      { ...formulario, titulo: "  Engenheira de Dados  " },
+      rascunho,
+    );
+
+    expect(formulario.titulo).toBe("Engenheira de Software");
+    expect(editado.titulo).toBe("Engenheira de Dados");
+  });
+
+  it("rascunho sem título começa com o campo vazio", () => {
+    expect(rascunhoParaFormulario(rascunhoDoPerfil).titulo).toBe("");
+  });
+});
+
 describe("tituloCompetencias", () => {
   it("sem título no rascunho nem seção de tecnologias, usa Competências", () => {
     expect(tituloCompetencias(rascunhoDePdf)).toBe("Competências");
@@ -119,6 +138,7 @@ describe("formularioParaRascunho", () => {
 
     expect(rascunho).toEqual({
       ...rascunhoDoPerfil,
+      titulo: "",
       secoes: [
         { tipo: "PERFIL", titulo: "Profile", conteudo: "Engenheira backend." },
         { tipo: "FORMACAO", titulo: "Formação acadêmica", conteudo: "ADS — Estácio" },

@@ -38,10 +38,56 @@ class EntradaDoCatalogo:
     def nomes(self) -> tuple[str, ...]:
         return (self.canonico, *self.aliases)
 
+    @property
+    def exibicao(self) -> str | None:
+        """Como o termo é escrito no currículo, quando o catálogo conhece a grafia oficial."""
+        return _EXIBICOES.get(self.canonico)
+
 
 def _e(canonico: str, aliases=(), membros=(), adjacentes=(), familia=None) -> EntradaDoCatalogo:
     return EntradaDoCatalogo(canonico, tuple(aliases), tuple(membros), tuple(adjacentes), familia)
 
+
+_EXIBICOES = {
+    "java": "Java",
+    "jvm": "JVM",
+    "golang": "Go",
+    "c#": "C#",
+    "python": "Python",
+    "typescript": "TypeScript",
+    "javascript": "JavaScript",
+    "kotlin": "Kotlin",
+    "postgresql": "PostgreSQL",
+    "mysql": "MySQL",
+    "oracle": "Oracle",
+    "sql server": "SQL Server",
+    "sql": "SQL",
+    "nosql": "NoSQL",
+    "orm": "ORM",
+    "jpa": "JPA",
+    "ddd": "DDD",
+    "tdd": "TDD",
+    "ci/cd": "CI/CD",
+    "rest apis": "REST APIs",
+    "spring boot": "Spring Boot",
+    "express.js": "Express.js",
+    "fastify": "Fastify",
+    "nestjs": "NestJS",
+    "fastapi": "FastAPI",
+    "django": "Django",
+    "flask": "Flask",
+    "laravel": "Laravel",
+    "asp.net": "ASP.NET",
+    "react": "React",
+    "docker": "Docker",
+    "kubernetes": "Kubernetes",
+    "aws": "AWS",
+    "kafka": "Kafka",
+    "rabbitmq": "RabbitMQ",
+    "linux": "Linux",
+    "git": "Git",
+    "oauth2": "OAuth2",
+}
 
 _BANCOS_SQL = ("postgresql", "postgres", "mysql", "oracle", "sql server", "sqlite", "db2", "mariadb")
 
@@ -191,7 +237,8 @@ ENTRADAS: tuple[EntradaDoCatalogo, ...] = (
         membros=("aws", "azure", "gcp", "google cloud", "amazon web services"),
     ),
     _e("aws", aliases=("amazon web services",)),
-    _e("kafka", familia="mensageria"),
+    _e("kafka", aliases=("apache kafka",), familia="mensageria"),
+    _e("react", aliases=("react.js", "reactjs", "react js"), familia="framework-frontend"),
     _e("rabbitmq", familia="mensageria"),
     _e(
         "mensageria",
@@ -238,6 +285,18 @@ class CatalogoDeEquivalencias:
             for adjacente in entrada.adjacentes:
                 self._registrar(termos, adjacente, TipoDeCobertura.ADJACENTE)
         return tuple(sorted(termos.items(), key=lambda par: _PRIORIDADE[par[1]]))
+
+    def entrada_do_termo(self, termo: str) -> EntradaDoCatalogo | None:
+        """A entrada cujo nome canônico ou alias é o termo, sem diferenciar caixa nem acento."""
+        chave = normalizar_para_comparacao(termo)
+        return next((entrada for entrada in self._entradas if chave in entrada.nomes), None)
+
+    def chave_canonica(self, termo: str) -> str:
+        """A chave que iguala sinônimos e variações de caixa, acento e espaços; vale para termo fora do catálogo."""
+        entrada = self.entrada_do_termo(termo)
+        if entrada is not None:
+            return entrada.canonico
+        return " ".join(normalizar_para_comparacao(termo).split())
 
     def termos_da_mesma_familia(self, termo: str) -> tuple[str, ...]:
         chave = normalizar_para_comparacao(termo)

@@ -16,11 +16,19 @@ Reunir as pendências na tela de revisão e exigir o reconhecimento das crítica
 
 ## Subtarefas
 
-- [ ] 6.1 Testes vermelhos do caso de uso e do router (409 e 200).
-- [ ] 6.2 Implementar backend do checkpoint.
-- [ ] 6.3 Vitest de `PontosParaConferir` e de `RevisaoCurriculoAdaptado`; implementar a UI.
-- [ ] 6.4 Playwright: pendência crítica, reconhecimento e geração.
-- [ ] 6.5 Refatorar e rodar as regressões.
+- [x] 6.1 Testes vermelhos do caso de uso e do router (409 e 200).
+- [x] 6.2 Implementar backend do checkpoint.
+- [x] 6.3 Vitest de `PontosParaConferir` e de `RevisaoCurriculoAdaptado`; implementar a UI.
+- [x] 6.4 Playwright: pendência crítica, reconhecimento e geração.
+- [x] 6.5 Refatorar e rodar as regressões.
+
+## Registro da execução
+
+- O PDF da tela sai de `SalvarCurriculoAdaptado` e `AtualizarCurriculoAdaptado`, não só de `GerarPdfCurriculoRevisado`. O checkpoint vale nos três casos de uso e usa a mesma regra de domínio (`exigir_reconhecimento_das_criticas`). `POST /v1/curriculos-adaptados`, `PUT /v1/curriculos-adaptados/{id}` e `POST /v1/curriculos-revisados` respondem 409 com `PENDENCIAS_CRITICAS`.
+- O servidor confere as pendências que o cliente envia no rascunho (a tela as recebe da adaptação e da rota de auditoria). Ele não recalcula a auditoria no PDF. É um checkpoint de reconhecimento do usuário, não uma barreira contra um cliente adulterado.
+- O fluxo legado `adaptar_curriculo` não tem revisão e passa `criticas_reconhecidas=True`.
+- A tela de edição de um currículo salvo (`EditarCurriculoAdaptadoPage`) não tem perfil de origem nem pendências guardadas; o checkpoint não aparece nela.
+- Não cumprido: `LacunasTecnologiaAviso` continua com a própria lista (`lacunas_tecnologia`). A auditoria não tem um código de pendência para essa lacuna; unir as duas listas exige decidir um código novo. Fica para decisão.
 
 ## Detalhes de Implementação
 
@@ -36,8 +44,8 @@ Complexidade: medium. Dependências: 5.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes de unidade dos componentes novos e alterados.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes de unidade dos componentes novos e alterados.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

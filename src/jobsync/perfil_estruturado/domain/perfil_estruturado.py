@@ -12,8 +12,10 @@ from dataclasses import dataclass, replace
 from enum import Enum, auto
 
 from jobsync.perfil_estruturado.domain.blocos_experiencia import chave_de_tecnologia
-from jobsync.perfil_estruturado.domain.conquistas_parecidas import sao_parecidas
+from jobsync.shared_kernel.domain.conquistas_parecidas import sao_parecidas
 from jobsync.perfil_estruturado.domain.exceptions import ExperienciaNaoEncontrada
+from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 from jobsync.shared_kernel.domain.rotulos_blocos_experiencia import BlocoExperiencia, rotulo_do_bloco
 from jobsync.shared_kernel.domain.texto_normalizado import normalizar_texto
 
@@ -52,6 +54,34 @@ class Conquista:
         object.__setattr__(self, "texto", self.texto.strip())
 
 
+class OrigemSkill(Enum):
+    """De onde veio uma skill da experiência, para a auditoria separar o que o usuário atestou."""
+
+    INFORMADA = auto()
+    EXTRAIDA = auto()
+    ADICIONADA_ATS = auto()
+
+
+@dataclass(frozen=True)
+class Skill:
+    """Uma skill da experiência e a origem dela."""
+
+    nome: str
+    origem: OrigemSkill
+
+    def __post_init__(self) -> None:
+        if not self.nome or not self.nome.strip():
+            raise ValueError("Cada skill da experiência precisa de texto.")
+        object.__setattr__(self, "nome", self.nome.strip())
+
+
+class TipoExperiencia(Enum):
+    """Emprego ou projeto pessoal: o projeto pessoal é sinalizado e comprimido no currículo."""
+
+    EMPREGO = auto()
+    PROJETO_PESSOAL = auto()
+
+
 def _itens_preenchidos(itens: tuple[str, ...], nome: str) -> tuple[str, ...]:
     if not all(item and item.strip() for item in itens):
         raise ValueError(f"Cada {nome} da experiência precisa de texto.")
@@ -82,7 +112,10 @@ class ExperienciaProfissional:
     conquistas: tuple[Conquista, ...] = ()
     contexto: str = ""
     responsabilidades: tuple[str, ...] = ()
-    skills: tuple[str, ...] = ()
+    skills: tuple[Skill, ...] = ()
+    tipo: TipoExperiencia = TipoExperiencia.EMPREGO
+    produtos: tuple[str, ...] = ()
+    """Produtos e sistemas nomeados da experiência, informados pelo usuário."""
 
     def __post_init__(self) -> None:
         if not self.empresa or not self.empresa.strip():
@@ -96,10 +129,13 @@ class ExperienciaProfissional:
         object.__setattr__(
             self, "responsabilidades", _itens_preenchidos(self.responsabilidades, "responsabilidade")
         )
-        skills = _itens_preenchidos(self.skills, "skill")
-        if len({chave_de_tecnologia(skill) for skill in skills}) != len(skills):
+        if len({chave_de_tecnologia(skill.nome) for skill in self.skills}) != len(self.skills):
             raise ValueError("A experiência não pode ter skills duplicadas.")
-        object.__setattr__(self, "skills", skills)
+        object.__setattr__(self, "produtos", _itens_preenchidos(self.produtos, "produto"))
+
+    @property
+    def nomes_das_skills(self) -> tuple[str, ...]:
+        return tuple(skill.nome for skill in self.skills)
 
     @property
     def eh_legada(self) -> bool:
@@ -124,7 +160,7 @@ class ExperienciaProfissional:
                 linhas.append(f"{rotulo_do_bloco(bloco, idioma)}:")
                 linhas.extend(f"- {item}" for item in itens)
         if self.skills:
-            linhas.append(f"{rotulo_do_bloco(BlocoExperiencia.SKILLS, idioma)}: {' | '.join(self.skills)}")
+            linhas.append(f"{rotulo_do_bloco(BlocoExperiencia.SKILLS, idioma)}: {' | '.join(self.nomes_das_skills)}")
         return "\n".join(linhas)
 
     def tem_responsabilidade(self, texto: str) -> bool:
@@ -171,6 +207,8 @@ class Idioma:
 
     idioma: str
     nivel: NivelIdioma
+    nivel_cefr: NivelCefr | None = None
+    """Nível em CEFR informado pelo usuário; o sistema não o deduz do `nivel`."""
 
     def __post_init__(self) -> None:
         if not self.idioma or not self.idioma.strip():
@@ -212,6 +250,10 @@ class PerfilEstruturado:
     tecnologias: tuple[str, ...]
     gravar_elucidacoes_no_perfil: bool = True
     """Se o conteúdo novo aprovado na edição guiada por ATS também é gravado no perfil (JOB-0049)."""
+    titulo_profissional: str = ""
+    """O título sob o nome no currículo, escrito pelo usuário; vazio quando ele não definiu."""
+    contato: ContatoDoCandidato = ContatoDoCandidato()
+    """Telefone e cidade/UF do cabeçalho; o e-mail e o LinkedIn seguem nos campos acima."""
 
     def __post_init__(self) -> None:
         if not self.perfil_identificador or not self.perfil_identificador.strip():
@@ -248,16 +290,52 @@ class PerfilEstruturado:
 
         return self._com_experiencia_atualizada(indice, adicionar)
 
-    def com_skill_na_experiencia(self, indice: int, skill: str) -> PerfilEstruturado:
-        """Perfil novo com a skill no fim da experiência; uma tecnologia já presente não se repete."""
+    def com_skill_na_experiencia(self, indice: int, skill: str, origem: OrigemSkill) -> PerfilEstruturado:
+        """Perfil novo com a skill no fim da experiência; uma tecnologia já presente não se repete.
+
+        Um sinônimo de skill existente também conta como presente e não muda a origem dela.
+        """
 
         def adicionar(experiencia: ExperienciaProfissional) -> ExperienciaProfissional:
-            existentes = {chave_de_tecnologia(item) for item in experiencia.skills}
+            existentes = {chave_de_tecnologia(item) for item in experiencia.nomes_das_skills}
             if chave_de_tecnologia(skill) in existentes:
                 return experiencia
-            return replace(experiencia, skills=(*experiencia.skills, skill))
+            return replace(experiencia, skills=(*experiencia.skills, Skill(skill, origem)))
 
         return self._com_experiencia_atualizada(indice, adicionar)
+
+    def com_produtos_na_experiencia(self, indice: int, produtos: tuple[str, ...]) -> PerfilEstruturado:
+        """Perfil novo com os produtos no fim da experiência; um nome já presente não se repete."""
+
+        def adicionar(experiencia: ExperienciaProfissional) -> ExperienciaProfissional:
+            existentes = {normalizar_texto(item) for item in experiencia.produtos}
+            novos: list[str] = []
+            for produto in produtos:
+                chave = normalizar_texto(produto)
+                if chave not in existentes:
+                    existentes.add(chave)
+                    novos.append(produto)
+            return replace(experiencia, produtos=(*experiencia.produtos, *novos))
+
+        return self._com_experiencia_atualizada(indice, adicionar)
+
+    def com_versao_na_skill(self, indice: int, tecnologia: str, versao: str) -> PerfilEstruturado:
+        """Perfil novo com a skill da experiência renomeada com a versão que o usuário informou.
+
+        A skill vira "Java 17" na mesma posição e passa a ter a origem INFORMADA. Levanta ValueError
+        se a experiência não tem a tecnologia: a versão não cria uma skill que o usuário não atestou.
+        """
+
+        def versionar(experiencia: ExperienciaProfissional) -> ExperienciaProfissional:
+            chave = chave_de_tecnologia(tecnologia)
+            posicoes = [i for i, skill in enumerate(experiencia.skills) if chave_de_tecnologia(skill.nome) == chave]
+            if not posicoes:
+                raise ValueError("A experiência não cita essa tecnologia.")
+            skills = list(experiencia.skills)
+            skills[posicoes[0]] = Skill(f"{skills[posicoes[0]].nome} {versao}", OrigemSkill.INFORMADA)
+            return replace(experiencia, skills=tuple(skills))
+
+        return self._com_experiencia_atualizada(indice, versionar)
 
     def com_responsabilidade_substituida(self, indice: int, original: str, nova: str) -> PerfilEstruturado:
         """Perfil novo com a responsabilidade trocada na mesma posição; levanta ValueError se não existir."""
@@ -299,7 +377,7 @@ class PerfilEstruturado:
         conhecidas = {chave_de_tecnologia(tecnologia) for tecnologia in self.tecnologias}
         ausentes: list[str] = []
         for experiencia in self.experiencias:
-            for skill in experiencia.skills:
+            for skill in experiencia.nomes_das_skills:
                 chave = chave_de_tecnologia(skill)
                 if chave not in conhecidas:
                     conhecidas.add(chave)

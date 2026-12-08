@@ -42,6 +42,8 @@ class SalvarPerfilEstruturado:
             idiomas=input_dto.idiomas,
             tecnologias=input_dto.tecnologias,
             gravar_elucidacoes_no_perfil=self._gravar_elucidacoes(input_dto),
+            titulo_profissional=input_dto.titulo_profissional,
+            contato=input_dto.contato,
         )
         tecnologias_incluidas = perfil.tecnologias_ausentes()
         salvo = self.repositorio.salvar(perfil.com_tecnologias_das_experiencias())

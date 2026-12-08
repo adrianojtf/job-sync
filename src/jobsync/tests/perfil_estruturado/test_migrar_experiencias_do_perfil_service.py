@@ -1,6 +1,6 @@
 import pytest
 
-from jobsync.perfil_estruturado import ExperienciaProfissional, PerfilEstruturado
+from jobsync.perfil_estruturado import ExperienciaProfissional, OrigemSkill, PerfilEstruturado, Skill
 from jobsync.perfil_estruturado.adapters.perfil_estruturado_repository_fake import (
     PerfilEstruturadoRepositoryFake,
 )
@@ -46,7 +46,7 @@ def _perfil(*experiencias: ExperienciaProfissional) -> PerfilEstruturado:
 
 
 LEGADA = ExperienciaProfissional("Neoway", "Dev Java", "2020", "Desenvolvi APIs em Java.")
-ESTRUTURADA = ExperienciaProfissional("Starian", "Dev", "2024", "", contexto="ERP.", skills=("Java",))
+ESTRUTURADA = ExperienciaProfissional("Starian", "Dev", "2024", "", contexto="ERP.", skills=(Skill("Java", OrigemSkill.INFORMADA),))
 
 
 @pytest.fixture

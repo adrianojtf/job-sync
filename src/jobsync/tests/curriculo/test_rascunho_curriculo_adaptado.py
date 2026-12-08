@@ -1,6 +1,12 @@
 """Testes do agregado RascunhoCurriculoAdaptado."""
 import pytest
 
+from jobsync.curriculo.domain.pendencia_do_curriculo import (
+    CodigoDePendencia,
+    PendenciaDoCurriculo,
+    SeveridadeDaPendencia,
+)
+from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
 from jobsync.curriculo import (
     AjusteTecnologia,
     CategoriaCompetencia,
@@ -87,7 +93,7 @@ class TestRascunhoCurriculoAdaptado:
         assert secao == SecaoCurriculo(
             TipoSecao.EXPERIENCIAS,
             "Professional Experience",
-            "Engenheiro de Software — Starian (2022 - Atual)\n"
+            "Engenheiro de Software — Starian (2022 - Present)\n"
             "- Desenvolvi APIs em Java.\n"
             "- Reduzi o tempo em 30%.\n"
             "Context: Plataforma financeira com milhares de usuários."
@@ -303,6 +309,80 @@ class TestRascunhoComSkillsNasCompetencias:
         assert rascunho.com_skills_nas_competencias() == rascunho
 
 
+class TestRascunhoComSkillsNasCompetenciasLimpas:
+    def _rascunho(self, competencias, skills, lacunas=()) -> RascunhoCurriculoAdaptado:
+        return RascunhoCurriculoAdaptado(
+            nome_completo="Ana Souza",
+            email="",
+            linkedin="",
+            secoes=(),
+            experiencias=(
+                ExperienciaAdaptada(
+                    cargo="Dev", empresa="Starian", periodo="2024", conquistas=("Entrega.",), skills=skills
+                ),
+            ),
+            competencias=competencias,
+            lacunas_tecnologia=lacunas,
+        )
+
+    def test_skill_nao_tecnica_nao_entra(self):
+        rascunho = self._rascunho(
+            (CategoriaCompetencia("Tecnologias", ("SQL",)),), ("Contas a Receber", "Flyway", "Liderança")
+        )
+
+        resultado = rascunho.com_skills_nas_competencias()
+
+        assert resultado.competencias == (CategoriaCompetencia("Tecnologias", ("SQL", "Flyway")),)
+
+    def test_skill_que_e_sinonimo_de_um_item_ja_presente_nao_entra(self):
+        rascunho = self._rascunho((CategoriaCompetencia("Bancos", ("PostgreSQL",)),), ("Postgres", "Apache Kafka"))
+
+        resultado = rascunho.com_skills_nas_competencias()
+
+        assert resultado.competencias == (
+            CategoriaCompetencia("Bancos", ("PostgreSQL",)),
+            CategoriaCompetencia("Tecnologias", ("Kafka",)),
+        )
+
+    def test_skills_repetidas_entre_experiencias_entram_uma_vez_e_na_ordem(self):
+        rascunho = RascunhoCurriculoAdaptado(
+            nome_completo="Ana Souza",
+            email="",
+            linkedin="",
+            secoes=(),
+            experiencias=(
+                ExperienciaAdaptada("Dev", "A", "2024", ("x",), skills=("Flyway", "Postgres")),
+                ExperienciaAdaptada("Dev", "B", "2022", ("y",), skills=("flyway", "Redis", "PostgreSQL")),
+            ),
+            competencias=(CategoriaCompetencia("Tecnologias", ("Java",)),),
+        )
+
+        resultado = rascunho.com_skills_nas_competencias()
+
+        assert resultado.competencias == (CategoriaCompetencia("Tecnologias", ("Java", "Flyway", "PostgreSQL", "Redis")),)
+
+    def test_termo_da_vaga_sem_evidencia_nunca_entra_pela_skill(self):
+        rascunho = self._rascunho(
+            (CategoriaCompetencia("Tecnologias", ("Java",)),), ("Kubernetes", "Flyway"), lacunas=("Kubernetes",)
+        )
+
+        resultado = rascunho.com_skills_nas_competencias()
+
+        assert resultado.competencias == (CategoriaCompetencia("Tecnologias", ("Java", "Flyway")),)
+
+    def test_lacuna_escrita_como_sinonimo_tambem_bloqueia_a_skill(self):
+        rascunho = self._rascunho(
+            (CategoriaCompetencia("Tecnologias", ("Java",)),), ("Kafka",), lacunas=("Apache Kafka",)
+        )
+
+        assert rascunho.com_skills_nas_competencias() == rascunho
+
+    def test_skill_so_nao_tecnica_devolve_o_mesmo_rascunho(self):
+        rascunho = self._rascunho((CategoriaCompetencia("Tecnologias", ("Java",)),), ("Liderança",))
+
+        assert rascunho.com_skills_nas_competencias() == rascunho
+
+
 class TestRotulosDasExperiencias:
     def test_um_rotulo_por_experiencia_na_ordem(self):
         rascunho = RascunhoCurriculoAdaptado.revisado(
@@ -328,3 +408,38 @@ class TestRotulosDasExperiencias:
         )
 
         assert rascunho.rotulos_das_experiencias() == ()
+
+
+class TestRascunhoComContato:
+    def test_o_contato_padrao_e_vazio(self):
+        assert _rascunho().contato == ContatoDoCandidato()
+
+    def test_para_curriculo_leva_o_contato(self):
+        contato = ContatoDoCandidato(telefone="+55 11 99999-0000", cidade="São Paulo", uf="SP")
+
+        curriculo = _rascunho(contato=contato).para_curriculo("pt")
+
+        assert curriculo.contato == contato
+
+
+class TestRascunhoComPendencias:
+    def _pendencia(self):
+        return PendenciaDoCurriculo(
+            CodigoDePendencia.METRICA_FRACA,
+            SeveridadeDaPendencia.ATENCAO,
+            "Experiências",
+            "Conquista sem número.",
+            "Inclua o resultado.",
+        )
+
+    def test_nasce_sem_pendencias(self):
+        assert _rascunho().pendencias == ()
+
+    def test_com_pendencias_devolve_um_rascunho_novo_sem_alterar_o_conteudo(self):
+        original = _rascunho(experiencias=(_experiencia(),))
+
+        auditado = original.com_pendencias([self._pendencia()])
+
+        assert auditado.pendencias == (self._pendencia(),)
+        assert original.pendencias == ()
+        assert auditado.experiencias == original.experiencias

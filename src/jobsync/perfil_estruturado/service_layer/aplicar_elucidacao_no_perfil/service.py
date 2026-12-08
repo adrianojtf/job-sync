@@ -8,7 +8,12 @@ from __future__ import annotations
 
 from jobsync.curriculo.domain.achado_ats import DestinoDoConteudo
 from jobsync.perfil_estruturado.domain.exceptions import PerfilEstruturadoNaoEncontrado
-from jobsync.perfil_estruturado.domain.perfil_estruturado import Conquista, OrigemConquista, PerfilEstruturado
+from jobsync.perfil_estruturado.domain.perfil_estruturado import (
+    Conquista,
+    OrigemConquista,
+    OrigemSkill,
+    PerfilEstruturado,
+)
 from jobsync.perfil_estruturado.domain.perfil_estruturado_repository import PerfilEstruturadoRepository
 from jobsync.perfil_estruturado.service_layer.aplicar_elucidacao_no_perfil.dtos import (
     AplicarElucidacaoNoPerfilInputDto,
@@ -44,7 +49,7 @@ class AplicarElucidacaoNoPerfil:
                 return perfil.com_responsabilidade_substituida(indice, item.substitui, texto)
             return perfil.com_responsabilidade_na_experiencia(indice, texto)
         if item.destino is DestinoDoConteudo.SKILL:
-            return perfil.com_skill_na_experiencia(indice, texto)
+            return perfil.com_skill_na_experiencia(indice, texto, OrigemSkill.ADICIONADA_ATS)
         if item.destino is DestinoDoConteudo.CONTEXTO:
             return perfil.com_contexto_na_experiencia(indice, texto)
         if AplicarElucidacaoNoPerfil._existe(perfil, indice, item):

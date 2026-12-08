@@ -60,7 +60,10 @@ class TestPerfilEstruturadoRouter:
         experiencia = corpo["experiencias"][0]
         assert experiencia["contexto"] == "ERP para construção civil."
         assert experiencia["responsabilidades"] == ["Projetar telas"]
-        assert experiencia["skills"] == ["Java", "Flyway"]
+        assert experiencia["skills"] == [
+            {"nome": "Java", "origem": "INFORMADA"},
+            {"nome": "Flyway", "origem": "INFORMADA"},
+        ]
         assert corpo["tecnologias"] == ["Java", "Flyway"]
         assert corpo["tecnologias_incluidas"] == ["Flyway"]
         assert repositorio.buscar_por_perfil("adriano").tecnologias == ("Java", "Flyway")
@@ -96,7 +99,10 @@ class TestPerfilEstruturadoRouter:
 
         resposta = client.get("/v1/perfil-estruturado/adriano")
 
-        assert resposta.json()["experiencias"][0]["skills"] == ["Java", "Flyway"]
+        assert resposta.json()["experiencias"][0]["skills"] == [
+            {"nome": "Java", "origem": "INFORMADA"},
+            {"nome": "Flyway", "origem": "INFORMADA"},
+        ]
         assert resposta.json()["tecnologias_incluidas"] == []
 
 
@@ -153,7 +159,10 @@ class TestMigracaoDeExperienciasRouter:
         experiencia = resposta.json()["experiencias"][0]
         assert experiencia["contexto"] == "ERP."
         assert experiencia["conquistas"][0]["texto"] == "Atendi 1.000 usuários"
-        assert experiencia["skills"] == ["Java", "SQL"]
+        assert experiencia["skills"] == [
+            {"nome": "Java", "origem": "EXTRAIDA"},
+            {"nome": "SQL", "origem": "EXTRAIDA"},
+        ]
         assert experiencia["descricao"] == ""
         assert repositorio.buscar_por_perfil("adriano").experiencias[0].skills == ()
 
@@ -199,3 +208,100 @@ class TestValidacaoDoPerfilRouter:
         resposta = client.put("/v1/perfil-estruturado/adriano", json=corpo)
 
         assert resposta.status_code == 200
+
+
+class TestQualidadeDoCurriculoNoPerfilRouter:
+    def test_skills_com_origem_sao_gravadas_e_devolvidas(self, client: TestClient, repositorio):
+        corpo = _corpo()
+        corpo["experiencias"][0]["skills"] = [
+            {"nome": "Java", "origem": "INFORMADA"},
+            {"nome": "Kafka", "origem": "ADICIONADA_ATS"},
+            {"nome": "Flyway", "origem": "EXTRAIDA"},
+        ]
+
+        resposta = client.put("/v1/perfil-estruturado/adriano", json=corpo)
+
+        assert resposta.status_code == 200
+        assert resposta.json()["experiencias"][0]["skills"] == corpo["experiencias"][0]["skills"]
+        assert [s.origem.name for s in repositorio.buscar_por_perfil("adriano").experiencias[0].skills] == [
+            "INFORMADA",
+            "ADICIONADA_ATS",
+            "EXTRAIDA",
+        ]
+
+    def test_skill_em_texto_simples_continua_aceita_como_informada(self, client: TestClient):
+        resposta = client.put("/v1/perfil-estruturado/adriano", json=_corpo())
+
+        assert resposta.json()["experiencias"][0]["skills"][0] == {"nome": "Java", "origem": "INFORMADA"}
+
+    def test_origem_de_skill_desconhecida_devolve_422(self, client: TestClient):
+        corpo = _corpo()
+        corpo["experiencias"][0]["skills"] = [{"nome": "Java", "origem": "PALPITE"}]
+
+        assert client.put("/v1/perfil-estruturado/adriano", json=corpo).status_code == 422
+
+    def test_sinonimos_na_mesma_experiencia_devolvem_422(self, client: TestClient):
+        corpo = _corpo()
+        corpo["experiencias"][0]["skills"] = ["Postgres", "PostgreSQL"]
+
+        assert client.put("/v1/perfil-estruturado/adriano", json=corpo).status_code == 422
+
+    def test_tipo_e_produtos_da_experiencia_sao_gravados_e_devolvidos(self, client: TestClient):
+        corpo = _corpo()
+        corpo["experiencias"][0].update(tipo="PROJETO_PESSOAL", produtos=["Portal do Cliente"])
+
+        resposta = client.put("/v1/perfil-estruturado/adriano", json=corpo)
+
+        experiencia = resposta.json()["experiencias"][0]
+        assert experiencia["tipo"] == "PROJETO_PESSOAL"
+        assert experiencia["produtos"] == ["Portal do Cliente"]
+
+    def test_experiencia_sem_tipo_e_emprego_e_sem_produtos(self, client: TestClient):
+        experiencia = client.put("/v1/perfil-estruturado/adriano", json=_corpo()).json()["experiencias"][0]
+
+        assert experiencia["tipo"] == "EMPREGO"
+        assert experiencia["produtos"] == []
+
+    def test_tipo_de_experiencia_desconhecido_devolve_422(self, client: TestClient):
+        corpo = _corpo()
+        corpo["experiencias"][0]["tipo"] = "HOBBY"
+
+        assert client.put("/v1/perfil-estruturado/adriano", json=corpo).status_code == 422
+
+    def test_titulo_e_contato_sao_gravados_e_devolvidos(self, client: TestClient, repositorio):
+        corpo = _corpo(
+            titulo_profissional="Engenheiro de Software Backend",
+            contato={"telefone": "+55 11 99999-0000", "cidade": "São Paulo", "uf": "SP"},
+        )
+
+        resposta = client.put("/v1/perfil-estruturado/adriano", json=corpo)
+
+        assert resposta.json()["titulo_profissional"] == "Engenheiro de Software Backend"
+        assert resposta.json()["contato"] == {"telefone": "+55 11 99999-0000", "cidade": "São Paulo", "uf": "SP"}
+        assert repositorio.buscar_por_perfil("adriano").contato.localizacao == "São Paulo, SP"
+        assert client.get("/v1/perfil-estruturado/adriano").json()["contato"]["uf"] == "SP"
+
+    def test_perfil_sem_titulo_nem_contato_devolve_vazios(self, client: TestClient):
+        resposta = client.put("/v1/perfil-estruturado/adriano", json=_corpo())
+
+        assert resposta.json()["titulo_profissional"] == ""
+        assert resposta.json()["contato"] == {"telefone": "", "cidade": "", "uf": ""}
+
+    def test_idioma_com_nivel_cefr_e_devolvido_sem_converter_o_nivel_antigo(self, client: TestClient):
+        corpo = _corpo(idiomas=[{"idioma": "Inglês", "nivel": "INTERMEDIARIO", "nivel_cefr": "B2"}])
+
+        resposta = client.put("/v1/perfil-estruturado/adriano", json=corpo)
+
+        assert resposta.json()["idiomas"] == [{"idioma": "Inglês", "nivel": "INTERMEDIARIO", "nivel_cefr": "B2"}]
+
+    def test_idioma_sem_nivel_cefr_devolve_nulo(self, client: TestClient):
+        corpo = _corpo(idiomas=[{"idioma": "Inglês", "nivel": "INTERMEDIARIO"}])
+
+        resposta = client.put("/v1/perfil-estruturado/adriano", json=corpo)
+
+        assert resposta.json()["idiomas"][0]["nivel_cefr"] is None
+
+    def test_nivel_cefr_invalido_devolve_422(self, client: TestClient):
+        corpo = _corpo(idiomas=[{"idioma": "Inglês", "nivel": "INTERMEDIARIO", "nivel_cefr": "B3"}])
+
+        assert client.put("/v1/perfil-estruturado/adriano", json=corpo).status_code == 422

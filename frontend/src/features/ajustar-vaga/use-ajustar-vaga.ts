@@ -4,7 +4,7 @@ import type {
   AdaptarCurriculoEntrada,
   AnalisarAtsEntrada,
   ConfirmarCandidaturaEntrada,
-  RascunhoCurriculoAdaptado,
+  AtualizarCurriculoAdaptadoEntrada,
   SalvarCurriculoAdaptadoEntrada,
 } from "../../api/tipos";
 import { usePerfilAtivo } from "../../shared/sessao/use-perfil-ativo";
@@ -41,8 +41,11 @@ export function useAjustarVaga() {
     }),
     // A edição também troca o PDF da candidatura já confirmada: a biblioteca de PDFs muda.
     atualizarAdaptado: useMutation({
-      mutationFn: ({ id, rascunho }: { id: string; rascunho: RascunhoCurriculoAdaptado }) =>
-        api.atualizarCurriculoAdaptado(id, { perfil_identificador: perfil, rascunho }),
+      mutationFn: ({
+        id,
+        ...dados
+      }: { id: string } & Omit<AtualizarCurriculoAdaptadoEntrada, "perfil_identificador">) =>
+        api.atualizarCurriculoAdaptado(id, { perfil_identificador: perfil, ...dados }),
       onSuccess: () =>
         Promise.all([
           queryClient.invalidateQueries({ queryKey: chaveCurriculosAdaptados(perfil) }),

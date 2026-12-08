@@ -35,18 +35,23 @@ class CurriculoAdaptadoSalvarRequest(BaseModel):
     data_referencia: date | None = Field(
         default=None, description="Data de referência para o nome do arquivo."
     )
+    criticas_reconhecidas: bool = Field(
+        default=False,
+        description="O usuário escolheu gerar o PDF mesmo com pendências críticas.",
+    )
 
     def to_dto(self) -> SalvarCurriculoAdaptadoInputDto:
         """Converte para o DTO; levanta ValueError se o rascunho ou a análise forem inválidos."""
         return SalvarCurriculoAdaptadoInputDto(
             perfil_identificador=self.perfil_identificador,
-            rascunho=self.rascunho.to_domain(),
+            rascunho=self.rascunho.to_domain_com_pendencias(),
             idioma_alvo=self.idioma_alvo,
             cargo_alvo=self.cargo_alvo,
             empresa_alvo=self.empresa_alvo,
             descricao_vaga=self.descricao_vaga,
             analise_vaga=self.analise_vaga.to_domain(),
             data_referencia=self.data_referencia,
+            criticas_reconhecidas=self.criticas_reconhecidas,
         )
 
 
@@ -60,14 +65,19 @@ class CurriculoAdaptadoAtualizarRequest(BaseModel):
     data_referencia: date | None = Field(
         default=None, description="Data de referência para o nome do arquivo."
     )
+    criticas_reconhecidas: bool = Field(
+        default=False,
+        description="O usuário escolheu gerar o PDF mesmo com pendências críticas.",
+    )
 
     def to_dto(self, curriculo_id: str) -> AtualizarCurriculoAdaptadoInputDto:
         """Converte para o DTO; levanta ValueError se o rascunho for inválido."""
         return AtualizarCurriculoAdaptadoInputDto(
             curriculo_id=curriculo_id,
             perfil_identificador=self.perfil_identificador,
-            rascunho=self.rascunho.to_domain(),
+            rascunho=self.rascunho.to_domain_com_pendencias(),
             data_referencia=self.data_referencia,
+            criticas_reconhecidas=self.criticas_reconhecidas,
         )
 
 

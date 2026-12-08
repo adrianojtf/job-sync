@@ -41,3 +41,27 @@
   padding: 0;
   margin: 0;
 }
+.pendencias {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pendencia {
+  display: grid;
+  gap: 2px;
+}
+.severidade {
+  font-weight: 700;
+}
+.acaoDireta {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

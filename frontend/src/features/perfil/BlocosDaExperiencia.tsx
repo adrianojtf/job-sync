@@ -11,6 +11,7 @@ import {
   EXPERIENCIA_PERFIL_VAZIA,
   ehLegada,
   experienciaDaDescricao,
+  TIPOS_EXPERIENCIA,
   type FormularioPerfil,
 } from "./formulario-perfil";
 import { SugestaoBlocosDaExperiencia } from "./SugestaoBlocosDaExperiencia";
@@ -57,6 +58,13 @@ export function BlocosDaExperiencia({ form, indice }: Props) {
           )}
         </>
       )}
+      <Field
+        tipoCampo="select"
+        rotulo="Tipo"
+        ajuda="Projeto pessoal é sinalizado e resumido no currículo, sem passar por emprego."
+        opcoes={TIPOS_EXPERIENCIA}
+        {...form.register(`${base}.tipo`)}
+      />
       <Field
         tipoCampo="textarea"
         rotulo="Contexto"

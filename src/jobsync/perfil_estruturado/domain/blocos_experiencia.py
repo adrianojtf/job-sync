@@ -10,14 +10,19 @@ import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 
+from jobsync.shared_kernel.domain.catalogo_equivalencias import CatalogoDeEquivalencias
 from jobsync.shared_kernel.domain.rotulos_blocos_experiencia import BlocoExperiencia, bloco_do_rotulo
 
 _MARCADOR_DE_ITEM = re.compile(r"^[-•●*]\s*")
+_CATALOGO = CatalogoDeEquivalencias()
 
 
 def chave_de_tecnologia(texto: str) -> str:
-    """Chave de comparação de uma tecnologia: sem caixa e com espaços simples (mantém `C#` e `C++`)."""
-    return " ".join(texto.split()).casefold()
+    """Chave de comparação de uma tecnologia: sem caixa nem acento, com espaços simples e sinônimos iguais.
+
+    Mantém `C#` e `C++` distintos; "Postgres" e "PostgreSQL" têm a mesma chave.
+    """
+    return _CATALOGO.chave_canonica(texto)
 
 
 def sem_repeticao(itens: Iterable[str], chave: Callable[[str], str] = chave_de_tecnologia) -> tuple[str, ...]:

@@ -11,6 +11,7 @@ from jobsync.curriculo import (
     ExperienciaParaAvaliacao,
     RascunhoCurriculoAdaptado,
 )
+from jobsync.curriculo.domain.perfil_de_origem import PerfilDeOrigem
 from jobsync.vaga import AnaliseVaga, AvaliacaoDescricaoVaga
 
 
@@ -42,6 +43,8 @@ class AdaptarCurriculoParaVagaInputDto:
     curriculo_pre_montado: Curriculo | None = None
     data_referencia: date | None = None
     experiencias_profissionais: tuple[ExperienciaParaAvaliacao, ...] | None = None
+    perfil_de_origem: PerfilDeOrigem | None = None
+    """O perfil que sustenta o currículo, para a auditoria; sem ele, o currículo de partida faz esse papel."""
 
 
 @dataclass(frozen=True)

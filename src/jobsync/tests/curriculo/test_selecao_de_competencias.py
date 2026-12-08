@@ -208,7 +208,7 @@ class TestRestringirAosPermitidos:
 
         resultado = restringir_aos_permitidos(categorias, ("Java", "Python"))
 
-        assert resultado == (CategoriaCompetencia("Linguagens", ("Java", "python")),)
+        assert resultado == (CategoriaCompetencia("Linguagens", ("Java", "Python")),)
 
     def test_nao_muda_o_que_ja_esta_dentro_dos_permitidos(self):
         categorias = (CategoriaCompetencia("Linguagens", ("Java", "Python")),)
@@ -269,3 +269,67 @@ class TestCatalogoNaSelecao:
 
         assert resultado.permitidos == ("RabbitMQ",)
         assert resultado.lacunas == ("Kafka",)
+
+
+class TestSelecaoNormalizaOsPermitidos:
+    def test_sinonimos_do_candidato_aparecem_uma_vez_na_forma_canonica(self):
+        resultado = _selecionar(itens=("Postgres", "PostgreSQL", "Java"))
+
+        assert resultado.permitidos == ("PostgreSQL", "Java")
+
+    def test_item_nao_tecnico_do_candidato_nao_e_permitido(self):
+        resultado = _selecionar(itens=("Java", "Contas a Receber", "Suporte técnico de primeiro nível"))
+
+        assert resultado.permitidos == ("Java",)
+
+    def test_item_descartado_por_nao_ser_tecnico_fica_disponivel_para_a_revisao(self):
+        resultado = _selecionar(itens=("Java", "Contas a Receber", "Liderança"))
+
+        assert resultado.descartados == ("Contas a Receber", "Liderança")
+
+    def test_sem_item_descartado_a_lista_e_vazia(self):
+        assert _selecionar(itens=("Java",)).descartados == ()
+
+    def test_requisito_da_vaga_com_evidencia_entra_na_forma_canonica(self):
+        resultado = _selecionar(
+            itens=("Kafka",),
+            textos=("Integrei serviços com Apache Kafka.",),
+            requisitos=(_requisito("Apache Kafka"),),
+        )
+
+        assert resultado.permitidos == ("Kafka",)
+        assert resultado.lacunas == ()
+
+    def test_equivalencia_aplicada_que_e_sinonimo_de_um_item_nao_duplica(self):
+        resultado = _selecionar(itens=("PostgreSQL",), equivalencias=(EquivalenciaTecnologia("MySQL", "Postgres"),))
+
+        assert resultado.permitidos == ("PostgreSQL",)
+
+
+class TestRestringirAosPermitidosComSinonimos:
+    def test_tag_da_ia_que_e_sinonimo_de_um_permitido_assume_a_forma_canonica(self):
+        categorias = (CategoriaCompetencia("Bancos", ("Postgres", "Redis")),)
+
+        resultado = restringir_aos_permitidos(categorias, ("PostgreSQL",))
+
+        assert resultado == (CategoriaCompetencia("Bancos", ("PostgreSQL",)),)
+
+    def test_item_repetido_entre_categorias_fica_so_na_primeira(self):
+        categorias = (
+            CategoriaCompetencia("Bancos", ("PostgreSQL",)),
+            CategoriaCompetencia("Backend", ("Java", "Postgres")),
+        )
+
+        resultado = restringir_aos_permitidos(categorias, ("PostgreSQL", "Java"))
+
+        assert resultado == (
+            CategoriaCompetencia("Bancos", ("PostgreSQL",)),
+            CategoriaCompetencia("Backend", ("Java",)),
+        )
+
+    def test_item_nao_tecnico_que_a_ia_devolveu_e_descartado(self):
+        categorias = (CategoriaCompetencia("Outros", ("Java", "Liderança")),)
+
+        resultado = restringir_aos_permitidos(categorias, ("Java", "Liderança"))
+
+        assert resultado == (CategoriaCompetencia("Outros", ("Java",)),)

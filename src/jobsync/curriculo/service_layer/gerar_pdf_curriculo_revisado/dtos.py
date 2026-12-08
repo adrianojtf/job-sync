@@ -17,6 +17,8 @@ class GerarPdfCurriculoRevisadoInputDto:
     cargo_alvo: str
     empresa_alvo: str
     data_referencia: date | None = None
+    criticas_reconhecidas: bool = False
+    """O usuário escolheu gerar mesmo com pendências críticas; atenção nunca exige isso."""
 
 
 @dataclass(frozen=True)

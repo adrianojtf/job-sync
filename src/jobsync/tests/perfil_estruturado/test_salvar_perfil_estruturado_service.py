@@ -8,7 +8,9 @@ from jobsync.perfil_estruturado import (
     FormacaoAcademica,
     Idioma,
     NivelIdioma,
+    OrigemSkill,
     PerfilEstruturado,
+    Skill,
 )
 from jobsync.perfil_estruturado.domain.perfil_estruturado_repository import PerfilEstruturadoRepository
 from jobsync.perfil_estruturado.service_layer.salvar_perfil_estruturado import (
@@ -80,7 +82,8 @@ class TestSalvarPerfilEstruturadoComSkills:
         repositorio = RepositorioFake()
         use_case = SalvarPerfilEstruturado(repositorio=repositorio)
         experiencia = ExperienciaProfissional(
-            empresa="Starian", cargo="Dev", periodo="2024", descricao="", skills=("Java", "Flyway")
+            empresa="Starian", cargo="Dev", periodo="2024", descricao="",
+            skills=(Skill("Java", OrigemSkill.INFORMADA), Skill("Flyway", OrigemSkill.INFORMADA)),
         )
 
         resultado = use_case.executar(_input_dto(experiencias=(experiencia,), tecnologias=("java", "SQL")))

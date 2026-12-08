@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from typing import Tuple
 
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
+
 
 class CategoriaRequisitoTecnico(Enum):
     """Categorias gerais de requisitos técnicos extraídos de uma vaga."""
@@ -97,6 +99,7 @@ class RequisitoTecnico:
     trecho_origem: str | None = None
     barreira: bool = False
     descritivo: bool = False
+    nivel_minimo: NivelCefr | None = None
 
     def __post_init__(self) -> None:
         if not self.nome or not self.nome.strip():

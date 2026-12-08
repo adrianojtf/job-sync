@@ -12,7 +12,9 @@ from jobsync.perfil_estruturado import (
     Idioma,
     NivelIdioma,
     OrigemConquista,
+    OrigemSkill,
     PerfilEstruturado,
+    Skill,
 )
 
 
@@ -224,6 +226,10 @@ class TestComConquistaNaExperiencia:
             )
 
 
+def _skills(*nomes: str) -> tuple[Skill, ...]:
+    return tuple(Skill(nome, OrigemSkill.INFORMADA) for nome in nomes)
+
+
 def _experiencia_com_blocos(**overrides) -> ExperienciaProfissional:
     dados = dict(empresa="Starian", cargo="Dev", periodo="2024 - Atual", descricao="")
     dados.update(overrides)
@@ -240,12 +246,12 @@ class TestBlocosDaExperiencia:
 
     def test_normaliza_espacos_nas_pontas_dos_blocos(self):
         experiencia = _experiencia_com_blocos(
-            contexto="  ERP financeiro.  ", responsabilidades=(" Projetar telas ",), skills=(" Java ",)
+            contexto="  ERP financeiro.  ", responsabilidades=(" Projetar telas ",), skills=_skills(" Java ")
         )
 
         assert experiencia.contexto == "ERP financeiro."
         assert experiencia.responsabilidades == ("Projetar telas",)
-        assert experiencia.skills == ("Java",)
+        assert experiencia.nomes_das_skills == ("Java",)
 
     def test_responsabilidade_vazia_levanta_erro(self):
         with pytest.raises(ValueError, match="responsabilidade"):
@@ -253,16 +259,16 @@ class TestBlocosDaExperiencia:
 
     def test_skill_vazia_levanta_erro(self):
         with pytest.raises(ValueError, match="skill"):
-            _experiencia_com_blocos(skills=("Java", ""))
+            _experiencia_com_blocos(skills=_skills("Java", ""))
 
     def test_skills_repetidas_ignorando_caixa_levantam_erro(self):
         with pytest.raises(ValueError, match="duplicadas"):
-            _experiencia_com_blocos(skills=("Java", "java"))
+            _experiencia_com_blocos(skills=_skills("Java", "java"))
 
     def test_skills_c_e_c_sustenido_nao_sao_duplicadas(self):
-        experiencia = _experiencia_com_blocos(skills=("C", "C#", "C++"))
+        experiencia = _experiencia_com_blocos(skills=_skills("C", "C#", "C++"))
 
-        assert experiencia.skills == ("C", "C#", "C++")
+        assert experiencia.nomes_das_skills == ("C", "C#", "C++")
 
     def test_experiencia_legada_tem_descricao_e_nenhum_bloco(self):
         assert _experiencia_com_blocos(descricao="Backend em Java.").eh_legada is True
@@ -272,7 +278,7 @@ class TestBlocosDaExperiencia:
         [
             {"contexto": "ERP."},
             {"responsabilidades": ("Projetar",)},
-            {"skills": ("Java",)},
+            {"skills": _skills("Java")},
         ],
     )
     def test_experiencia_com_algum_bloco_nao_e_legada(self, bloco):
@@ -290,7 +296,7 @@ class TestBlocosDaExperiencia:
 class TestSincroniaDeSkills:
     def test_tecnologias_ausentes_lista_skills_que_nao_constam_nas_gerais(self):
         perfil = _perfil_estruturado(
-            experiencias=(_experiencia_com_blocos(skills=("Java", "Flyway")),),
+            experiencias=(_experiencia_com_blocos(skills=_skills("Java", "Flyway")),),
             tecnologias=("java", "SQL"),
         )
 
@@ -298,7 +304,7 @@ class TestSincroniaDeSkills:
 
     def test_comparacao_ignora_caixa_e_espacos_extras(self):
         perfil = _perfil_estruturado(
-            experiencias=(_experiencia_com_blocos(skills=("Rest  APIs",)),),
+            experiencias=(_experiencia_com_blocos(skills=_skills("Rest  APIs")),),
             tecnologias=("REST APIs",),
         )
 
@@ -307,8 +313,8 @@ class TestSincroniaDeSkills:
     def test_skill_repetida_em_duas_experiencias_aparece_uma_vez(self):
         perfil = _perfil_estruturado(
             experiencias=(
-                _experiencia_com_blocos(skills=("Java", "React")),
-                _experiencia_com_blocos(empresa="Outra", skills=("react", "WildFly")),
+                _experiencia_com_blocos(skills=_skills("Java", "React")),
+                _experiencia_com_blocos(empresa="Outra", skills=_skills("react", "WildFly")),
             ),
         )
 
@@ -316,7 +322,7 @@ class TestSincroniaDeSkills:
 
     def test_com_tecnologias_das_experiencias_inclui_no_fim_da_lista(self):
         perfil = _perfil_estruturado(
-            experiencias=(_experiencia_com_blocos(skills=("Java", "Flyway")),),
+            experiencias=(_experiencia_com_blocos(skills=_skills("Java", "Flyway")),),
             tecnologias=("SQL", "Java"),
         )
 
@@ -326,7 +332,7 @@ class TestSincroniaDeSkills:
         assert perfil.tecnologias == ("SQL", "Java")
 
     def test_sem_skills_ausentes_devolve_o_mesmo_perfil(self):
-        perfil = _perfil_estruturado(experiencias=(_experiencia_com_blocos(skills=("Java",)),), tecnologias=("Java",))
+        perfil = _perfil_estruturado(experiencias=(_experiencia_com_blocos(skills=_skills("Java")),), tecnologias=("Java",))
 
         assert perfil.com_tecnologias_das_experiencias() == perfil
 
@@ -341,7 +347,7 @@ class TestElucidacoesNaExperiencia:
         return _perfil_estruturado(
             experiencias=(
                 _experiencia_com_blocos(
-                    responsabilidades=("Manter APIs.",), skills=("Java",), contexto="Time de pagamentos."
+                    responsabilidades=("Manter APIs.",), skills=_skills("Java"), contexto="Time de pagamentos."
                 ),
                 _experiencia_com_blocos(empresa="Outra", cargo="QA"),
             )
@@ -368,14 +374,14 @@ class TestElucidacoesNaExperiencia:
             self._perfil().com_responsabilidade_na_experiencia(0, "  ")
 
     def test_adiciona_skill_no_fim(self):
-        atualizado = self._perfil().com_skill_na_experiencia(0, "Kafka")
+        atualizado = self._perfil().com_skill_na_experiencia(0, "Kafka", OrigemSkill.INFORMADA)
 
-        assert atualizado.experiencias[0].skills == ("Java", "Kafka")
+        assert atualizado.experiencias[0].nomes_das_skills == ("Java", "Kafka")
 
     def test_skill_repetida_por_chave_de_tecnologia_nao_duplica(self):
-        atualizado = self._perfil().com_skill_na_experiencia(0, " java ")
+        atualizado = self._perfil().com_skill_na_experiencia(0, " java ", OrigemSkill.INFORMADA)
 
-        assert atualizado.experiencias[0].skills == ("Java",)
+        assert atualizado.experiencias[0].nomes_das_skills == ("Java",)
 
     def test_contexto_novo_substitui_o_anterior(self):
         atualizado = self._perfil().com_contexto_na_experiencia(0, "Plataforma de pagamentos B2B.")
@@ -385,9 +391,9 @@ class TestElucidacoesNaExperiencia:
     def test_nao_altera_o_perfil_original(self):
         perfil = self._perfil()
 
-        perfil.com_skill_na_experiencia(0, "Kafka")
+        perfil.com_skill_na_experiencia(0, "Kafka", OrigemSkill.INFORMADA)
 
-        assert perfil.experiencias[0].skills == ("Java",)
+        assert perfil.experiencias[0].nomes_das_skills == ("Java",)
 
     @pytest.mark.parametrize("indice", [-1, 2, 10])
     def test_indice_fora_das_experiencias_levanta_erro(self, indice):
@@ -396,7 +402,7 @@ class TestElucidacoesNaExperiencia:
         with pytest.raises(ExperienciaNaoEncontrada):
             perfil.com_responsabilidade_na_experiencia(indice, "Algo.")
         with pytest.raises(ExperienciaNaoEncontrada):
-            perfil.com_skill_na_experiencia(indice, "Kafka")
+            perfil.com_skill_na_experiencia(indice, "Kafka", OrigemSkill.INFORMADA)
         with pytest.raises(ExperienciaNaoEncontrada):
             perfil.com_contexto_na_experiencia(indice, "Algo.")
 

@@ -2,6 +2,8 @@ import type {
   AdaptarCurriculoEntrada,
   AnalisarAtsEntrada,
   AvaliacaoCoerencia,
+  AuditarCurriculoEntrada,
+  AuditoriaDoCurriculo,
   AvaliarCoerenciaEntrada,
   AdicaoDeSkillEntrada,
   AdicaoDeSkillNoPerfil,
@@ -44,6 +46,9 @@ import type {
   Lacunas,
   LacunasEntrada,
   PerfilEstruturado,
+  PerguntaDeCompletude,
+  PerguntasDeCompletudeEntrada,
+  RespostaDeCompletude,
   PerfilEstruturadoEntrada,
   RascunhoAdaptado,
   SalvarCurriculoAdaptadoEntrada,
@@ -111,6 +116,13 @@ export interface ApiClient {
     experienciaIndice: number,
     itens: ItemElucidadoAprovado[],
   ): Promise<PerfilEstruturado>;
+  /** Perguntas de produtos, framework do cargo atual e versão; locais e sem IA, não salvam nada (JOB-0053). */
+  gerarPerguntasDeCompletude(dados: PerguntasDeCompletudeEntrada): Promise<PerguntaDeCompletude[]>;
+  /** Grava no perfil as respostas que o usuário confirmou, se o perfil permitir (JOB-0053). */
+  aplicarCompletudeNoPerfil(
+    perfil: string,
+    respostas: RespostaDeCompletude[],
+  ): Promise<PerfilEstruturado>;
   /** Reescritas propostas para incluir uma skill do ATS em responsabilidades existentes; não salva nada (JOB-0050). */
   proporEncaixesDeSkill(dados: EncaixeDeSkillEntrada): Promise<PropostaDeEncaixe[]>;
   /** Grava no perfil a skill adicionada e as reescritas aceitas, se o perfil permitir (JOB-0050). */
@@ -125,6 +137,11 @@ export interface ApiClient {
    * É um aviso: nada é salvo nem bloqueado. Responde 502 se o provedor estiver indisponível.
    */
   avaliarCoerencia(dados: AvaliarCoerenciaEntrada): Promise<AvaliacaoCoerencia>;
+  /**
+   * Audita o rascunho em edição (JOB-0053): local, síncrono e sem IA. Devolve as pendências, as
+   * críticas primeiro.
+   */
+  auditarCurriculo(dados: AuditarCurriculoEntrada): Promise<AuditoriaDoCurriculo>;
   /** Sugere, via IA, um novo texto para uma seção (JOB-0034). Nada é alterado no servidor. */
   sugerirAjusteSecao(dados: SugerirAjusteSecaoEntrada): Promise<SugestaoSecao>;
   /** Sugere, via IA, uma nova descrição para uma experiência (JOB-0034). */

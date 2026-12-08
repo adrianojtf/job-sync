@@ -3,6 +3,7 @@
 import pytest
 
 from jobsync.entrypoints.api.schemas.vaga import AnaliseVagaSchema
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 from jobsync.vaga import (
     AnaliseVaga,
     CategoriaRequisitoTecnico,
@@ -56,6 +57,7 @@ class TestAnaliseVagaSchema:
             "trecho_origem": None,
             "barreira": False,
             "descritivo": False,
+            "nivel_minimo": None,
         }
         assert schema.ambiguidade == ["Desejável Kafka"]
         assert schema.texto_original == "Vaga Java com Kafka"
@@ -136,5 +138,38 @@ class TestAnaliseVagaSchema:
                         {"nome": "Go", "categoria": "TECNOLOGIA", "tipo": "EXPLICITO", "anos_minimos": -1}
                     ],
                     "texto_original": "Vaga Go",
+                }
+            )
+
+
+class TestNivelMinimoNoSchema:
+    def test_o_nivel_minimo_de_idioma_faz_a_ida_e_a_volta(self):
+        analise = AnaliseVaga(
+            requisitos=(
+                RequisitoTecnico(
+                    nome="Inglês",
+                    categoria=CategoriaRequisitoTecnico.IDIOMA,
+                    tipo=TipoRequisitoTecnico.EXPLICITO,
+                    origem=OrigemRequisitoTecnico.DESCRICAO_VAGA,
+                    nivel_minimo=NivelCefr.B2,
+                ),
+            ),
+            ambiguidade=(),
+            texto_original="Inglês B2",
+        )
+
+        schema = AnaliseVagaSchema.from_domain(analise)
+
+        assert schema.requisitos[0].nivel_minimo == "B2"
+        assert schema.to_domain() == analise
+
+    def test_rejeita_nivel_que_nao_e_cefr(self):
+        with pytest.raises(ValueError):
+            AnaliseVagaSchema.model_validate(
+                {
+                    "requisitos": [
+                        {"nome": "Inglês", "categoria": "IDIOMA", "tipo": "EXPLICITO", "nivel_minimo": "avançado"}
+                    ],
+                    "texto_original": "Vaga",
                 }
             )

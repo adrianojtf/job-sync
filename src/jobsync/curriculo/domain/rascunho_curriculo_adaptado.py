@@ -18,6 +18,7 @@ from jobsync.curriculo.domain.competencias import CATEGORIA_PADRAO, CategoriaCom
 from jobsync.curriculo.domain.curriculo import Curriculo, SecaoCurriculo, TipoSecao
 from jobsync.curriculo.domain.equivalencia_tecnologia import AjusteTecnologia
 from jobsync.curriculo.domain.experiencia_adaptada import ExperienciaAdaptada
+from jobsync.curriculo.domain.normalizador_de_competencias import NormalizadorDeCompetencias
 from jobsync.curriculo.domain.rotulos_experiencia import rotulo_contexto
 from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
 
@@ -126,19 +127,27 @@ class RascunhoCurriculoAdaptado:
     def com_skills_nas_competencias(self) -> RascunhoCurriculoAdaptado:
         """Rascunho novo com as skills das experiências que faltam nas competências, em "Tecnologias".
 
-        A comparação ignora a caixa e a categoria. Sem competências por categoria, nada muda.
+        A skill passa pelas mesmas regras dos demais itens: entra na forma canônica, sem repetir um
+        item que já está (sinônimo ou variação de grafia), e só se for técnica. Um termo da vaga sem
+        evidência no perfil (`lacunas_tecnologia`) nunca entra. Sem competências por categoria,
+        nada muda.
         """
         if self.competencias is None:
             return self
+        normalizador = NormalizadorDeCompetencias()
         conhecidas = {
-            tag.strip().casefold() for categoria in self.competencias for tag in categoria.tags
+            normalizador.forma_canonica(tag).casefold() for categoria in self.competencias for tag in categoria.tags
         }
         ausentes: list[str] = []
-        for experiencia in self.experiencias or ():
-            for skill in experiencia.skills:
-                if skill.strip().casefold() not in conhecidas:
-                    conhecidas.add(skill.strip().casefold())
-                    ausentes.append(skill)
+        for skill in normalizador.normalizar(
+            [skill for experiencia in self.experiencias or () for skill in experiencia.skills]
+        ):
+            if skill.casefold() in conhecidas or any(
+                normalizador.mesmo_item(skill, lacuna) for lacuna in self.lacunas_tecnologia
+            ):
+                continue
+            conhecidas.add(skill.casefold())
+            ausentes.append(skill)
         if not ausentes:
             return self
         padrao = next((c for c in self.competencias if c.nome == CATEGORIA_PADRAO), None)

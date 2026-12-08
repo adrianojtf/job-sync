@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from jobsync.curriculo.domain.competencias import CategoriaCompetencia
 from jobsync.curriculo.domain.equivalencia_tecnologia import EquivalenciaTecnologia, menciona_tecnologia
+from jobsync.curriculo.domain.normalizador_de_competencias import NormalizadorDeCompetencias
 from jobsync.shared_kernel.domain.catalogo_equivalencias import CatalogoDeEquivalencias, TipoDeCobertura
 from jobsync.vaga import CategoriaRequisitoTecnico, RequisitoTecnico
 from jobsync.vaga.domain.analise_vaga import ImportanciaRequisito
@@ -40,6 +41,8 @@ class ResultadoDaSelecao:
     """Tecnologias e ferramentas da vaga sem evidência, na ordem em que a vaga as cita."""
     relevantes: tuple[str, ...] = ()
     """Os permitidos que a vaga pede; sobrevivem ao corte pelo teto."""
+    descartados: tuple[str, ...] = ()
+    """Itens do candidato que não são técnicos e ficaram de fora, para a revisão."""
 
 
 def _chave(texto: str) -> str:
@@ -52,6 +55,7 @@ _COBERTURAS_QUE_COMPROVAM = (TipoDeCobertura.EXATA, TipoDeCobertura.SINONIMO, Ti
 class SelecaoDeCompetencias:
     def __init__(self, catalogo: CatalogoDeEquivalencias | None = None) -> None:
         self._catalogo = catalogo or CatalogoDeEquivalencias()
+        self._normalizador = NormalizadorDeCompetencias(self._catalogo)
 
     def _menciona(self, texto: str, requisito: str) -> bool:
         """O texto cita o requisito ou um termo que o comprova (sinônimo ou membro); adjacente não comprova."""
@@ -68,11 +72,9 @@ class SelecaoDeCompetencias:
         requisitos_da_vaga: Sequence[RequisitoTecnico],
         equivalencias: Sequence[EquivalenciaTecnologia],
     ) -> ResultadoDaSelecao:
-        permitidos: dict[str, str] = {}
-        for item in itens_do_candidato:
-            if item.strip():
-                permitidos.setdefault(_chave(item), item.strip())
-        itens = tuple(permitidos.values())
+        normalizacao = self._normalizador.analisar(itens_do_candidato)
+        itens = normalizacao.itens
+        permitidos: dict[str, str] = {_chave(item): item for item in itens}
 
         nomes_da_vaga = self._nomes_considerados(requisitos_da_vaga)
         for nome in nomes_da_vaga:
@@ -87,7 +89,7 @@ class SelecaoDeCompetencias:
             if _chave(nome) not in permitidos
             and not any(self._menciona(item, nome) for item in itens)
         )
-        lista = tuple(permitidos.values())
+        lista = self._normalizador.normalizar(tuple(permitidos.values()))
         relevantes = tuple(
             item
             for nome in nomes_da_vaga
@@ -95,7 +97,9 @@ class SelecaoDeCompetencias:
             if menciona_tecnologia(item, nome) or menciona_tecnologia(nome, item)
         )
         relevantes = tuple(dict.fromkeys(relevantes))
-        return ResultadoDaSelecao(permitidos=lista, lacunas=lacunas, relevantes=relevantes)
+        return ResultadoDaSelecao(
+            permitidos=lista, lacunas=lacunas, relevantes=relevantes, descartados=normalizacao.descartados
+        )
 
     @staticmethod
     def _nomes_considerados(requisitos: Sequence[RequisitoTecnico]) -> tuple[str, ...]:
@@ -111,15 +115,27 @@ class SelecaoDeCompetencias:
 
 
 def restringir_aos_permitidos(
-    categorias: Sequence[CategoriaCompetencia], permitidos: Collection[str]
+    categorias: Sequence[CategoriaCompetencia],
+    permitidos: Collection[str],
+    normalizador: NormalizadorDeCompetencias | None = None,
 ) -> tuple[CategoriaCompetencia, ...]:
-    """Descarta o que a IA acrescentou fora do conjunto permitido; categoria sem item some."""
-    chaves = {_chave(item) for item in permitidos}
+    """Descarta o que a IA acrescentou fora do conjunto permitido; categoria sem item some.
+
+    Cada tag assume a forma canônica e o item que se repete entre categorias fica só na primeira.
+    """
+    normalizador = normalizador or NormalizadorDeCompetencias()
+    chaves = {_chave(normalizador.forma_canonica(item)) for item in permitidos if normalizador.eh_tecnico(item)}
+    vistas: set[str] = set()
     resultado = []
     for categoria in categorias:
-        restantes = tuple(tag for tag in categoria.tags if _chave(tag) in chaves)
+        restantes = []
+        for tag in categoria.tags:
+            canonica = normalizador.forma_canonica(tag)
+            if _chave(canonica) in chaves and normalizador.eh_tecnico(canonica) and _chave(canonica) not in vistas:
+                vistas.add(_chave(canonica))
+                restantes.append(canonica)
         if restantes:
-            resultado.append(CategoriaCompetencia(categoria.nome, restantes))
+            resultado.append(CategoriaCompetencia(categoria.nome, tuple(restantes)))
     return tuple(resultado)
 
 

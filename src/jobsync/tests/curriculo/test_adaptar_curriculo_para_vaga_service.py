@@ -1103,6 +1103,45 @@ class TestAdaptarCurriculoComSkillsDasExperiencias:
         assert rascunho.experiencias[0].responsabilidades == ("Projetar telas.",)
 
 
+class AjustadorExperienciaComSkillsSujasFake(AjustadorExperienciaFake):
+    def ajustar(self, experiencia, contexto, diretrizes):
+        base = super().ajustar(experiencia, contexto, diretrizes)
+        return ExperienciaAdaptada(
+            cargo=base.cargo,
+            empresa=base.empresa,
+            periodo=base.periodo,
+            conquistas=base.conquistas,
+            contexto=base.contexto,
+            skills=("Postgres", "Contas a Receber", "Kubernetes", "Flyway"),
+        )
+
+
+class TestCompetenciasLimpasNaAdaptacao:
+    def test_sinonimos_devolvidos_pela_ia_aparecem_uma_vez_na_forma_canonica(self):
+        ajustador = AjustadorTextoDeTecnologiasFake("Bancos: Postgres, PostgreSQL\nBackend: Java, java")
+
+        rascunho = _adaptar_vaga(_curriculo_com_tecnologias("PostgreSQL, Java"), ajustador).rascunho
+
+        assert rascunho.competencias == (
+            CategoriaCompetencia("Bancos", ("PostgreSQL",)),
+            CategoriaCompetencia("Backend", ("Java",)),
+        )
+
+    def test_skill_nao_tecnica_e_termo_da_vaga_sem_evidencia_nao_entram_pelas_experiencias(self):
+        ajustador = AjustadorTextoDeTecnologiasFake("Bancos: PostgreSQL")
+
+        rascunho = _adaptar_vaga(
+            _curriculo_com_tecnologias("PostgreSQL"),
+            ajustador,
+            requisitos=(_requisito("Kubernetes"),),
+            experiencias=_experiencias_exemplo(),
+            ajustador_experiencia=AjustadorExperienciaComSkillsSujasFake(),
+        ).rascunho
+
+        assert _tags(rascunho) == ["PostgreSQL", "Flyway"]
+        assert rascunho.lacunas_tecnologia == ("Kubernetes",)
+
+
 class TestAdaptarCurriculoParaVagaMedicao:
     def test_mede_cada_etapa_com_indice_das_experiencias_e_o_total(self, caplog):
         import logging

@@ -260,10 +260,11 @@ class AdaptarCurriculoParaVaga:
             itens, textos, contexto.analise_vaga.requisitos, plano.equivalencias_aplicadas
         )
         logger.info(
-            "Competências selecionadas (itens=%d, permitidos=%d, lacunas=%d).",
+            "Competências selecionadas (itens=%d, permitidos=%d, lacunas=%d, nao_tecnicos=%d).",
             len(itens),
             len(selecao.permitidos),
             len(selecao.lacunas),
+            len(selecao.descartados),
         )
         return selecao
 

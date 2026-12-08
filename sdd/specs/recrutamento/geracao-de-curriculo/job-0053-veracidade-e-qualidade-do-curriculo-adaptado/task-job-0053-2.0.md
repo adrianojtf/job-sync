@@ -16,10 +16,10 @@ Criar o `NormalizadorDeCompetencias` e fazer as skills das experiências passare
 
 ## Subtarefas
 
-- [ ] 2.1 Testes vermelhos do normalizador com os casos do currículo da Kron.
-- [ ] 2.2 Testes vermelhos de `com_skills_nas_competencias` e de `SelecaoDeCompetencias` (skill não técnica, sem evidência, ordem).
-- [ ] 2.3 Implementar normalizador e ampliar o catálogo.
-- [ ] 2.4 Integrar em `_filtrar_competencias` e em `com_skills_nas_competencias`; refatorar e rodar a regressão.
+- [x] 2.1 Testes vermelhos do normalizador com os casos do currículo da Kron.
+- [x] 2.2 Testes vermelhos de `com_skills_nas_competencias` e de `SelecaoDeCompetencias` (skill não técnica, sem evidência, ordem).
+- [x] 2.3 Implementar normalizador e ampliar o catálogo.
+- [x] 2.4 Integrar em `_filtrar_competencias` e em `com_skills_nas_competencias`; refatorar e rodar a regressão.
 
 ## Detalhes de Implementação
 
@@ -35,8 +35,8 @@ Complexidade: medium. Dependências: nenhuma.
 
 ## Testes da Tarefa
 
-- [ ] Testes de unidade dos componentes novos e alterados.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes de unidade dos componentes novos e alterados.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

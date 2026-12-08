@@ -2,7 +2,8 @@
 
 O layout segue o modelo de referência do JOB-0016: cabeçalho centralizado com o nome em
 caixa alta e o contato com link, seções com título em caixa alta e linha azul-marinho,
-tecnologias uma categoria por linha e corpo em parágrafos conforme o conteúdo de cada seção.
+tecnologias uma categoria por linha (a última seção) e corpo em parágrafos conforme o conteúdo de cada seção.
+Cada experiência (ou formação) é mantida inteira na mesma página, quando cabe em uma.
 Cores, tamanhos e fontes vêm de `EstiloCurriculoPdf`.
 """
 from __future__ import annotations
@@ -14,6 +15,7 @@ import re
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import (
     HRFlowable,
+    KeepTogether,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -32,12 +34,12 @@ from jobsync.curriculo.domain.gerador_pdf_port import GeradorPdfPort
 from jobsync.shared_kernel.domain import CatalogoLocalizacao
 
 _ORDEM_SECOES = (
-    TipoSecao.TECNOLOGIAS,
     TipoSecao.PERFIL,
     TipoSecao.EXPERIENCIAS,
     TipoSecao.FORMACAO,
     TipoSecao.CERTIFICACOES,
     TipoSecao.IDIOMAS,
+    TipoSecao.TECNOLOGIAS,
 )
 logger = logging.getLogger(__name__)
 
@@ -297,7 +299,7 @@ class GeradorPdfClient(GeradorPdfPort):
             if bloco.contexto:
                 itens.append(Paragraph(self._escape_text(bloco.contexto), self._estilo.contexto))
 
-        return [self._linha_de_empresa_e_periodo(bloco), *itens]
+        return [KeepTogether([self._linha_de_empresa_e_periodo(bloco), *itens])]
 
     def _itens_por_blocos(self, bloco: BlocoExperiencia) -> list:
         itens = []

@@ -265,7 +265,7 @@ def test_layout_titulo_de_secao_em_caixa_alta_bold_11_azul_com_linha_de_largura_
     pagina = _pagina_do_pdf(_curriculo_com(_tecnologias("Languages: Java"), _perfil("Texto")))
 
     titulos = [linha for linha in pagina.extract_text_lines() if linha["text"] in ("SKILLS", "PROFILE")]
-    assert [titulo["text"] for titulo in titulos] == ["SKILLS", "PROFILE"]
+    assert [titulo["text"] for titulo in titulos] == ["PROFILE", "SKILLS"]
     caractere = titulos[0]["chars"][0]
     assert caractere["fontname"].endswith("Carlito-Bold")
     assert round(caractere["size"]) == 11
@@ -577,19 +577,19 @@ def test_layout_nome_comeca_no_topo_do_modelo():
 
 def test_layout_ritmo_vertical_das_secoes_segue_o_modelo():
     secoes = (
-        _tecnologias("Languages: Java\nFrameworks: Spring Boot"),
         _perfil("Resumo."),
         SecaoCurriculo(TipoSecao.EXPERIENCIAS, "Experiências", "Starian Mar 2026 - Present\nSoftware Engineer"),
+        _tecnologias("Languages: Java\nFrameworks: Spring Boot"),
     )
     pagina = _pagina_do_pdf(_curriculo_com(*secoes))
 
     topos = _topos(pagina)
-    assert abs((topos["Languages: Java"] - topos["SKILLS"]) - 22.1) < 0.7
-    assert abs((topos["Frameworks: Spring Boot"] - topos["Languages: Java"]) - 14.8) < 0.3
-    assert abs((topos["PROFILE"] - topos["Frameworks: Spring Boot"]) - 27.9) < 1.0
     assert abs((topos["EXPERIENCE"] - topos["Resumo."]) - 27.9) < 1.0
     assert abs((topos["Starian Mar 2026 - Present"] - topos["EXPERIENCE"]) - 26.3) < 1.0
     assert abs((topos["Software Engineer"] - topos["Starian Mar 2026 - Present"]) - 14.8) < 0.5
+    assert abs((topos["SKILLS"] - topos["Software Engineer"]) - 27.9) < 1.0
+    assert abs((topos["Languages: Java"] - topos["SKILLS"]) - 22.1) < 0.7
+    assert abs((topos["Frameworks: Spring Boot"] - topos["Languages: Java"]) - 14.8) < 0.3
 
 
 def test_layout_ritmo_vertical_das_experiencias_segue_o_modelo():
@@ -770,3 +770,50 @@ def test_experiencia_estruturada_sem_um_bloco_nao_deixa_rotulo_solto():
     assert "Key Achievements:" in linhas
     assert not any(linha.startswith(("Key Responsibilities", "Technologies", "Context")) for linha in linhas)
 
+
+
+def _experiencia_longa(numero: int, responsabilidades: int = 6) -> str:
+    topicos = "\n".join(
+        f"- Responsabilidade {numero}.{i} com texto longo o bastante para ocupar mais de uma linha no PDF final "
+        "e forçar a quebra de página no meio da lista."
+        for i in range(responsabilidades)
+    )
+    return (
+        f"Engenheiro {numero} — Empresa {numero} (2020 - 2021)\n"
+        f"Contexto: Time de pagamentos {numero}.\n"
+        f"Responsabilidades:\n{topicos}\n"
+        f"Skills: Java | Kafka {numero}"
+    )
+
+
+def _paginas_do_pdf(curriculo: Curriculo) -> list:
+    return pdfplumber.open(io.BytesIO(GeradorPdfClient().gerar(curriculo, "en"))).pages
+
+
+def test_secao_de_tecnologias_fica_por_ultimo():
+    curriculo = _curriculo_com(
+        _tecnologias("Languages: Python"),
+        _perfil("Resumo."),
+        SecaoCurriculo(TipoSecao.EXPERIENCIAS, "Experiências", _experiencia_longa(1, 1)),
+        SecaoCurriculo(TipoSecao.FORMACAO, "Formação", "Estácio - ADS"),
+        SecaoCurriculo(TipoSecao.IDIOMAS, "Idiomas", "Inglês — Avançado"),
+    )
+
+    titulos = [linha for linha in _linhas_de_texto(_pagina_do_pdf(curriculo)) if linha.isupper()]
+
+    assert titulos[-1] == "SKILLS"
+    assert titulos[1:4] == ["PROFILE", "EXPERIENCE", "EDUCATION"]
+
+
+def test_experiencia_nao_e_cortada_no_meio_entre_paginas():
+    experiencias = "\n\n".join(_experiencia_longa(n) for n in range(1, 6))
+    curriculo = _curriculo_com(
+        _perfil("Resumo."), SecaoCurriculo(TipoSecao.EXPERIENCIAS, "Experiências", experiencias)
+    )
+
+    paginas = [pagina.extract_text() for pagina in _paginas_do_pdf(curriculo)]
+
+    assert len(paginas) > 1
+    for numero in range(1, 6):
+        abertura, fechamento = f"Empresa {numero}", f"Kafka {numero}"
+        assert [abertura in texto for texto in paginas] == [fechamento in texto for texto in paginas]

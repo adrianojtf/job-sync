@@ -54,9 +54,17 @@ empresa ou do time; "skill" quando o requisito é uma tecnologia ou ferramenta.
 - "tipo_evidencia" é "resultado" (algo mudou) ou "uso" (algo foi aplicado).
 - "experiencia" é o número da experiência listada em que o item mais provavelmente cabe, ou null.
 
-Cada requisito faltante aparece em exatamente uma das listas, começando pelo nome do requisito. Cada item deve ser um tópico independente e autocontido (será exibido
-como um item de lista para o candidato), não um parágrafo corrido cobrindo
-todos os requisitos juntos.
+Agrupamento: requisitos faltantes que cabem no mesmo texto do currículo, ou seja, na mesma \
+responsabilidade principal, formam um único tópico, e o tópico começa listando todos os nomes \
+(ex: "RAG, MCP e agentes de IA: explicite onde você construiu soluções de IA generativa na \
+experiência X"). Agrupe só requisitos do mesmo tipo de lista (todos ajustes de redação ou todas \
+lacunas) e que caibam na mesma experiência. Requisitos de responsabilidades diferentes ficam em \
+tópicos separados. Mesmo agrupados, cada requisito segue com o seu próprio item em "achados".
+
+Cada requisito faltante aparece em exatamente uma das listas, dentro de um tópico que começa pelo \
+nome do requisito (ou dos requisitos agrupados). Cada item deve ser um tópico independente e \
+autocontido (será exibido como um item de lista para o candidato), não um parágrafo corrido \
+cobrindo todos os requisitos juntos.
 """
 
 
@@ -189,7 +197,8 @@ class GerarSugestoesAtsClient(GerarSugestoesAtsPort):
             "Para cada requisito faltante, diga: (1) se há evidência de experiência "
             "relacionada em alguma seção do currículo que poderia ser tornada mais "
             "explícita, e onde; ou (2) se é uma lacuna real de experiência, sem "
-            "sugerir invenção de fatos."
+            "sugerir invenção de fatos. Agrupe em um único tópico os requisitos que "
+            "cabem na mesma responsabilidade principal."
         )
 
         def executar() -> SugestoesAts:

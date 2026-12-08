@@ -19,11 +19,13 @@ class ClienteOpenAIFake:
     def __init__(self, resposta):
         self.resposta = resposta
         self.prompt_usuario: str | None = None
+        self.prompt_sistema: str | None = None
         self.chamado = False
 
     def solicitar_json(self, prompt_sistema: str, prompt_usuario: str) -> dict:
         self.chamado = True
         self.prompt_usuario = prompt_usuario
+        self.prompt_sistema = prompt_sistema
         return self.resposta
 
 
@@ -137,6 +139,40 @@ class TestAnonimizacaoDasSugestoes:
         assert "Fulano" not in cliente_fake.prompt_usuario
         assert "fulano@example.com" not in cliente_fake.prompt_usuario
         assert "Python" in cliente_fake.prompt_usuario
+
+
+class TestAgrupamentoDeRequisitosRelacionados:
+    def test_o_prompt_pede_um_topico_unico_para_requisitos_da_mesma_responsabilidade(self):
+        cliente_fake = ClienteOpenAIFake({"ajustes_de_redacao": ["RAG, MCP e agentes de IA: ..."]})
+        requisitos = (_requisito("RAG"), _requisito("MCP"), _requisito("Agentes de IA"))
+        analise = AnaliseVaga(requisitos=requisitos, ambiguidade=(), texto_original="vaga")
+        resultado_ats = ResultadoAtsScore(nota=40, requisitos_faltantes=requisitos)
+
+        GerarSugestoesAtsClient(cliente_openai=cliente_fake).gerar_separadas(_curriculo(), analise, resultado_ats)
+
+        assert "mesma responsabilidade" in cliente_fake.prompt_sistema
+        assert "RAG, MCP e agentes de IA" in cliente_fake.prompt_sistema
+        assert "mesma responsabilidade" in cliente_fake.prompt_usuario
+
+    def test_requisitos_agrupados_continuam_com_um_achado_cada(self):
+        resposta = {
+            "ajustes_de_redacao": ["RAG, MCP e Agentes de IA: explicite o uso na experiência 0."],
+            "lacunas": [],
+            "achados": [
+                {"requisito": nome, "lacuna_real": False, "destino": "responsabilidade", "experiencia": 0}
+                for nome in ("RAG", "MCP", "Agentes de IA")
+            ],
+        }
+        requisitos = (_requisito("RAG"), _requisito("MCP"), _requisito("Agentes de IA"))
+        analise = AnaliseVaga(requisitos=requisitos, ambiguidade=(), texto_original="vaga")
+        resultado_ats = ResultadoAtsScore(nota=40, requisitos_faltantes=requisitos)
+
+        sugestoes = GerarSugestoesAtsClient(cliente_openai=ClienteOpenAIFake(resposta)).gerar_separadas(
+            _curriculo(), analise, resultado_ats, experiencias=("Dev na ACME",)
+        )
+
+        assert len(sugestoes.ajustes_de_redacao) == 1
+        assert [a.requisito for a in sugestoes.achados] == ["RAG", "MCP", "Agentes de IA"]
 
 
 class TestSugestoesSeparadas:

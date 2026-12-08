@@ -127,6 +127,58 @@ class TestAplicarElucidacaoNoPerfil:
         assert repositorio.buscar_por_perfil("adriano").experiencias[1].skills == ("Java",)
 
 
+class TestEdicaoDeItemExistente:
+    @pytest.fixture
+    def repositorio(self) -> PerfilEstruturadoRepositoryFake:
+        repositorio = PerfilEstruturadoRepositoryFake()
+        experiencias = (
+            _perfil().experiencias[0],
+            ExperienciaProfissional(
+                "TechCorp",
+                "Engenheiro",
+                "2022",
+                "",
+                responsabilidades=("Manter APIs.", "Fazer code review."),
+                conquistas=(Conquista("Reduzi o tempo de deploy em 30%."),),
+                skills=("Java",),
+            ),
+        )
+        repositorio.salvar(_perfil(experiencias=experiencias))
+        return repositorio
+
+    def test_responsabilidade_editada_troca_a_original_na_mesma_posicao(self, repositorio):
+        item = ItemParaOPerfil(DestinoDoConteudo.RESPONSABILIDADE, "Mantive APIs com Kafka.", "Manter APIs.")
+
+        perfil = _executar(repositorio, item)
+
+        assert perfil.experiencias[1].responsabilidades == ("Mantive APIs com Kafka.", "Fazer code review.")
+
+    def test_conquista_editada_troca_a_original_e_vira_de_elucidacao(self, repositorio):
+        item = ItemParaOPerfil(
+            DestinoDoConteudo.CONQUISTA, "Reduzi o tempo de deploy em 30% com pipelines.", "Reduzi o tempo de deploy em 30%."
+        )
+
+        perfil = _executar(repositorio, item)
+
+        conquistas = perfil.experiencias[1].conquistas
+        assert conquistas == (
+            Conquista("Reduzi o tempo de deploy em 30% com pipelines.", OrigemConquista.ELUCIDACAO_ATS),
+        )
+
+    def test_item_a_substituir_que_nao_existe_mais_e_adicionado(self, repositorio):
+        item = ItemParaOPerfil(DestinoDoConteudo.RESPONSABILIDADE, "Usei Kafka.", "Responsabilidade removida.")
+
+        perfil = _executar(repositorio, item)
+
+        assert perfil.experiencias[1].responsabilidades == ("Manter APIs.", "Fazer code review.", "Usei Kafka.")
+
+    def test_item_sem_substituicao_continua_sendo_adicionado(self, repositorio):
+        perfil = _executar(repositorio, ItemParaOPerfil(DestinoDoConteudo.RESPONSABILIDADE, "Usei Kafka."))
+
+        assert perfil.experiencias[1].responsabilidades[-1] == "Usei Kafka."
+        assert len(perfil.experiencias[1].responsabilidades) == 3
+
+
 class TestTecnologiasGerais:
     def test_skill_nova_tambem_entra_nas_tecnologias_gerais_do_perfil(self, repositorio):
         perfil = _executar(repositorio, ItemParaOPerfil(DestinoDoConteudo.SKILL, "Kafka"))

@@ -8,10 +8,14 @@ from jobsync.curriculo.domain.achado_ats import DestinoDoConteudo
 
 @dataclass(frozen=True)
 class ItemParaOPerfil:
-    """Um item aprovado pelo candidato e o campo da experiência em que ele entra."""
+    """Um item aprovado pelo candidato e o campo da experiência em que ele entra.
+
+    `substitui` é o texto da responsabilidade ou conquista que o item edita; nulo para um item novo.
+    """
 
     destino: DestinoDoConteudo
     texto: str
+    substitui: str | None = None
 
 
 @dataclass(frozen=True)

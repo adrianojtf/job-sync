@@ -273,6 +273,20 @@ class PerfilEstruturado:
 
         return self._com_experiencia_atualizada(indice, substituir)
 
+    def com_conquista_substituida(self, indice: int, original: str, nova: Conquista) -> PerfilEstruturado:
+        """Perfil novo com a conquista trocada na mesma posição; levanta ValueError se não existir."""
+
+        def substituir(experiencia: ExperienciaProfissional) -> ExperienciaProfissional:
+            alvo = normalizar_texto(original)
+            posicoes = [i for i, item in enumerate(experiencia.conquistas) if normalizar_texto(item.texto) == alvo]
+            if not posicoes:
+                raise ValueError("Conquista não encontrada na experiência.")
+            itens = list(experiencia.conquistas)
+            itens[posicoes[0]] = nova
+            return replace(experiencia, conquistas=tuple(itens))
+
+        return self._com_experiencia_atualizada(indice, substituir)
+
     def com_contexto_na_experiencia(self, indice: int, texto: str) -> PerfilEstruturado:
         """Perfil novo com o contexto da experiência substituído: o contexto é um único parágrafo."""
         return self._com_experiencia_atualizada(indice, lambda experiencia: replace(experiencia, contexto=texto))

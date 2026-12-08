@@ -20,7 +20,7 @@ _ERRO_FORMATO = "O modelo devolveu os itens fora do formato esperado."
 _PROMPT_SISTEMA = """\
 Você escreve conteúdo de currículo a partir do que o candidato respondeu a perguntas sobre um requisito da
 vaga. Responda somente em JSON no formato:
-{"itens": [{"destino": "responsabilidade|conquista|contexto|skill", "texto": "texto do item"}]}
+{"itens": [{"destino": "responsabilidade|conquista|contexto|skill", "texto": "texto do item", "substitui": null}]}
 
 Regras:
 - Use somente o que o candidato informou nas respostas.
@@ -31,6 +31,14 @@ Regras:
 - Use contexto só para o cenário da empresa, da área ou do time; é um parágrafo curto.
 - Use skill para cada tecnologia ou ferramenta que ele disse ter usado, só o nome (ex.: "Kafka").
 - Gere somente os itens que as respostas sustentam; não repita o que a experiência já informa.
+- Antes de criar uma responsabilidade ou conquista nova, avalie se alguma já listada na experiência pode ser
+  editada para incluir o que o candidato respondeu e continuar fazendo sentido: a mesma atividade ou o mesmo
+  resultado, só com mais detalhe (ex.: "Manter APIs" com a resposta "usava Kafka" vira "Mantive APIs com
+  Kafka"). Se puder, devolva o texto já editado, preservando o que o item dizia, e copie o texto original
+  EXATAMENTE em "substitui".
+- Se nenhuma responsabilidade ou conquista existente tratar do mesmo assunto, crie um item novo e deixe
+  "substitui" nulo. Nunca una atividades diferentes em um item só para evitar criar outro.
+- "substitui" só vale para responsabilidade e conquista; em contexto e skill, deixe nulo.
 - Não mencione a vaga, o ATS nem as perguntas; escreva como parte do histórico dele.
 """
 
@@ -73,7 +81,8 @@ class RedatorDeElucidacaoOpenAIClient(RedatorDeElucidacaoPort):
                 continue
             try:
                 destino = DestinoDoConteudo(str(bruto.get("destino", "")).strip().lower())
-                itens.append(ItemElucidado(destino, bruto["texto"]))
+                substitui = bruto.get("substitui")
+                itens.append(ItemElucidado(destino, bruto["texto"], substitui if isinstance(substitui, str) else None))
             except ValueError:
                 continue
         if not itens:

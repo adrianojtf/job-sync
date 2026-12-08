@@ -67,6 +67,28 @@ class TestAplicarElucidacaoRouter:
         assert experiencia["skills"] == ["Kafka"]
         assert experiencia["conquistas"] == [{"texto": "Reduzi a latência em 30%.", "origem": "ELUCIDACAO_ATS"}]
 
+    def test_item_com_substitui_edita_a_responsabilidade_existente(self, client: TestClient, repositorio):
+        repositorio.salvar(
+            _perfil(
+                experiencias=(
+                    ExperienciaProfissional("Neoway", "Dev Java", "2020", "APIs."),
+                    ExperienciaProfissional(
+                        "TechCorp", "Engenheiro", "2022", "", responsabilidades=("Manter APIs.",)
+                    ),
+                )
+            )
+        )
+        corpo = {
+            "itens": [
+                {"destino": "RESPONSABILIDADE", "texto": "Mantive APIs com Kafka.", "substitui": "Manter APIs."}
+            ]
+        }
+
+        resposta = client.post(URL, json=corpo)
+
+        assert resposta.status_code == 200
+        assert resposta.json()["experiencias"][1]["responsabilidades"] == ["Mantive APIs com Kafka."]
+
     def test_os_itens_ficam_gravados_no_perfil(self, client: TestClient, repositorio):
         client.post(URL, json=CORPO)
 

@@ -153,8 +153,19 @@ class TestPostElucidacoesRascunhos:
 
         assert resposta.status_code == 200
         assert resposta.json()["itens"] == [
-            {"destino": "RESPONSABILIDADE", "texto": "Usei Kafka em eventos."},
-            {"destino": "SKILL", "texto": "Kafka"},
+            {"destino": "RESPONSABILIDADE", "texto": "Usei Kafka em eventos.", "substitui": None},
+            {"destino": "SKILL", "texto": "Kafka", "substitui": None},
+        ]
+
+    def test_devolve_o_item_existente_que_o_texto_edita(self, client: TestClient, redator):
+        redator._itens = (
+            ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "Mantive APIs com Kafka.", "Manter APIs."),
+        )
+
+        resposta = client.post("/v1/curriculos/elucidacoes/rascunhos", json={**BASE, **RESPOSTAS})
+
+        assert resposta.json()["itens"] == [
+            {"destino": "RESPONSABILIDADE", "texto": "Mantive APIs com Kafka.", "substitui": "Manter APIs."}
         ]
 
     def test_entrega_as_respostas_ao_servico(self, client: TestClient, redator):

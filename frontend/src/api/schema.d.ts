@@ -4236,6 +4236,12 @@ export interface components {
              */
             pendencias?: components["schemas"]["PendenciaDoCurriculoSchema"][];
             contato?: components["schemas"]["ContatoSchema"];
+            /**
+             * Titulo
+             * @description Título sob o nome, derivado do cargo-alvo e editável. O usuário o confirma na revisão; vazio quando o perfil não sustenta nenhum cargo.
+             * @default
+             */
+            titulo?: string;
         };
         /**
          * RedigirElucidacaoRequest

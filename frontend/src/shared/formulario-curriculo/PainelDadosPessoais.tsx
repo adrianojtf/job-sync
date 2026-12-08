@@ -19,6 +19,8 @@ interface Props<T extends FieldValues & DadosPessoaisFormulario> {
   complementoResumo?: ReactNode;
   /** Mostra título profissional, telefone, cidade e UF do cabeçalho do currículo (JOB-0053). */
   comContato?: boolean;
+  /** Só o campo de título sob o nome, sem o contato: a revisão do currículo adaptado (JOB-0053). */
+  campoDoTitulo?: ReactNode;
   /**
    * Mostra os dados como um cartão recolhível, com nome e e-mail no resumo (JOB-0046). O estado
    * aberto é lembrado na chave informada; abre sozinho se o envio acusar erro nos campos.
@@ -43,6 +45,7 @@ export function PainelDadosPessoais<T extends FieldValues & DadosPessoaisFormula
   sugerirResumo,
   complementoResumo,
   comContato = false,
+  campoDoTitulo,
   recolhivel,
 }: Props<T>) {
   const { errors } = form.formState;
@@ -135,6 +138,9 @@ export function PainelDadosPessoais<T extends FieldValues & DadosPessoaisFormula
             {...form.register(campo<T>("linkedin"))}
           />
         </div>
+        {campoDoTitulo && !resumoSeparado && (
+          <div className={estilos.larguraTotal}>{campoDoTitulo}</div>
+        )}
         {comContato && (
           <>
             <div className={estilos.larguraTotal}>
@@ -165,7 +171,12 @@ export function PainelDadosPessoais<T extends FieldValues & DadosPessoaisFormula
         )}
         {!resumoSeparado && blocoResumo}
       </div>
-      {resumoSeparado && <div className={estilos.grade}>{blocoResumo}</div>}
+      {resumoSeparado && (
+        <div className={estilos.grade}>
+          {campoDoTitulo && <div className={estilos.larguraTotal}>{campoDoTitulo}</div>}
+          {blocoResumo}
+        </div>
+      )}
     </Panel>
   );
 }

@@ -30,7 +30,9 @@ from jobsync.curriculo.domain.auditoria_do_curriculo import AuditoriaDoCurriculo
 from jobsync.curriculo.domain.equivalencia_tecnologia import DiretrizesExperiencia
 from jobsync.shared_kernel.domain.texto_normalizado import normalizar_texto
 from jobsync.curriculo.domain.pendencia_do_curriculo import resumo_para_log
+from jobsync.curriculo.domain.orcamento_de_curriculo import OrcamentoDeCurriculo
 from jobsync.curriculo.domain.perfil_de_origem import PerfilDeOrigem
+from jobsync.curriculo.domain.titulo_do_curriculo import TituloDoCurriculo
 from jobsync.curriculo.domain.ajustador_texto_port import AjustadorTextoPort
 from jobsync.curriculo.domain.avaliacao_experiencia import ExperienciaParaAvaliacao
 from jobsync.curriculo.domain.avaliador_experiencia_port import AvaliadorExperienciaPort
@@ -122,7 +124,9 @@ class AdaptarCurriculoParaVaga:
             ),
         )
         rascunho = self._montar_rascunho(curriculo_original, input_dto, contexto).com_skills_nas_competencias()
-        rascunho = self._auditar(rascunho, curriculo_original, input_dto, analise_vaga)
+        perfil = input_dto.perfil_de_origem or self._perfil_do_curriculo(curriculo_original, input_dto)
+        rascunho = self._enquadrar(rascunho, perfil, analise_vaga, input_dto)
+        rascunho = self._auditar(rascunho, perfil, input_dto, analise_vaga)
         avaliacoes_experiencias = self._avaliar_experiencias(
             tuple(experiencia.para_avaliacao() for experiencia in rascunho.experiencias or ()),
             input_dto.descricao_vaga,
@@ -143,15 +147,37 @@ class AdaptarCurriculoParaVaga:
             avaliacoes_experiencias=avaliacoes_experiencias,
         )
 
+    def _enquadrar(
+        self,
+        rascunho: RascunhoCurriculoAdaptado,
+        perfil: PerfilDeOrigem,
+        analise_vaga: AnaliseVaga,
+        input_dto: AdaptarCurriculoParaVagaInputDto,
+    ) -> RascunhoCurriculoAdaptado:
+        """Título sob o nome e orçamento de tamanho (JOB-0053): regras de domínio, sem IA."""
+        titulo = TituloDoCurriculo.derivar(
+            input_dto.cargo_alvo,
+            [experiencia.cargo for experiencia in perfil.experiencias],
+            perfil.titulo_profissional,
+        )
+        rascunho = rascunho.com_titulo(titulo)
+        experiencias = rascunho.experiencias
+        if not experiencias:
+            return rascunho
+        comprimir = [
+            self._auditoria.projeto_pessoal_sem_relacao(experiencia, perfil, analise_vaga)
+            for experiencia in experiencias
+        ]
+        return rascunho.com_experiencias(OrcamentoDeCurriculo().aplicar(experiencias, comprimir))
+
     def _auditar(
         self,
         rascunho: RascunhoCurriculoAdaptado,
-        curriculo_original: Curriculo,
+        perfil: PerfilDeOrigem,
         input_dto: AdaptarCurriculoParaVagaInputDto,
         analise_vaga: AnaliseVaga,
     ) -> RascunhoCurriculoAdaptado:
         """Anexa as pendências da auditoria local, sem IA; o conteúdo do rascunho não muda."""
-        perfil = input_dto.perfil_de_origem or self._perfil_do_curriculo(curriculo_original, input_dto)
         hoje = input_dto.data_referencia or date.today()
         with medir_etapa("auditar_curriculo"):
             pendencias = self._auditoria.auditar(rascunho, perfil, analise_vaga, hoje)

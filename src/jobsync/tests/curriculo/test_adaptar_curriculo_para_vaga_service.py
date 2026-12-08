@@ -34,6 +34,11 @@ from jobsync.curriculo import (
     TipoSecao,
 )
 from jobsync.curriculo.domain.ajustador_experiencia_port import AjustadorExperienciaPort
+from jobsync.curriculo.domain.orcamento_de_curriculo import (
+    LIMITE_COMPRIMIDA,
+    LIMITE_DAS_RECENTES,
+    LIMITE_DO_MAIS_RECENTE,
+)
 from jobsync.curriculo.domain.pendencia_do_curriculo import CodigoDePendencia, SeveridadeDaPendencia
 from jobsync.curriculo.domain.perfil_de_origem import IdiomaDoPerfil, PerfilDeOrigem
 from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
@@ -845,6 +850,81 @@ class TestCasoDeOuroDoPerfilComDoisCargosNaMesmaEmpresa:
         assert all("Outros cargos na mesma empresa" in prompt for prompt in prompts)
         assert all(experiencia.skills == ("Java",) for experiencia in resultado.rascunho.experiencias)
         assert all("plausíveis" not in c.kwargs["prompt_sistema"] for c in openai.solicitar_json.call_args_list)
+
+
+class TestTituloEOrcamentoNaAdaptacao:
+    def _caso(self, ajustador: AjustadorExperienciaPort):
+        return AdaptarCurriculoParaVaga(
+            ExtratorFake(_curriculo_exemplo()),
+            JobDescriptionAnalyzerFake(AnaliseVaga(requisitos=(), ambiguidade=(), texto_original="vaga")),
+            AjustadorTextoFake(),
+            ajustador_experiencia=ajustador,
+        )
+
+    def test_o_titulo_vem_do_cargo_alvo_quando_o_candidato_exerceu_o_cargo(self):
+        experiencias = (
+            ExperienciaParaAvaliacao(
+                cargo="Engenheiro de Software", empresa="Starian", periodo="2021-2024", descricao="APIs."
+            ),
+        )
+        entrada = replace(
+            _input_estruturado(), experiencias_profissionais=experiencias, cargo_alvo="Engenheiro de Software Sênior"
+        )
+
+        resultado = self._caso(AjustadorExperienciaFake()).executar(entrada)
+
+        assert resultado.rascunho.titulo == "Engenheiro de Software"
+
+    def test_cargo_alvo_nao_exercido_nao_vira_titulo(self):
+        entrada = replace(_input_estruturado(), cargo_alvo="Gerente de Produto")
+
+        resultado = self._caso(AjustadorExperienciaFake()).executar(entrada)
+
+        assert resultado.rascunho.titulo == "Engenheira de Software"
+        assert "Gerente" not in resultado.rascunho.titulo
+
+    def test_o_titulo_do_perfil_vale_quando_o_cargo_alvo_nao_foi_exercido(self):
+        perfil = PerfilDeOrigem(
+            termos_pessoais=(), resumo_profissional="Resumo.", experiencias=_experiencias_exemplo(),
+            tecnologias=(), titulo_profissional="Engenheira de Dados",
+        )
+        entrada = replace(_input_estruturado(), cargo_alvo="Gerente de Produto", perfil_de_origem=perfil)
+
+        resultado = self._caso(AjustadorExperienciaFake()).executar(entrada)
+
+        assert resultado.rascunho.titulo == "Engenheira de Dados"
+
+    def test_o_orcamento_corta_os_itens_pela_antiguidade_sem_mudar_a_ordem(self):
+        class AjustadorGrande(AjustadorExperienciaFake):
+            def ajustar(self, experiencia, contexto, diretrizes):
+                return ExperienciaAdaptada(
+                    cargo=experiencia.cargo, empresa=experiencia.empresa, periodo=experiencia.periodo,
+                    conquistas=tuple(f"Conquista {n}." for n in range(8)),
+                    responsabilidades=tuple(f"Responsabilidade {n}." for n in range(8)),
+                )
+
+        resultado = self._caso(AjustadorGrande()).executar(_input_estruturado())
+
+        itens = [len(e.conquistas) + len(e.responsabilidades) for e in resultado.rascunho.experiencias]
+        assert itens == [LIMITE_DO_MAIS_RECENTE, LIMITE_DAS_RECENTES]
+        assert [e.cargo for e in resultado.rascunho.experiencias] == [e.cargo for e in _experiencias_exemplo()]
+
+    def test_projeto_pessoal_sem_relacao_com_a_vaga_e_comprimido(self):
+        class AjustadorGrande(AjustadorExperienciaFake):
+            def ajustar(self, experiencia, contexto, diretrizes):
+                return ExperienciaAdaptada(
+                    cargo=experiencia.cargo, empresa=experiencia.empresa, periodo=experiencia.periodo,
+                    conquistas=tuple(f"Conquista {n}." for n in range(6)),
+                )
+
+        experiencias = (
+            replace(_experiencias_exemplo()[0], projeto_pessoal=True, descricao="Joguinho de xadrez."),
+        )
+        entrada = replace(_input_estruturado(), experiencias_profissionais=experiencias)
+
+        resultado = self._caso(AjustadorGrande()).executar(entrada)
+
+        assert len(resultado.rascunho.experiencias[0].conquistas) == LIMITE_COMPRIMIDA
 
 
 class AjustadorTextoDeTecnologiasFake(AjustadorTextoFake):

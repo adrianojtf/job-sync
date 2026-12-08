@@ -101,6 +101,11 @@ class GeradorPdfClient(GeradorPdfPort):
     def _montar_cabecalho(self, curriculo: Curriculo) -> list:
         elementos = [Paragraph(self._escape_text(curriculo.nome_completo.upper()), self._estilo.nome)]
 
+        if curriculo.titulo_profissional.strip():
+            elementos.append(
+                Paragraph(self._escape_text(curriculo.titulo_profissional.strip()), self._estilo.contato)
+            )
+
         partes_do_contato = []
         if curriculo.linkedin:
             partes_do_contato.append(f"LinkedIn: {self._link_do_linkedin(curriculo.linkedin)}")

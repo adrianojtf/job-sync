@@ -248,6 +248,13 @@ export function RevisaoCurriculoAdaptado({
             <PainelDadosPessoais
               form={form}
               emailObrigatorio={false}
+              campoDoTitulo={
+                <Field
+                  rotulo="Título sob o nome"
+                  ajuda="Vem do cargo da vaga, só quando você o exerceu. Edite ou deixe vazio; o PDF sai com o que estiver aqui."
+                  {...form.register("titulo")}
+                />
+              }
               recolhivel={{ resumoSempreVisivel: true }}
               sugerirResumo={sugestoes.secao("PERFIL", tituloSecaoPerfil(rascunho), () =>
                 curriculoAtualDoFormulario(form.getValues()),

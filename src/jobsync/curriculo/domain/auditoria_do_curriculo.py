@@ -274,27 +274,31 @@ class AuditoriaDoCurriculo:
                 )
         return pendencias
 
+    def projeto_pessoal_sem_relacao(
+        self, experiencia: ExperienciaAdaptada, perfil: PerfilDeOrigem, analise: AnaliseVaga
+    ) -> bool:
+        """O projeto pessoal que não cita nenhum requisito da vaga: o que o orçamento comprime (RF24)."""
+        origem = _origem_da_experiencia(experiencia, perfil)
+        if origem is None or not origem.projeto_pessoal:
+            return False
+        relevantes = [r for r in analise.requisitos if r.importancia != ImportanciaRequisito.CONTEXTO]
+        texto = normalizar_para_comparacao(" ".join([_texto_da_experiencia(experiencia), *experiencia.skills]))
+        return not any(self._cita_requisito(requisito, texto) for requisito in relevantes)
+
     def _projetos_pessoais(
         self, experiencias: Sequence[ExperienciaAdaptada], perfil: PerfilDeOrigem, analise: AnaliseVaga
     ) -> list[PendenciaDoCurriculo]:
-        pendencias = []
-        relevantes = [r for r in analise.requisitos if r.importancia != ImportanciaRequisito.CONTEXTO]
-        for experiencia in experiencias:
-            origem = _origem_da_experiencia(experiencia, perfil)
-            if origem is None or not origem.projeto_pessoal:
-                continue
-            texto = normalizar_para_comparacao(" ".join([_texto_da_experiencia(experiencia), *experiencia.skills]))
-            if not any(self._cita_requisito(requisito, texto) for requisito in relevantes):
-                pendencias.append(
-                    PendenciaDoCurriculo(
-                        CodigoDePendencia.PROJETO_PESSOAL_EM_DESTAQUE,
-                        SeveridadeDaPendencia.ATENCAO,
-                        "Experiências",
-                        f"O projeto pessoal {_rotulo(experiencia)} não tem relação com a vaga.",
-                        "Considere removê-lo ou deixá-lo ao fim do currículo.",
-                    )
-                )
-        return pendencias
+        return [
+            PendenciaDoCurriculo(
+                CodigoDePendencia.PROJETO_PESSOAL_EM_DESTAQUE,
+                SeveridadeDaPendencia.ATENCAO,
+                "Experiências",
+                f"O projeto pessoal {_rotulo(experiencia)} não tem relação com a vaga.",
+                "Considere removê-lo ou deixá-lo ao fim do currículo.",
+            )
+            for experiencia in experiencias
+            if self.projeto_pessoal_sem_relacao(experiencia, perfil, analise)
+        ]
 
     def _cita_requisito(self, requisito: RequisitoTecnico, texto_normalizado: str) -> bool:
         termos = [termo for termo, tipo in self._catalogo.termos_que_satisfazem(requisito.nome) if tipo in _FORTES]

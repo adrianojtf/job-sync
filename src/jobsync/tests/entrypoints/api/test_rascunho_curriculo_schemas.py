@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -42,6 +43,15 @@ def _rascunho_dominio() -> RascunhoCurriculoAdaptado:
 
 
 class TestRascunhoCurriculoAdaptadoSchema:
+    def test_o_titulo_vai_e_volta_pelo_schema_e_chega_ao_curriculo(self):
+        rascunho = replace(_rascunho_dominio(), titulo="Engenheira de Software")
+
+        schema = RascunhoCurriculoAdaptadoSchema.from_domain(rascunho)
+
+        assert schema.titulo == "Engenheira de Software"
+        assert schema.to_domain().titulo == "Engenheira de Software"
+        assert schema.to_domain().para_curriculo("pt").titulo_profissional == "Engenheira de Software"
+
     def test_ida_e_volta_preserva_o_rascunho(self):
         rascunho = _rascunho_dominio()
 

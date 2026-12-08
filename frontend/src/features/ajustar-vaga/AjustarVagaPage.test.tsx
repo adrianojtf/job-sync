@@ -274,6 +274,7 @@ describe("AjustarVagaPage", () => {
       perfil_identificador: "adriano",
       rascunho: {
         ...RASCUNHO,
+        titulo: "",
         secoes: [{ tipo: "PERFIL", titulo: "Perfil", conteudo: "Resumo revisado." }],
         competencias: [{ nome: "Linguagens", tags: ["Java"] }],
         titulo_competencias: "Tecnologias",

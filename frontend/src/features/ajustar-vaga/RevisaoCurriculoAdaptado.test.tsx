@@ -108,6 +108,33 @@ const atencaoDaAuditoria = {
   severidade: "ATENCAO" as const,
 };
 
+describe("RevisaoCurriculoAdaptado - título sob o nome", () => {
+  it("mostra o título derivado, deixa editar e confirma o que está no campo", async () => {
+    const usuario = userEvent.setup();
+    const { aoConfirmar } = renderizar({
+      rascunho: { ...rascunhoDoPerfil, titulo: "Engenheira de Software" },
+    });
+
+    const campo = screen.getByLabelText("Título sob o nome");
+    expect(campo).toHaveValue("Engenheira de Software");
+    await usuario.clear(campo);
+    await usuario.type(campo, "Engenheira de Dados");
+    await usuario.click(screen.getByRole("button", { name: "Confirmar e gerar PDF" }));
+
+    expect(aoConfirmar.mock.calls[0]?.[0].titulo).toBe("Engenheira de Dados");
+  });
+
+  it("sem título derivado o campo vem vazio e o PDF sai sem título", async () => {
+    const usuario = userEvent.setup();
+    const { aoConfirmar } = renderizar();
+
+    expect(screen.getByLabelText("Título sob o nome")).toHaveValue("");
+    await usuario.click(screen.getByRole("button", { name: "Confirmar e gerar PDF" }));
+
+    expect(aoConfirmar.mock.calls[0]?.[0].titulo).toBe("");
+  });
+});
+
 describe("RevisaoCurriculoAdaptado - pendências antes do PDF", () => {
   it("com crítica, o botão mostra quantas restam e confirma como gerar mesmo assim", async () => {
     const usuario = userEvent.setup();
@@ -190,6 +217,7 @@ describe("RevisaoCurriculoAdaptado", () => {
     expect(aoConfirmar).toHaveBeenCalledTimes(1);
     expect(aoConfirmar).toHaveBeenCalledWith({
       ...rascunhoDoPerfil,
+      titulo: "",
       secoes: [
         { tipo: "PERFIL", titulo: "Perfil", conteudo: "Resumo revisado." },
         { tipo: "FORMACAO", titulo: "Formação acadêmica", conteudo: "" },

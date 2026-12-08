@@ -37,6 +37,8 @@ class PerfilDeOrigem:
     experiencias: tuple[ExperienciaParaAvaliacao, ...]
     tecnologias: tuple[str, ...]
     idiomas: tuple[IdiomaDoPerfil, ...] = ()
+    titulo_profissional: str = ""
+    """O título que o próprio candidato escolheu; é o recurso quando o cargo-alvo não foi exercido."""
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "idiomas", tuple(self.idiomas))

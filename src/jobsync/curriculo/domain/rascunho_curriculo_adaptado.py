@@ -56,6 +56,8 @@ class RascunhoCurriculoAdaptado:
     """Trocas de tecnologia que a IA fez nas experiências, para o usuário conferir na revisão."""
     contato: ContatoDoCandidato = ContatoDoCandidato()
     """Telefone e cidade/UF do cabeçalho; o e-mail e o LinkedIn seguem nos campos acima."""
+    titulo: str = ""
+    """Título sob o nome (JOB-0053): derivado do cargo-alvo, editável; vazio quando o perfil não o sustenta."""
     pendencias: tuple[PendenciaDoCurriculo, ...] = ()
     """O que a auditoria apontou (JOB-0053); informativo, nunca vira conteúdo do PDF."""
 
@@ -95,6 +97,7 @@ class RascunhoCurriculoAdaptado:
         competencias: Iterable[CategoriaEditada] | None = None,
         titulo_competencias: str = TITULO_COMPETENCIAS_PADRAO,
         contato: ContatoDoCandidato = ContatoDoCandidato(),
+        titulo: str = "",
     ) -> RascunhoCurriculoAdaptado:
         """Monta o rascunho editado pelo usuário, descartando trechos deixados em branco."""
         return cls(
@@ -127,7 +130,16 @@ class RascunhoCurriculoAdaptado:
             ),
             titulo_competencias=titulo_competencias,
             contato=contato,
+            titulo=(titulo or "").strip(),
         )
+
+    def com_titulo(self, titulo: str) -> RascunhoCurriculoAdaptado:
+        """Rascunho novo com o título sob o nome; o resto não muda."""
+        return replace(self, titulo=(titulo or "").strip())
+
+    def com_experiencias(self, experiencias: Iterable[ExperienciaAdaptada]) -> RascunhoCurriculoAdaptado:
+        """Rascunho novo com as experiências trocadas, como o orçamento de tamanho as deixou."""
+        return replace(self, experiencias=tuple(experiencias))
 
     def com_pendencias(self, pendencias: Iterable[PendenciaDoCurriculo]) -> RascunhoCurriculoAdaptado:
         """Rascunho novo com as pendências da auditoria; o conteúdo não muda."""
@@ -203,4 +215,5 @@ class RascunhoCurriculoAdaptado:
             linkedin=self.linkedin,
             secoes=secoes,
             contato=self.contato,
+            titulo_profissional=self.titulo,
         )

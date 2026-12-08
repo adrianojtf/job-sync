@@ -58,9 +58,10 @@ class TestFonteComPerfilDeOrigem:
                 skills=(Skill("Java", OrigemSkill.INFORMADA), Skill("Kafka", OrigemSkill.EXTRAIDA)),
             )
         )
-        perfil = replace(perfil, resumo_profissional="Desenvolvedor.")
+        perfil = replace(perfil, resumo_profissional="Desenvolvedor.", titulo_profissional="Engenheira de Dados")
 
         fonte = resolver_fonte_do_curriculo("adriano", None, None, self._Buscar(perfil), None)
 
         assert fonte.perfil_de_origem.resumo_profissional == "Desenvolvedor."
+        assert fonte.perfil_de_origem.titulo_profissional == "Engenheira de Dados"
         assert fonte.perfil_de_origem.experiencias[0].skills_informadas == ("Java",)

@@ -31,6 +31,8 @@ const TITULO_COMPETENCIAS_PADRAO = "Competências";
  * cadastro; as experiências ficam estruturadas quando a fonte é o perfil; o resto é texto.
  */
 export interface FormularioRevisao extends DadosPessoaisFormulario {
+  /** Título sob o nome (JOB-0053): o que o usuário confirma antes do PDF. */
+  titulo: string;
   experiencias: ExperienciaAdaptadaFormulario[];
   competencias: CategoriaFormulario[];
   secoes: SecaoRascunho[];
@@ -41,6 +43,7 @@ export function rascunhoParaFormulario(rascunho: RascunhoCurriculoAdaptado): For
     nome_completo: rascunho.nome_completo,
     email: rascunho.email ?? "",
     linkedin: rascunho.linkedin ?? "",
+    titulo: rascunho.titulo ?? "",
     resumo_profissional: secaoPerfil(rascunho)?.conteudo ?? "",
     experiencias: (rascunho.experiencias ?? []).map(experienciaAdaptadaParaFormulario),
     competencias: competenciasDoRascunho(rascunho),
@@ -60,6 +63,7 @@ export function formularioParaRascunho(
     nome_completo: formulario.nome_completo.trim(),
     email: formulario.email.trim(),
     linkedin: formulario.linkedin.trim(),
+    titulo: formulario.titulo.trim(),
     secoes: [
       {
         tipo: "PERFIL",

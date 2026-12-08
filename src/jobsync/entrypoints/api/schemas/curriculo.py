@@ -590,6 +590,13 @@ class RascunhoCurriculoAdaptadoSchema(BaseModel):
         default_factory=ContatoSchema,
         description="Telefone e cidade/UF do cabeçalho do currículo.",
     )
+    titulo: str = Field(
+        default="",
+        description=(
+            "Título sob o nome, derivado do cargo-alvo e editável. O usuário o confirma na revisão; "
+            "vazio quando o perfil não sustenta nenhum cargo."
+        ),
+    )
 
     @classmethod
     def from_domain(cls, rascunho: RascunhoCurriculoAdaptado) -> RascunhoCurriculoAdaptadoSchema:
@@ -625,6 +632,7 @@ class RascunhoCurriculoAdaptadoSchema(BaseModel):
             lacunas_tecnologia=list(rascunho.lacunas_tecnologia),
             pendencias=[PendenciaDoCurriculoSchema.from_domain(p) for p in rascunho.pendencias],
             contato=ContatoSchema.de_dominio(rascunho.contato),
+            titulo=rascunho.titulo,
             ajustes_tecnologia=[
                 AjusteTecnologiaSchema(
                     indice_experiencia=ajuste.indice_experiencia,
@@ -667,6 +675,7 @@ class RascunhoCurriculoAdaptadoSchema(BaseModel):
             ),
             titulo_competencias=self.titulo_competencias,
             contato=self.contato.para_dominio(),
+            titulo=self.titulo,
         )
 
 

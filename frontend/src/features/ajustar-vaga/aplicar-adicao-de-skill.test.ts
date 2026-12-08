@@ -5,6 +5,7 @@ const formulario = (): FormularioRevisao => ({
   nome_completo: "Ana Souza",
   email: "",
   linkedin: "",
+  titulo: "",
   resumo_profissional: "Engenheira backend.",
   experiencias: [
     {

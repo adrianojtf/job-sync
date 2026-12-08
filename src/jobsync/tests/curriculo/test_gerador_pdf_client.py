@@ -4,6 +4,7 @@ Não depende de rede nem de LLM: valida apenas que o PDF é gerado
 corretamente a partir de um Curriculo de domínio.
 """
 import io
+from dataclasses import replace
 import subprocess
 
 import pdfplumber
@@ -857,3 +858,23 @@ class TestGeradorPdfClientMetadados:
     def test_assunto_e_preenchido(self):
         assert self._metadados().subject == "Currículo"
         assert self._metadados("en").subject == "Resume"
+
+
+def test_layout_titulo_profissional_aparece_sob_o_nome_e_antes_do_contato():
+    curriculo = replace(_curriculo_com(_perfil("Texto")), titulo_profissional="Engenheiro de Software")
+
+    pagina = _pagina_do_pdf(curriculo)
+
+    linhas = pagina.extract_text_lines()
+    assert [linha["text"] for linha in linhas[:3]] == [
+        "ADRIANO JOÃO TEIXEIRA FILHO",
+        "Engenheiro de Software",
+        "LinkedIn: linkedin.com/in/adriano | Email: adriano@example.com",
+    ]
+    assert abs((linhas[1]["x0"] + linhas[1]["x1"]) / 2 - 306) < 2
+
+
+def test_layout_sem_titulo_profissional_o_cabecalho_nao_muda():
+    pagina = _pagina_do_pdf(_curriculo_com(_perfil("Texto")))
+
+    assert _linhas_de_texto(pagina)[1].startswith("LinkedIn:")

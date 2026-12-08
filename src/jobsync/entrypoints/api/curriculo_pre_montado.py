@@ -101,6 +101,7 @@ def perfil_de_origem_do_perfil(perfil: PerfilEstruturado) -> PerfilDeOrigem:
             IdiomaDoPerfil(idioma.idioma, NIVEL_LABEL[idioma.nivel.name], idioma.nivel_cefr)
             for idioma in perfil.idiomas
         ),
+        titulo_profissional=perfil.titulo_profissional,
     )
 
 

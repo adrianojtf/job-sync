@@ -1,6 +1,7 @@
 """Testes do agregado RascunhoCurriculoAdaptado."""
 import pytest
 
+from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
 from jobsync.curriculo import (
     AjusteTecnologia,
     CategoriaCompetencia,
@@ -87,7 +88,7 @@ class TestRascunhoCurriculoAdaptado:
         assert secao == SecaoCurriculo(
             TipoSecao.EXPERIENCIAS,
             "Professional Experience",
-            "Engenheiro de Software — Starian (2022 - Atual)\n"
+            "Engenheiro de Software — Starian (2022 - Present)\n"
             "- Desenvolvi APIs em Java.\n"
             "- Reduzi o tempo em 30%.\n"
             "Context: Plataforma financeira com milhares de usuários."
@@ -328,3 +329,15 @@ class TestRotulosDasExperiencias:
         )
 
         assert rascunho.rotulos_das_experiencias() == ()
+
+
+class TestRascunhoComContato:
+    def test_o_contato_padrao_e_vazio(self):
+        assert _rascunho().contato == ContatoDoCandidato()
+
+    def test_para_curriculo_leva_o_contato(self):
+        contato = ContatoDoCandidato(telefone="+55 11 99999-0000", cidade="São Paulo", uf="SP")
+
+        curriculo = _rascunho(contato=contato).para_curriculo("pt")
+
+        assert curriculo.contato == contato

@@ -22,6 +22,11 @@ _MESES = {
     "jul": 7, "ago": 8, "aug": 8, "set": 9, "sep": 9, "out": 10, "oct": 10, "nov": 11, "dez": 12, "dec": 12,
 }
 _ATUAL = frozenset({"atual", "presente", "present", "current"})
+_NOMES_DOS_MESES = {
+    "pt": ("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"),
+    "en": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+}
+_ROTULO_ATUAL = {"pt": "Atual", "en": "Present"}
 _SEPARADOR = re.compile(r"\s*[-–—]\s*")
 _SO_ANO = re.compile(r"^(\d{4})$")
 _MES_NUMERICO = re.compile(r"^(\d{2})/(\d{4})$")
@@ -67,6 +72,11 @@ def _como_numero(data: Data) -> int:
     return data[0] * 13 + (data[1] or 0)
 
 
+def _formatar_data(data: Data, idioma: str) -> str:
+    ano, mes = data
+    return f"{_NOMES_DOS_MESES[idioma][mes - 1]} {ano}" if mes else str(ano)
+
+
 def validar_ano(texto: str) -> int:
     """Valida o ano de quatro dígitos de uma certificação e o devolve."""
     texto = texto.strip()
@@ -88,6 +98,16 @@ class Periodo:
     @property
     def ano_inicial(self) -> int:
         return self.inicio[0]
+
+    def formatar(self, idioma_alvo: str) -> str:
+        """O período escrito no idioma alvo (pt ou en; outro idioma usa pt), sem alterar as datas."""
+        idioma = "en" if idioma_alvo.strip().lower().startswith("en") else "pt"
+        inicio = _formatar_data(self.inicio, idioma)
+        if self.atual:
+            return f"{inicio} - {_ROTULO_ATUAL[idioma]}"
+        if self.fim == self.inicio:
+            return inicio
+        return f"{inicio} - {_formatar_data(self.fim, idioma)}"
 
     @classmethod
     def ler(cls, texto: str) -> Periodo:

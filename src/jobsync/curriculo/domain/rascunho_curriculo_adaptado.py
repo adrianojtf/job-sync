@@ -19,6 +19,7 @@ from jobsync.curriculo.domain.curriculo import Curriculo, SecaoCurriculo, TipoSe
 from jobsync.curriculo.domain.equivalencia_tecnologia import AjusteTecnologia
 from jobsync.curriculo.domain.experiencia_adaptada import ExperienciaAdaptada
 from jobsync.curriculo.domain.rotulos_experiencia import rotulo_contexto
+from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
 
 TITULO_EXPERIENCIAS_PADRAO = "Experiências"
 TITULO_COMPETENCIAS_PADRAO = "Competências"
@@ -51,6 +52,8 @@ class RascunhoCurriculoAdaptado:
     """Tecnologias da vaga sem evidência no perfil, que não entraram em Competências (JOB-0044)."""
     ajustes_tecnologia: tuple[AjusteTecnologia, ...] = ()
     """Trocas de tecnologia que a IA fez nas experiências, para o usuário conferir na revisão."""
+    contato: ContatoDoCandidato = ContatoDoCandidato()
+    """Telefone e cidade/UF do cabeçalho; o e-mail e o LinkedIn seguem nos campos acima."""
 
     def __post_init__(self) -> None:
         if not _preenchido(self.nome_completo):
@@ -181,4 +184,5 @@ class RascunhoCurriculoAdaptado:
             email=self.email,
             linkedin=self.linkedin,
             secoes=secoes,
+            contato=self.contato,
         )

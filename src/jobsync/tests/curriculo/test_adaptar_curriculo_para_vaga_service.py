@@ -572,8 +572,8 @@ class TestAdaptarCurriculoParaVagaComAvaliacoes:
         ]
         secao = resultado.rascunho.para_curriculo("pt").obter_secao(TipoSecao.EXPERIENCIAS)
         assert secao.titulo == "Experiências"
-        assert "Engenheira de Software — Starian (2021-2024)" in secao.conteudo
-        assert "Desenvolvedora Backend — TechCorp (2019-2021)" in secao.conteudo
+        assert "Engenheira de Software — Starian (2021 - 2024)" in secao.conteudo
+        assert "Desenvolvedora Backend — TechCorp (2019 - 2021)" in secao.conteudo
         assert "[AJUSTADA] Desenvolvi APIs em Python." in secao.conteudo
         assert "[AJUSTADA] Mantive serviços em Go." in secao.conteudo
         assert "\nContexto: Contexto de Starian." in secao.conteudo

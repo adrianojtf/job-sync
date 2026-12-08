@@ -30,6 +30,7 @@ from jobsync.curriculo.adapters.pdf.interpretador_experiencias import (
 from jobsync.curriculo.adapters.pdf.registrador_fontes_pdf import RegistradorFontesPdf
 from jobsync.curriculo.domain.gerador_pdf_port import GeradorPdfPort
 from jobsync.shared_kernel.domain import CatalogoLocalizacao
+from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
 
 _ORDEM_SECOES = (
     TipoSecao.TECNOLOGIAS,
@@ -47,6 +48,8 @@ _MARCADOR_DA_LISTA = "●"
 _LINHA_DE_IDIOMA = re.compile(r"^(?P<idioma>.+?)(?:(?P<travessao>\s+[—–-]\s+)|\s*:\s*)(?P<nivel>.+)$")
 _SEPARADOR_DO_CONTATO = "&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;"  # mais largo que um espaço, como no modelo
 _FOLGA_LATERAL_DO_FRAME = 6  # padding interno do Frame do ReportLab, somado à margem do documento
+_NOME_DO_PROGRAMA = "job-sync"
+_ROTULO_DO_DOCUMENTO = {"pt": "Currículo", "en": "Resume"}
 _MARCADORES_DE_TOPICO = ("-", "•", "*")
 _ROTULO_DE_CATEGORIA = re.compile(r"^(?P<prefixo>[-•*]\s*)?(?P<label>[^:\n]+?)\s*:", re.MULTILINE)
 
@@ -75,6 +78,7 @@ class GeradorPdfClient(GeradorPdfPort):
             rightMargin=self._estilo.margem_lateral - _FOLGA_LATERAL_DO_FRAME,
             topMargin=_MARGEM_SUPERIOR,
             bottomMargin=_MARGEM_INFERIOR,
+            **self._metadados(curriculo, idioma_alvo),
         )
 
         elementos = []
@@ -84,6 +88,16 @@ class GeradorPdfClient(GeradorPdfPort):
         documento.build(elementos)
         return buffer.getvalue()
 
+    def _metadados(self, curriculo: Curriculo, idioma_alvo: str) -> dict[str, str]:
+        rotulo = _ROTULO_DO_DOCUMENTO[self._catalogo.normalizar_idioma(idioma_alvo)]
+        return {
+            "title": f"{curriculo.nome_completo} - {rotulo}",
+            "author": curriculo.nome_completo,
+            "subject": rotulo,
+            "creator": _NOME_DO_PROGRAMA,
+            "producer": _NOME_DO_PROGRAMA,
+        }
+
     def _montar_cabecalho(self, curriculo: Curriculo) -> list:
         elementos = [Paragraph(self._escape_text(curriculo.nome_completo.upper()), self._estilo.nome)]
 
@@ -92,15 +106,22 @@ class GeradorPdfClient(GeradorPdfPort):
             partes_do_contato.append(f"LinkedIn: {self._link_do_linkedin(curriculo.linkedin)}")
         if curriculo.email:
             partes_do_contato.append(f"Email: {self._escape_text(curriculo.email)}")
-        if partes_do_contato:
-            elementos.append(Paragraph(_SEPARADOR_DO_CONTATO.join(partes_do_contato), self._estilo.contato))
+        partes_do_endereco = [
+            self._escape_text(parte) for parte in (curriculo.contato.telefone, curriculo.contato.localizacao) if parte
+        ]
+        for partes in (partes_do_contato, partes_do_endereco):
+            if partes:
+                elementos.append(Paragraph(_SEPARADOR_DO_CONTATO.join(partes), self._estilo.contato))
         return elementos
 
     def _link_do_linkedin(self, linkedin: str) -> str:
-        destino = linkedin if linkedin.startswith(("http://", "https://")) else f"https://{linkedin}"
+        contato = ContatoDoCandidato(linkedin=linkedin)
+        if not contato.linkedin_href:
+            return self._escape_text(contato.linkedin)
         cor = "#" + self._estilo.cor_link.hexval()[2:]
-        destino_escapado = self._escape_text(destino).replace('"', "&quot;")
-        return f'<link href="{destino_escapado}" color="{cor}"><u>{self._escape_text(linkedin)}</u></link>'
+        destino_escapado = self._escape_text(contato.linkedin_href).replace('"', "&quot;")
+        texto = self._escape_text(contato.linkedin_exibicao)
+        return f'<link href="{destino_escapado}" color="{cor}"><u>{texto}</u></link>'
 
     def _montar_secoes(self, curriculo: Curriculo, idioma_alvo: str) -> list:
         elementos = []

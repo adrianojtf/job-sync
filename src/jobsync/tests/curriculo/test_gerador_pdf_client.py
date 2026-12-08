@@ -4,9 +4,11 @@ Não depende de rede nem de LLM: valida apenas que o PDF é gerado
 corretamente a partir de um Curriculo de domínio.
 """
 import io
+import subprocess
 
 import pdfplumber
 import pytest
+from pypdf import PdfReader
 
 from jobsync.curriculo import (
     Curriculo,
@@ -17,6 +19,7 @@ from jobsync.curriculo import (
 )
 from jobsync.curriculo.adapters.gerador_pdf_client import GeradorPdfClient
 from jobsync.curriculo.adapters.pdf.registrador_fontes_pdf import RegistradorFontesPdf
+from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
 
 
 def test_aplica_enfase_tecnologias():
@@ -770,3 +773,87 @@ def test_experiencia_estruturada_sem_um_bloco_nao_deixa_rotulo_solto():
     assert "Key Achievements:" in linhas
     assert not any(linha.startswith(("Key Responsibilities", "Technologies", "Context")) for linha in linhas)
 
+
+
+def _curriculo_com_contato(contato: ContatoDoCandidato, linkedin: str = "linkedin.com/in/adriano") -> Curriculo:
+    return Curriculo(
+        nome_completo="Adriano João Teixeira Filho",
+        email="adriano@example.com",
+        linkedin=linkedin,
+        secoes=(_perfil("Engenheiro de software."), SecaoCurriculo(TipoSecao.FORMACAO, "Formação", "Estácio - ADS")),
+        contato=contato,
+    )
+
+
+class TestGeradorPdfClientContato:
+    def test_cabecalho_mostra_telefone_e_cidade_uf_na_linha_abaixo_do_contato(self):
+        contato = ContatoDoCandidato(telefone="+55 11 99999-0000", cidade="São Paulo", uf="SP")
+
+        pagina = _pagina_do_pdf(_curriculo_com_contato(contato))
+
+        linhas = _linhas_de_texto(pagina)
+        assert linhas[1] == "LinkedIn: linkedin.com/in/adriano | Email: adriano@example.com"
+        assert linhas[2] == "+55 11 99999-0000 | São Paulo, SP"
+
+    def test_cabecalho_com_so_a_cidade_nao_mostra_separador(self):
+        pagina = _pagina_do_pdf(_curriculo_com_contato(ContatoDoCandidato(cidade="Curitiba")))
+
+        assert _linhas_de_texto(pagina)[2] == "Curitiba"
+
+    def test_cabecalho_sem_telefone_nem_cidade_nao_ganha_linha_extra(self):
+        pagina = _pagina_do_pdf(_curriculo_com_contato(ContatoDoCandidato()))
+
+        assert _linhas_de_texto(pagina)[2] == "PROFILE"
+
+    def test_link_do_linkedin_com_acento_sai_codificado_e_clicavel(self):
+        pagina = _pagina_do_pdf(_curriculo_com_contato(ContatoDoCandidato(), linkedin="linkedin.com/in/joão-silva"))
+
+        assert [link["uri"] for link in pagina.hyperlinks] == ["https://linkedin.com/in/jo%C3%A3o-silva"]
+        assert "LinkedIn: linkedin.com/in/jo%C3%A3o-silva" in _linhas_de_texto(pagina)[1]
+
+    def test_linkedin_que_nao_e_url_do_linkedin_aparece_como_texto_sem_link(self):
+        pagina = _pagina_do_pdf(_curriculo_com_contato(ContatoDoCandidato(), linkedin="adriano"))
+
+        assert "LinkedIn: adriano" in _linhas_de_texto(pagina)[1]
+        assert pagina.hyperlinks == []
+
+    def test_texto_extraido_segue_a_ordem_nome_contato_localizacao_e_secoes(self, tmp_path):
+        contato = ContatoDoCandidato(telefone="+55 11 99999-0000", cidade="São Paulo", uf="SP")
+        caminho = tmp_path / "curriculo.pdf"
+        caminho.write_bytes(GeradorPdfClient().gerar(_curriculo_com_contato(contato), "pt"))
+
+        texto = subprocess.run(
+            ["pdftotext", str(caminho), "-"], capture_output=True, text=True, check=True
+        ).stdout
+
+        posicoes = [
+            texto.index(trecho)
+            for trecho in ("ADRIANO JOÃO", "LinkedIn:", "+55 11 99999-0000", "PERFIL", "FORMAÇÃO")
+        ]
+        assert posicoes == sorted(posicoes)
+
+
+class TestGeradorPdfClientMetadados:
+    def _metadados(self, idioma: str = "pt"):
+        pdf = GeradorPdfClient().gerar(_curriculo_com_contato(ContatoDoCandidato()), idioma)
+        return PdfReader(io.BytesIO(pdf)).metadata
+
+    def test_titulo_e_autor_refletem_o_candidato(self):
+        metadados = self._metadados()
+
+        assert metadados.title == "Adriano João Teixeira Filho - Currículo"
+        assert metadados.author == "Adriano João Teixeira Filho"
+
+    def test_titulo_segue_o_idioma_alvo(self):
+        assert self._metadados("en").title == "Adriano João Teixeira Filho - Resume"
+
+    def test_criador_e_produtor_nao_usam_o_valor_padrao_da_biblioteca(self):
+        metadados = self._metadados()
+
+        assert metadados.creator == "job-sync"
+        assert metadados.producer == "job-sync"
+        assert "reportlab" not in (metadados.producer or "").lower()
+
+    def test_assunto_e_preenchido(self):
+        assert self._metadados().subject == "Currículo"
+        assert self._metadados("en").subject == "Resume"

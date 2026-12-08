@@ -134,6 +134,30 @@ class TestRedatorDeElucidacaoOpenAIClient:
             _achado(), experiencia, self.RESPOSTAS, _contexto(idioma)
         )
 
+    def test_interpreta_o_item_existente_que_a_ia_editou(self):
+        cliente = _cliente(
+            {
+                "itens": [
+                    {"destino": "responsabilidade", "texto": "Mantive APIs com Kafka.", "substitui": " Manter APIs. "},
+                    {"destino": "responsabilidade", "texto": "Usei Redis.", "substitui": None},
+                ]
+            }
+        )
+
+        assert self._redigir(cliente) == (
+            ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "Mantive APIs com Kafka.", "Manter APIs."),
+            ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "Usei Redis."),
+        )
+
+    def test_o_prompt_pede_avaliar_a_edicao_de_um_item_existente_antes_de_criar_outro(self):
+        cliente = _cliente({"itens": [{"destino": "skill", "texto": "Kafka"}]})
+
+        self._redigir(cliente)
+
+        prompt_sistema = cliente.solicitar_json.call_args.kwargs["prompt_sistema"]
+        assert '"substitui"' in prompt_sistema
+        assert "editada" in prompt_sistema
+
     def test_interpreta_os_itens_com_destino(self):
         cliente = _cliente(
             {

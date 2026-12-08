@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from jobsync.curriculo.domain.achado_ats import DestinoDoConteudo
 from jobsync.shared_kernel.domain.texto_normalizado import normalizar_texto
@@ -51,15 +51,21 @@ class RespostaDoCandidato:
 
 @dataclass(frozen=True)
 class ItemElucidado:
-    """Texto redigido a partir das respostas e o destino em que ele entra."""
+    """Texto redigido a partir das respostas e o destino em que ele entra.
+
+    `substitui` é o texto de uma responsabilidade ou conquista que a experiência já tem: o item então
+    é a edição dela, e não um item a mais. Nulo quando o item é novo.
+    """
 
     destino: DestinoDoConteudo
     texto: str
+    substitui: str | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "texto", (self.texto or "").strip())
         if not self.texto:
             raise ValueError("O texto do item elucidado não pode ser vazio.")
+        object.__setattr__(self, "substitui", (self.substitui or "").strip() or None)
 
 
 def perguntas_do_achado(
@@ -116,3 +122,33 @@ def itens_novos(itens: Iterable[ItemElucidado], skills_existentes: Iterable[str]
         vistos.add(chave)
         resultado.append(item)
     return tuple(resultado[:LIMITE_DE_ITENS])
+
+
+def ancorar_substituicoes(
+    itens: Iterable[ItemElucidado], responsabilidades: Iterable[str], conquistas: Iterable[str]
+) -> tuple[ItemElucidado, ...]:
+    """Mantém `substitui` só quando aponta para um item existente do mesmo destino.
+
+    A regra não depende de a IA copiar o texto à risca: o apontamento é comparado sem diferenciar
+    caixa nem pontuação e passa a valer com o texto exato da experiência. Apontamento que não bate
+    (ou de skill e contexto) vira item novo, e a edição que não muda o texto é descartada.
+    """
+    existentes = {
+        DestinoDoConteudo.RESPONSABILIDADE: tuple(responsabilidades),
+        DestinoDoConteudo.CONQUISTA: tuple(conquistas),
+    }
+    resultado: list[ItemElucidado] = []
+    for item in itens:
+        original = _texto_existente(existentes.get(item.destino, ()), item.substitui)
+        if original is None:
+            resultado.append(replace(item, substitui=None))
+        elif normalizar_texto(original) != normalizar_texto(item.texto):
+            resultado.append(replace(item, substitui=original))
+    return tuple(resultado)
+
+
+def _texto_existente(existentes: Iterable[str], apontado: str | None) -> str | None:
+    if apontado is None:
+        return None
+    alvo = normalizar_texto(apontado)
+    return next((texto for texto in existentes if normalizar_texto(texto) == alvo), None)

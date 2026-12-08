@@ -117,6 +117,10 @@ class PerguntasDeElucidacaoResponse(BaseModel):
 class ItemElucidadoResponse(BaseModel):
     destino: DestinoLiteral = Field(description="Onde o texto entra na experiência.")
     texto: str = Field(description="Texto redigido a partir das respostas; nada foi salvo.")
+    substitui: str | None = Field(
+        default=None,
+        description="Texto da responsabilidade ou conquista existente que este item edita; nulo para um item novo.",
+    )
 
 
 class ItensElucidadosResponse(BaseModel):
@@ -124,7 +128,7 @@ class ItensElucidadosResponse(BaseModel):
 
     @classmethod
     def from_dto(cls, itens: tuple[ItemElucidado, ...]) -> ItensElucidadosResponse:
-        return cls(itens=[ItemElucidadoResponse(destino=i.destino.name, texto=i.texto) for i in itens])
+        return cls(itens=[ItemElucidadoResponse(destino=i.destino.name, texto=i.texto, substitui=i.substitui) for i in itens])
 
 
 class SugerirTextoDeItemRequest(ContextoDaVagaRequest):

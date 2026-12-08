@@ -86,6 +86,10 @@ class ItemElucidadoAprovadoRequest(BaseModel):
         description="Campo da experiência em que o item entra."
     )
     texto: str = Field(min_length=1, description="Texto do item, já revisado pelo candidato.")
+    substitui: str | None = Field(
+        default=None,
+        description="Texto da responsabilidade ou conquista que o item edita; nulo para adicionar um item novo.",
+    )
 
 
 class AplicarElucidacaoRequest(BaseModel):
@@ -97,7 +101,7 @@ class AplicarElucidacaoRequest(BaseModel):
         return AplicarElucidacaoNoPerfilInputDto(
             perfil_identificador=perfil_identificador,
             experiencia_indice=experiencia_indice,
-            itens=tuple(ItemParaOPerfil(DestinoDoConteudo[item.destino], item.texto) for item in self.itens),
+            itens=tuple(ItemParaOPerfil(DestinoDoConteudo[item.destino], item.texto, item.substitui) for item in self.itens),
         )
 
 

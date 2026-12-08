@@ -10,6 +10,7 @@ from dataclasses import replace
 
 from jobsync.curriculo.domain.elucidacao import (
     ItemElucidado,
+    ancorar_substituicoes,
     itens_novos,
     separar_itens_com_numero_inventado,
 )
@@ -50,7 +51,10 @@ class RedigirElucidacao:
         fontes = (*(resposta.resposta for resposta in respostas), *_textos_da_experiencia(entrada.experiencia))
         aceitos, descartados = separar_itens_com_numero_inventado(itens, fontes)
         skills = entrada.experiencia.skills if entrada.experiencia else ()
-        resultado = itens_novos(aceitos, skills)
+        experiencia = entrada.experiencia
+        responsabilidades = experiencia.responsabilidades if experiencia else ()
+        conquistas = experiencia.conquistas if experiencia else ()
+        resultado = itens_novos(ancorar_substituicoes(aceitos, responsabilidades, conquistas), skills)
         nivel = logging.WARNING if descartados else logging.INFO
         logger.log(nivel, "Elucidação redigida (itens=%d, descartados=%d).", len(resultado), len(descartados))
         return resultado

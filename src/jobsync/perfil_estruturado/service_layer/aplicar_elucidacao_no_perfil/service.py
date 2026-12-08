@@ -17,6 +17,7 @@ from jobsync.perfil_estruturado.service_layer.aplicar_elucidacao_no_perfil.dtos 
 from jobsync.perfil_estruturado.service_layer.aplicar_elucidacao_no_perfil.validator import (
     AplicarElucidacaoNoPerfilInputValidator,
 )
+from jobsync.shared_kernel.domain.texto_normalizado import normalizar_texto
 
 
 class AplicarElucidacaoNoPerfil:
@@ -39,12 +40,29 @@ class AplicarElucidacaoNoPerfil:
     def _aplicar(perfil: PerfilEstruturado, indice: int, item: ItemParaOPerfil) -> PerfilEstruturado:
         texto = item.texto.strip()
         if item.destino is DestinoDoConteudo.RESPONSABILIDADE:
+            if AplicarElucidacaoNoPerfil._existe(perfil, indice, item):
+                return perfil.com_responsabilidade_substituida(indice, item.substitui, texto)
             return perfil.com_responsabilidade_na_experiencia(indice, texto)
         if item.destino is DestinoDoConteudo.SKILL:
             return perfil.com_skill_na_experiencia(indice, texto)
         if item.destino is DestinoDoConteudo.CONTEXTO:
             return perfil.com_contexto_na_experiencia(indice, texto)
+        if AplicarElucidacaoNoPerfil._existe(perfil, indice, item):
+            return perfil.com_conquista_substituida(
+                indice, item.substitui, Conquista(texto=texto, origem=OrigemConquista.ELUCIDACAO_ATS)
+            )
         return AplicarElucidacaoNoPerfil._com_conquista(perfil, indice, texto)
+
+    @staticmethod
+    def _existe(perfil: PerfilEstruturado, indice: int, item: ItemParaOPerfil) -> bool:
+        """Se o item edita um existente que ainda está na experiência; senão ele entra como novo."""
+        if not item.substitui or not 0 <= indice < len(perfil.experiencias):
+            return False
+        experiencia = perfil.experiencias[indice]
+        if item.destino is DestinoDoConteudo.RESPONSABILIDADE:
+            return experiencia.tem_responsabilidade(item.substitui)
+        alvo = normalizar_texto(item.substitui)
+        return any(normalizar_texto(conquista.texto) == alvo for conquista in experiencia.conquistas)
 
     @staticmethod
     def _com_conquista(perfil: PerfilEstruturado, indice: int, texto: str) -> PerfilEstruturado:

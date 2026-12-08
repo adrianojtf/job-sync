@@ -8,6 +8,7 @@ from jobsync.curriculo.domain.elucidacao import (
     ItemElucidado,
     PerguntaDeElucidacao,
     RespostaDoCandidato,
+    ancorar_substituicoes,
     itens_novos,
     perguntas_do_achado,
     separar_itens_com_numero_inventado,
@@ -155,3 +156,58 @@ class TestItensNovos:
         itens = tuple(_item(DestinoDoConteudo.RESPONSABILIDADE, f"Responsabilidade {n}.") for n in range(LIMITE_DE_ITENS + 3))
 
         assert itens_novos(itens, skills_existentes=()) == itens[:LIMITE_DE_ITENS]
+
+
+class TestItemElucidadoComSubstituicao:
+    def test_por_padrao_e_um_item_novo(self):
+        assert _item(DestinoDoConteudo.RESPONSABILIDADE, "Usei Kafka.").substitui is None
+
+    def test_apara_o_texto_substituido_e_vazio_vira_nulo(self):
+        assert ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "x", "  Manter APIs. ").substitui == "Manter APIs."
+        assert ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "x", "   ").substitui is None
+
+
+class TestAncorarSubstituicoes:
+    RESPONSABILIDADES = ("Manter APIs.",)
+    CONQUISTAS = ("Reduzi custos em 20%.",)
+
+    def _ancorar(self, *itens):
+        return ancorar_substituicoes(itens, self.RESPONSABILIDADES, self.CONQUISTAS)
+
+    def test_mantem_a_substituicao_de_responsabilidade_existente_com_o_texto_exato_da_experiencia(self):
+        item = ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "Mantive APIs com Kafka.", "manter apis")
+
+        assert self._ancorar(item) == (
+            ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "Mantive APIs com Kafka.", "Manter APIs."),
+        )
+
+    def test_mantem_a_substituicao_de_conquista_existente(self):
+        item = ItemElucidado(DestinoDoConteudo.CONQUISTA, "Reduzi custos em 20% com Kafka.", "Reduzi custos em 20%.")
+
+        assert self._ancorar(item) == (item,)
+
+    def test_substituicao_de_item_que_nao_existe_vira_item_novo(self):
+        item = ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "Usei Kafka.", "Item inventado.")
+
+        assert self._ancorar(item) == (ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "Usei Kafka."),)
+
+    def test_responsabilidade_nao_substitui_conquista(self):
+        item = ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "Usei Kafka.", "Reduzi custos em 20%.")
+
+        assert self._ancorar(item)[0].substitui is None
+
+    @pytest.mark.parametrize("destino", [DestinoDoConteudo.SKILL, DestinoDoConteudo.CONTEXTO])
+    def test_skill_e_contexto_nunca_substituem_item(self, destino):
+        item = ItemElucidado(destino, "Kafka", "Manter APIs.")
+
+        assert self._ancorar(item)[0].substitui is None
+
+    def test_descarta_a_edicao_que_nao_muda_o_texto(self):
+        item = ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "manter apis", "Manter APIs.")
+
+        assert self._ancorar(item) == ()
+
+    def test_item_novo_passa_sem_mudanca(self):
+        item = ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "Usei Kafka.")
+
+        assert self._ancorar(item) == (item,)

@@ -115,6 +115,30 @@ class TestRedigirElucidacao:
 
         assert itens == (item,)
 
+    def test_edita_item_existente_quando_a_ia_aponta_o_texto_que_substitui(self):
+        item = ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "Mantive APIs com Kafka.", "Manter APIs.")
+        entrada = RedigirElucidacaoInputDto(_achado(), _experiencia(), _respostas("Usei Kafka."), _contexto())
+
+        itens = RedigirElucidacao(RedatorFake((item,))).executar(entrada)
+
+        assert itens == (item,)
+
+    def test_substituicao_de_item_que_a_experiencia_nao_tem_vira_item_novo(self):
+        item = ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "Usei Kafka.", "Item inventado.")
+        entrada = RedigirElucidacaoInputDto(_achado(), _experiencia(), _respostas("Usei Kafka."), _contexto())
+
+        itens = RedigirElucidacao(RedatorFake((item,))).executar(entrada)
+
+        assert itens == (ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "Usei Kafka."),)
+
+    def test_sem_experiencia_nenhum_item_substitui_outro(self):
+        item = ItemElucidado(DestinoDoConteudo.RESPONSABILIDADE, "Usei Kafka.", "Manter APIs.")
+        entrada = RedigirElucidacaoInputDto(_achado(), None, _respostas("Usei Kafka."), _contexto())
+
+        itens = RedigirElucidacao(RedatorFake((item,))).executar(entrada)
+
+        assert itens[0].substitui is None
+
     def test_envia_a_porta_so_as_respostas_preenchidas(self):
         redator = RedatorFake((ItemElucidado(DestinoDoConteudo.SKILL, "Kafka"),))
         entrada = RedigirElucidacaoInputDto(_achado(), _experiencia(), _respostas("Usei em eventos.", "  "), _contexto())

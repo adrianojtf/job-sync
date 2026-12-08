@@ -1,5 +1,6 @@
 import pytest
 
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 from jobsync.vaga.adapters import JobDescriptionAnalyzerClient
 from jobsync.vaga.domain.analise_vaga import (
     CategoriaRequisitoTecnico,
@@ -15,8 +16,10 @@ class ClienteOpenAIFake:
     def __init__(self, resposta):
         self.resposta = resposta
         self.prompt_usuario = None
+        self.prompt_sistema = None
 
     def solicitar_json(self, prompt_sistema, prompt_usuario):
+        self.prompt_sistema = prompt_sistema
         self.prompt_usuario = prompt_usuario
         return self.resposta
 
@@ -197,3 +200,42 @@ class TestJobDescriptionAnalyzerClient:
         assert requisito.importancia == ImportanciaRequisito.ESPERADO
         assert requisito.profundidade is None
         assert requisito.versao is None
+
+
+class TestNivelMinimoDeIdioma:
+    def test_le_o_nivel_cefr_declarado_no_anuncio(self):
+        analise, _ = _analisar(
+            [_requisito("Inglês", categoria="idioma", nivel_minimo="B2")],
+            descricao="Inglês B2 ou superior é obrigatório.",
+        )
+
+        assert analise.requisitos[0].nivel_minimo == NivelCefr.B2
+
+    def test_descarta_o_nivel_que_o_anuncio_nao_declara(self):
+        analise, _ = _analisar(
+            [_requisito("Inglês", categoria="idioma", nivel_minimo="C1")],
+            descricao="Inglês avançado.",
+        )
+
+        assert analise.requisitos[0].nivel_minimo is None
+
+    def test_ignora_valor_que_nao_e_cefr(self):
+        analise, _ = _analisar(
+            [_requisito("Inglês", categoria="idioma", nivel_minimo="avançado")],
+            descricao="Inglês avançado.",
+        )
+
+        assert analise.requisitos[0].nivel_minimo is None
+
+    def test_so_idioma_recebe_nivel_minimo(self):
+        analise, _ = _analisar(
+            [_requisito("Java", nivel_minimo="B2")],
+            descricao="Java B2.",
+        )
+
+        assert analise.requisitos[0].nivel_minimo is None
+
+    def test_prompt_pede_o_nivel_so_quando_declarado(self):
+        _, cliente = _analisar([_requisito("Java")])
+
+        assert "nivel_minimo" in cliente.prompt_sistema

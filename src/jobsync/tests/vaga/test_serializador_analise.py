@@ -1,5 +1,6 @@
 import pytest
 
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 from jobsync.vaga.adapters.serializador_analise import analise_de_json, analise_para_json
 from jobsync.vaga.domain.analise_vaga import (
     AnaliseVaga,
@@ -30,6 +31,7 @@ def _requisito_completo():
         trecho_origem="5 anos de Java 11 ou superior",
         barreira=True,
         descritivo=False,
+        nivel_minimo=NivelCefr.B2,
     )
 
 
@@ -59,6 +61,7 @@ class TestSerializadorAnalise:
         assert requisito.importancia == ImportanciaRequisito.ESPERADO
         assert requisito.importancia_incerta is True
         assert requisito.versao is None
+        assert requisito.nivel_minimo is None
         assert analise.senioridade is None
 
     def test_o_json_gerado_usa_nomes_das_enumeracoes_e_tipos_simples(self):
@@ -70,6 +73,7 @@ class TestSerializadorAnalise:
         assert dados["profundidade"] == "SOLIDO"
         assert dados["versao"] == {"valor": "11", "ou_superior": True}
         assert dados["anos_minimos"] == 5
+        assert dados["nivel_minimo"] == "B2"
 
     def test_rejeita_enumeracao_desconhecida_no_json(self):
         invalido = {

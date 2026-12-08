@@ -20,9 +20,14 @@ class SituacaoRequisito(Enum):
 
 @dataclass(frozen=True)
 class AvaliacaoRequisito:
-    """`via_grupo` indica que a cobertura veio de outra alternativa do mesmo grupo "ou"."""
+    """`via_grupo` indica que a cobertura veio de outra alternativa do mesmo grupo "ou".
+
+    `motivo` explica por que um idioma ou uma versão não foi coberto (IDIOMA_ABAIXO_DO_NIVEL,
+    IDIOMA_SEM_NIVEL_CEFR, VERSAO_NAO_CITADA); o calculador o transforma em alerta.
+    """
 
     requisito: RequisitoTecnico
     situacao: SituacaoRequisito
     trecho_de_apoio: str | None = None
     via_grupo: bool = False
+    motivo: str | None = None

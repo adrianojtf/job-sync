@@ -16,9 +16,9 @@ Fazer o ATS comparar o nível de idioma e gerar pendência de versão, sem arred
 
 ## Subtarefas
 
-- [ ] 4.1 Testes vermelhos: "Inglês — Intermediário" contra B2, perfil sem CEFR, idioma sem nível exigido, versão não citada.
-- [ ] 4.2 Implementar campo, prompt do analisador, serializador, casador e alertas.
-- [ ] 4.3 Refatorar e rodar a regressão de `ats_score` e `vaga`.
+- [x] 4.1 Testes vermelhos: "Inglês — Intermediário" contra B2, perfil sem CEFR, idioma sem nível exigido, versão não citada.
+- [x] 4.2 Implementar campo, prompt do analisador, serializador, casador e alertas.
+- [x] 4.3 Refatorar e rodar a regressão de `ats_score` e `vaga`.
 
 ## Detalhes de Implementação
 
@@ -34,8 +34,8 @@ Complexidade: medium. Dependências: 3.0.
 
 ## Testes da Tarefa
 
-- [ ] Testes de unidade dos componentes novos e alterados.
-- [ ] Regressão: suíte do contexto afetado.
+- [x] Testes de unidade dos componentes novos e alterados.
+- [x] Regressão: suíte do contexto afetado.
 
 <critical>SEMPRE EXECUTE OS TESTES DA TAREFA ANTES DE CONSIDERÁ-LA FINALIZADA</critical>
 

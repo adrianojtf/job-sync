@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 from jobsync.vaga.domain.analise_vaga import (
     AnaliseVaga,
     CategoriaRequisitoTecnico,
@@ -46,6 +47,7 @@ def _requisito_para_json(requisito: RequisitoTecnico) -> dict[str, Any]:
         "trecho_origem": requisito.trecho_origem,
         "barreira": requisito.barreira,
         "descritivo": requisito.descritivo,
+        "nivel_minimo": _nome(requisito.nivel_minimo),
     }
 
 
@@ -76,6 +78,7 @@ def _requisito_de_json(dados: dict[str, Any]) -> RequisitoTecnico:
         trecho_origem=dados.get("trecho_origem"),
         barreira=dados.get("barreira", False),
         descritivo=dados.get("descritivo", False),
+        nivel_minimo=NivelCefr[dados["nivel_minimo"]] if dados.get("nivel_minimo") else None,
     )
 
 

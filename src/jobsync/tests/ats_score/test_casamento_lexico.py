@@ -2,6 +2,7 @@ import pytest
 
 from jobsync.ats_score.domain.avaliacao_requisito import SituacaoRequisito as Situacao
 from jobsync.ats_score.domain.casamento_lexico import CasadorLexico
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 from jobsync.vaga.domain.analise_vaga import (
     CategoriaRequisitoTecnico as Categoria,
     OrigemRequisitoTecnico,
@@ -223,3 +224,58 @@ class TestCasadorLexico:
 
     def test_o_termo_do_requisito_ignora_acentos_do_curriculo(self):
         assert _situacao("orientacao a objetos", "orientação a objetos") == Situacao.APENAS_CITADO
+
+
+class TestNivelDeIdioma:
+    def _avaliar_idioma(self, curriculo, minimo=NivelCefr.B2):
+        return _avaliar([_requisito("Inglês", categoria=Categoria.IDIOMA, nivel_minimo=minimo)], curriculo)[0]
+
+    def test_intermediario_sem_cefr_nao_cobre_o_nivel_exigido(self):
+        avaliacao = self._avaliar_idioma("Idiomas: Inglês — Intermediário")
+
+        assert avaliacao.situacao == Situacao.INCERTO
+        assert avaliacao.motivo == "IDIOMA_SEM_NIVEL_CEFR"
+
+    def test_nivel_cefr_abaixo_do_minimo_nao_cobre(self):
+        avaliacao = self._avaliar_idioma("Idiomas: Inglês — Intermediário (B1)")
+
+        assert avaliacao.situacao == Situacao.INCERTO
+        assert avaliacao.motivo == "IDIOMA_ABAIXO_DO_NIVEL"
+
+    @pytest.mark.parametrize("nivel", ["B2", "C1", "C2"])
+    def test_nivel_cefr_igual_ou_acima_do_minimo_cobre(self, nivel):
+        avaliacao = self._avaliar_idioma(f"Idiomas: Inglês — Avançado ({nivel})")
+
+        assert avaliacao.situacao == Situacao.APENAS_CITADO
+        assert avaliacao.motivo is None
+
+    def test_idioma_sem_nivel_exigido_continua_apenas_citado(self):
+        avaliacao = _avaliar([_requisito("Inglês", categoria=Categoria.IDIOMA)], "Idiomas: Inglês — Intermediário")[0]
+
+        assert avaliacao.situacao == Situacao.APENAS_CITADO
+        assert avaliacao.motivo is None
+
+    def test_idioma_nao_citado_continua_incerto_sem_motivo_de_nivel(self):
+        avaliacao = self._avaliar_idioma("Java")
+
+        assert avaliacao.situacao == Situacao.INCERTO
+        assert avaliacao.motivo is None
+
+    def test_nivel_de_outro_idioma_na_mesma_linha_nao_conta(self):
+        avaliacao = self._avaliar_idioma("Inglês — Intermediário; Espanhol C1")
+
+        assert avaliacao.motivo == "IDIOMA_SEM_NIVEL_CEFR"
+
+
+class TestVersaoNaoCitada:
+    def test_versao_exigida_sem_a_versao_no_curriculo_gera_motivo(self):
+        avaliacao = _avaliar([_requisito("Java 17", versao=VersaoExigida("17", False))], "Languages: Java")[0]
+
+        assert avaliacao.situacao == Situacao.PARCIAL
+        assert avaliacao.motivo == "VERSAO_NAO_CITADA"
+
+    def test_versao_citada_e_atendida_nao_gera_motivo(self):
+        avaliacao = _avaliar([_requisito("Java 17", versao=VersaoExigida("17", False))], "Languages: Java 17")[0]
+
+        assert avaliacao.situacao == Situacao.APENAS_CITADO
+        assert avaliacao.motivo is None

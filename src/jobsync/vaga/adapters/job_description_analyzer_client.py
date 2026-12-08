@@ -5,11 +5,13 @@ O adapter consome ClienteOpenAI e retorna o modelo de domínio AnaliseVaga.
 from __future__ import annotations
 
 import logging
+import re
 import unicodedata
 from dataclasses import dataclass
 from typing import Any
 
 from jobsync.shared_kernel.adapters.cliente_openai_client import ClienteOpenAI
+from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
 
 from jobsync.vaga.domain.analise_vaga import (
     AnaliseVaga,
@@ -50,6 +52,7 @@ class _RequisitoLido:
     termo: TermoDeNivel | None
     anos_minimos: int | None
     versao: VersaoExigida | None
+    nivel_minimo: str | None
     grupo: str | None
     grupo_aberto: bool
     declarado_obrigatorio: bool
@@ -76,6 +79,7 @@ Responda ESTRITAMENTE em JSON com o formato:
       "termo_de_nivel": "nocoes | basico | familiaridade | solido | avancado | preferably | diferencial | null",
       "anos_minimos": 0,
       "versao": {"valor": "string", "ou_superior": true},
+      "nivel_minimo": "A1 | A2 | B1 | B2 | C1 | C2 | null",
       "grupo": "string | null",
       "grupo_aberto": false,
       "declarado_obrigatorio": false,
@@ -101,6 +105,8 @@ Não decida a importância: informe só o que o texto diz.
 da lista de requisitos (diferencial). Use null se não houver.
 - "anos_minimos" e "versao": preencha só se o texto pedir anos de experiência ou uma versão
 ("Java 11 ou superior" tem ou_superior verdadeiro; "Java 25" tem ou_superior falso). Use null caso contrário.
+- "nivel_minimo": só para idiomas e só quando o anúncio escreve o nível CEFR ("Inglês B2").
+Nunca converta "avançado" ou "fluente" em nível CEFR; use null nesses casos.
 - Alternativas ("Terraform ou CloudFormation", "Docker and/or Kubernetes") recebem o mesmo "grupo".
 Listas de exemplos ("como Spring Boot, FastAPI ou NestJS", "ou similares") têm "grupo_aberto" verdadeiro.
 - "descritivo": verdadeiro quando o requisito não nomeia uma tecnologia ("experiência em
@@ -162,7 +168,7 @@ class JobDescriptionAnalyzerClient(JobDescriptionAnalyzerPort):
         lidos = [self._parse_requisito(item) for item in requisitos_brutos]
         classificacoes = self._classificar_sem_secao(texto_limpo, lidos)
         requisitos = tuple(
-            self._montar_requisito(lido, classificacoes.get(indice))
+            self._montar_requisito(lido, classificacoes.get(indice), texto_limpo)
             for indice, lido in enumerate(lidos)
         )
 
@@ -202,7 +208,7 @@ class JobDescriptionAnalyzerClient(JobDescriptionAnalyzerPort):
         }
 
     def _montar_requisito(
-        self, lido: _RequisitoLido, classificacao: ClassificacaoDeImportancia | None
+        self, lido: _RequisitoLido, classificacao: ClassificacaoDeImportancia | None, texto_limpo: str
     ) -> RequisitoTecnico:
         definida = self._definir_importancia.definir(
             SinaisDeImportancia(
@@ -225,6 +231,7 @@ class JobDescriptionAnalyzerClient(JobDescriptionAnalyzerPort):
             profundidade=definida.profundidade,
             anos_minimos=lido.anos_minimos,
             versao=lido.versao,
+            nivel_minimo=self._nivel_minimo_declarado(lido, texto_limpo),
             grupo=lido.grupo,
             grupo_aberto=lido.grupo_aberto,
             trecho_origem=lido.trecho,
@@ -254,12 +261,25 @@ class JobDescriptionAnalyzerClient(JobDescriptionAnalyzerPort):
             termo=self._mapear_termo(requisito.get("termo_de_nivel")),
             anos_minimos=self._mapear_anos(requisito.get("anos_minimos")),
             versao=self._mapear_versao(requisito.get("versao")),
+            nivel_minimo=self._texto_opcional(requisito.get("nivel_minimo")),
             grupo=self._texto_opcional(requisito.get("grupo")),
             grupo_aberto=requisito.get("grupo_aberto") is True,
             declarado_obrigatorio=requisito.get("declarado_obrigatorio") is True,
             descritivo=requisito.get("descritivo") is True,
             ocorre_em_secoes_distintas=requisito.get("ocorre_em_secoes_distintas") is True,
         )
+
+    @staticmethod
+    def _nivel_minimo_declarado(lido: _RequisitoLido, texto_da_vaga: str) -> NivelCefr | None:
+        """Só vale o nível CEFR que o próprio anúncio escreve; o resto o sistema não deduz."""
+        if lido.categoria != CategoriaRequisitoTecnico.IDIOMA or lido.nivel_minimo is None:
+            return None
+        try:
+            nivel = NivelCefr.ler(lido.nivel_minimo)
+        except ValueError:
+            return None
+        declarado = re.search(rf"(?<![A-Za-z0-9]){nivel.value}(?![A-Za-z0-9])", texto_da_vaga, re.IGNORECASE)
+        return nivel if declarado else None
 
     @staticmethod
     def _texto_opcional(valor: Any) -> str | None:

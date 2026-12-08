@@ -72,6 +72,29 @@ describe("AnaliseAtsResultado", () => {
     ).toBeInTheDocument();
   });
 
+  it("mostra os avisos de nível de idioma e de versão não citada", () => {
+    render(
+      <AnaliseAtsResultado
+        analise={{
+          nota: 90,
+          requisitos_faltantes: [],
+          sugestoes: [],
+          alertas: [
+            { tipo: "IDIOMA_ABAIXO_DO_NIVEL", requisito: "Inglês" },
+            { tipo: "IDIOMA_SEM_NIVEL_CEFR", requisito: "Espanhol" },
+            { tipo: "VERSAO_NAO_CITADA", requisito: "Java 17" },
+          ],
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText(/Inglês: o nível informado está abaixo do exigido/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Espanhol: a vaga exige nível CEFR/)).toBeInTheDocument();
+    expect(screen.getByText(/Java 17: a vaga pede esta versão/)).toBeInTheDocument();
+  });
+
   it("sem avisos, não mostra a seção", () => {
     render(
       <AnaliseAtsResultado

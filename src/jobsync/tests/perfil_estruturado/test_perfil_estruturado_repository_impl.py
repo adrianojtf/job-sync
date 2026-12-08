@@ -257,3 +257,18 @@ class TestQualidadeDoCurriculoNoPerfil:
         assert perfil.titulo_profissional == ""
         assert perfil.contato == ContatoDoCandidato()
         assert perfil.idiomas == (Idioma("Inglês", NivelIdioma.FLUENTE),)
+
+
+class TestLeituraDePerfilSalvoAntesDosSinonimos:
+    def test_skills_que_o_catalogo_agora_trata_como_iguais_nao_derrubam_a_leitura(self):
+        dados = {
+            "empresa": "Acme",
+            "cargo": "Dev",
+            "periodo": "2020 - 2022",
+            "descricao": "x",
+            "skills": ["React", "React.js", "Apache Kafka", "Kafka", "Java"],
+        }
+
+        experiencia = PerfilEstruturadoRepositoryImpl._json_para_experiencia(dados)
+
+        assert [skill.nome for skill in experiencia.skills] == ["React", "Apache Kafka", "Java"]

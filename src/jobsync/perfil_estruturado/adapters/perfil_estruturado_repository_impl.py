@@ -23,6 +23,7 @@ from jobsync.perfil_estruturado.domain.perfil_estruturado import (
     Skill,
     TipoExperiencia,
 )
+from jobsync.perfil_estruturado.domain.blocos_experiencia import chave_de_tecnologia
 from jobsync.perfil_estruturado.domain.perfil_estruturado_repository import PerfilEstruturadoRepository
 from jobsync.shared_kernel.domain.contato import ContatoDoCandidato
 from jobsync.shared_kernel.domain.nivel_cefr import NivelCefr
@@ -114,6 +115,23 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
         return Skill(dados["nome"], OrigemSkill[dados["origem"]])
 
     @staticmethod
+    def _skills_sem_sinonimos(dados: list) -> tuple[Skill, ...]:
+        """Lê as skills e mantém só a primeira de cada grupo de sinônimos.
+
+        O catálogo cresce com o tempo: um perfil salvo com "React" e "React.js" era válido e deixa de ser.
+        Ler o perfil nunca pode falhar por isso, senão o currículo mestre some das telas.
+        """
+        vistas: set[str] = set()
+        skills: list[Skill] = []
+        for item in dados:
+            skill = PerfilEstruturadoRepositoryImpl._json_para_skill(item)
+            chave = chave_de_tecnologia(skill.nome)
+            if chave not in vistas:
+                vistas.add(chave)
+                skills.append(skill)
+        return tuple(skills)
+
+    @staticmethod
     def _json_para_idioma(dados: dict) -> Idioma:
         cefr = dados.get("nivel_cefr")
         return Idioma(
@@ -136,9 +154,7 @@ class PerfilEstruturadoRepositoryImpl(PerfilEstruturadoRepository):
             ),
             contexto=dados.get("contexto", ""),
             responsabilidades=tuple(dados.get("responsabilidades", [])),
-            skills=tuple(
-                PerfilEstruturadoRepositoryImpl._json_para_skill(skill) for skill in dados.get("skills", [])
-            ),
+            skills=PerfilEstruturadoRepositoryImpl._skills_sem_sinonimos(dados.get("skills", [])),
             tipo=TipoExperiencia[dados.get("tipo", TipoExperiencia.EMPREGO.name)],
             produtos=tuple(dados.get("produtos", [])),
         )
